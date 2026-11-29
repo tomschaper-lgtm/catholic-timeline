@@ -1,3 +1,4 @@
+# 2026-11-28: the ffmpeg and espeak-ng steps are skipped for image-generate and image-finalize runs (images never use them), so a failed ffmpeg download can no longer stop an image run.
 name: Orchestrator
 # MODULE DATE: 2026-10-23T23:00:00-05:00 (Friday). 23:00: spaCy family pinned to the last WORKING run's versions (preshed 3.0.13, srsly 2.5.4 were the
 # two that changed and broke it) + a "Check Kokoro text engine loads" step. 22:00: ffmpeg comes from a self-contained build (setup-ffmpeg), not
@@ -59,6 +60,7 @@ jobs:
       # back to a 15-minute reinstall from Ubuntu's slow mirror. Now ffmpeg is a single self-contained
       # build (johnvansickle.com, via FedericoCarboni/setup-ffmpeg) that needs no Ubuntu libraries.
       - name: Install ffmpeg (self-contained build)
+        if: ${{ github.event.inputs.task_type != 'image-generate' && github.event.inputs.task_type != 'image-finalize' }}
         uses: FedericoCarboni/setup-ffmpeg@v3
         with:
           ffmpeg-version: release
@@ -68,6 +70,7 @@ jobs:
       # espeak-ng alone is small and has no such setup step; it stays in GitHub's apt cache.
       # version 2.0 starts a fresh cache without the old ffmpeg packages in it.
       - name: Install espeak-ng (cached)
+        if: ${{ github.event.inputs.task_type != 'image-generate' && github.event.inputs.task_type != 'image-finalize' }}
         uses: awalsh128/cache-apt-pkgs-action@v1
         with:
           packages: espeak-ng
@@ -77,6 +80,7 @@ jobs:
       # as the recorder does. If espeak-ng is broken, it is reinstalled from Ubuntu (small, quick). If
       # ffmpeg is broken the run stops at once with the reason, instead of hanging on a long reinstall.
       - name: Check ffmpeg and espeak-ng
+        if: ${{ github.event.inputs.task_type != 'image-generate' && github.event.inputs.task_type != 'image-finalize' }}
         timeout-minutes: 15
         shell: bash
         run: |
