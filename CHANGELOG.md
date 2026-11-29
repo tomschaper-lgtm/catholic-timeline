@@ -19,6 +19,27 @@ the time.
 
 ---
 
+## v643 — 2026-11-28
+
+**Ask:**
+- Finalize-image tasks keep failing and I've spent over $12 on images.
+
+**Implementation:**
+- Read the real repo. Eight of the "failed" finalize tasks (Perpetua & Felicity, Cosmas & Damian, Sebastian, Lucy, Januarius, Marcellinus & Peter, Catherine of Alexandria, Cyprian) had in fact already succeeded and paid: their final refined JPEG is in Images/Saints, but entry.img was never set. image-finalize.mjs deletes the candidate files after a successful pass, so every later run of the same task failed with ENOENT reading the (deleted) candidate.
+- New tkAutoRecoverFinalExists(), run from loadWorkLog after tkAutoRecoverFinalSafety(): an image-finalize task in error with ENOENT, whose final file Images/<folder>/<id>.jpg exists on the site (HEAD request), gets that file linked as the entry's image, one publish, and the task is marked done (decision "approve", usedExisting = true). Entries that already have an image are not touched.
+- Not tested against the live site.
+
+## v642 — 2026-11-26
+
+**Ask:**
+- Press and hold the year still selects it and does not pop up the search box (v639's fix did not help).
+
+**Implementation:**
+- The find box used to open only when the finger LIFTED after a 450 ms hold. On iPhone the system long-press (selection) can end the touch with pointercancel, so pointerup never arrived and nothing opened. It now opens on a timer while the finger is still down, so the box appears whether or not the lift is ever reported. The text field is focused (keyboard up) at the lift when one arrives; if the system swallowed the lift, the box is still there and one tap on it brings up the keyboard.
+- Any selection that has started on the year is cleared when the box opens. v639's CSS no-select rules and selectionchange guard stay.
+- Still Review Mode only (v583). If Review Mode is off, a hold on the year just selects it, as for any text.
+- Not tested on a phone.
+
 ## v641 — 2026-11-26
 
 **Ask:**
