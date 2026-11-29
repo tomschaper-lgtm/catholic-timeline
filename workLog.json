@@ -1076,13 +1076,16 @@
       "type": "image-generate",
       "entityId": "st-agatha-251",
       "batchId": null,
-      "status": "error",
+      "status": "queued",
       "description": "Generate images — St. Agatha",
-      "payload": {},
+      "payload": {
+        "notes": "Safety note: show the saint in a calm, devotional portrait. No weapons, blood, wounds, torture, executions or any depiction of violence; if the saint was a martyr, show the palm of martyrdom and a peaceful expression instead.",
+        "safetyRetry": true
+      },
       "result": null,
       "createdAt": "2026-11-26T04:20:07.391Z",
-      "updatedAt": "2026-11-29T05:24:03.218Z",
-      "error": "Error: OpenAI images/generations 400: {\n  \"error\": {\n    \"message\": \"Your request was rejected by the safety system. If you believe this is an error, contact us at help.openai.com and include the request ID req_137af75fc5e34970a799cfa1e4a5d7fe. safety_violations=[violence].\",\n    \"type\": \"image_generation_user_error\",\n    \"param\": null,\n    at generateOneImage (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/services/image-generate.mjs:113:11)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Promise.all (index 0)\n    at async runImageGenerate (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/services/image-generate.mjs:153:24)\n    at async runOne (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/orchestrator.mjs:538:20)\n    at async main (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/orchestrator.mjs:606:49)"
+      "updatedAt": "2026-11-29T05:27:49.316Z",
+      "error": null
     },
     {
       "id": "task-image-generate-st-christopher-251-1795666807391-846",
