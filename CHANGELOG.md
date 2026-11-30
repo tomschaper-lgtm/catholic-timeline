@@ -19,6 +19,44 @@ the time.
 
 ---
 
+## v647 — 2026-11-30
+
+**Ask:**
+- Approving a final image takes a long time, and there are many to approve. Speed it up.
+
+**Implementation:**
+- Approve (tkResolveFinal) used to wait for a full data.json publish and a workLog.json save before showing the next image. It now updates the entry and task locally, opens the next image at once, and queues the work. tkFinalFlush() runs 1.5 s after the last approval and publishes every queued approval in one data.json commit and one workLog.json commit.
+- If the publish fails, each queued task goes back to awaiting_review, the entry image is restored, and the status line says so. tkFinalReapply() puts pending approvals back after a poll reloads workLog.json.
+- Closing the app within a few seconds of the last approval can lose it; the status line shows "publishing in the background" until it finishes. Not tested on a phone.
+
+## v646 — 2026-11-29
+
+**Ask:**
+- In Review Mode the gold icons (not yet listened) and the white ones (listened) are hard to tell apart in some light. Make the not-yet-listened ones a solid dot inside a ring.
+
+**Implementation:**
+- Review Mode only (body.review-on): .ev:not(.listened) hides the category icon and draws a solid dot (::after, currentColor) inside the ring. Listened entries keep the normal white icon. Applies to every category. Outside Review Mode nothing changes.
+- Not tested on a phone.
+
+## v645 — 2026-11-29
+
+**Ask:**
+- Press and hold on the saint's name (especially the last name) just selects it; it does not bring up the pronunciation guide, and the name appears nowhere else in the story.
+
+**Implementation:**
+- The hold-to-pronounce (Review Mode, owner) only accepted story paragraphs and section headings (LP_TEXT_SEL = .artProse, #artStoryText .arth). The name at the top (.ahName) was not one of them, so iOS selected the word instead. .ahName is now accepted in the hold handler, in openLinkPicker (treated like a heading: no "Link to an entry" button), in lpBlockOf, and in the Android context-menu guard. It has the same no-select CSS as the story text.
+- lpOccurrence() returns 0 when the held word is in the header name, so the pronunciation page picks the first occurrence rather than counting every use of the word in the story.
+- Not tested on a phone. Still Review Mode and unlocked owner only.
+
+## v644 — 2026-11-28
+
+**Ask:**
+- While images were being generated the run panel said "recording…".
+
+**Implementation:**
+- The run panel's wording was written for audio. New tkRunWords(type) gives the right words per task type: audio "recording… / recorded", image-generate "generating… / generated", image-finalize "refining… / refined", sentence-reword "rewording… / reworded", anything else "working… / done". The section heading follows too (Articles for audio, Images for image runs, otherwise Tasks). Each row now carries its task type; a mixed run falls back to the neutral words.
+- Wording only; nothing about how a run works changed.
+
 ## v643 — 2026-11-28
 
 **Ask:**
