@@ -1,6 +1,6 @@
 <!--
-VERSION: 648
-DATE: 2026-12-02T16:50:00-06:00
+VERSION: 650
+DATE: 2026-12-02T18:25:00-06:00
 NOTE: Full changelog moved to CHANGELOG.md (repo root) as of v418 — see it for history and the
 current entry format (a short "Ask" separated from technical "Implementation" notes). Kept in
 this VERSION/DATE/CHANGES shape rather than trimmed further, because the GitHub Action that
@@ -23,6 +23,25 @@ touches nothing else in this file. Each sentinel must stay alone on its own line
 job finds them, and why this paragraph can describe them without matching itself). Keep the
 `## vNNN — YYYY-MM-DD` heading shape; it is what both the job and CHANGELOG.md key off.
 CHANGELOG:BEGIN
+## v650 — 2026-12-02
+
+**Ask:**
+- One more way to select: just the completed tasks, so I can clear them.
+
+**Implementation:**
+- New Done chip beside All / Queued / Running / Review: shows tasks whose status is done, approved or rejected (TK_FINISHED). With it selected, Clear shown (n) and Select act on those only.
+- Not tested on a phone; five chips may be tight on a narrow screen.
+
+## v649 — 2026-12-02
+
+**Ask:**
+- When I filter the Task list, "Clear all (n)" still counts and clears the full list. It should follow the filter. Better still: filter, uncheck the few I want to keep, then clear the rest.
+
+**Implementation:**
+- Clear now acts on what the list shows (status tab plus service filter), via tkRows(). The label follows: Clear all (n) with no filter, Clear shown (n) with a filter, Clear selected (n) in Select mode.
+- New Select button beside it: rows get checkboxes, all checked; tap a row to uncheck/check it (it does not open the task in this mode); Clear selected removes only the checked ones. Done leaves Select mode. The confirm says how many tasks stay.
+- Not tested on a phone.
+
 ## v648 — 2026-12-02
 
 **Ask:**
@@ -1117,6 +1136,9 @@ CHANGELOG:END
   /* Finished work recedes; anything still live stays full-strength black. This is the whole
      point of the list — what's left to do should be what you see first. */
   .spRow.tkRow{padding-left:12px; padding-right:14px;}
+  .tkSelBox{flex:0 0 22px; width:22px; height:22px; margin-right:8px; border:2px solid #8a7a3a; border-radius:5px; background:#fff; display:inline-block; box-sizing:border-box; position:relative;}
+  .tkSelBox.on{background:#1a1f2e; border-color:#1a1f2e;}
+  .tkSelBox.on::after{content:''; position:absolute; left:5px; top:1px; width:6px; height:11px; border:solid #fff; border-width:0 2.5px 2.5px 0; transform:rotate(45deg);}
   .spRow.tkRow .spName{color:#111827; font-size:15px;}
   .spRow.tkRow.tkFinished .spName{color:#9AA0AE;}
   .spRow.tkRow.tkFinished .tkTaskType{color:#B4B8C4;}
@@ -4479,6 +4501,7 @@ CHANGELOG:END
         <input type="number" class="tkRunCount" id="tkRunCount" value="5" min="1" max="50" inputmode="numeric" aria-label="How many tasks to process">
         <select class="tkRunType" id="tkRunType" aria-label="Which service to run"></select>
         <button class="tkBtn" id="tkUnstick" style="display:none;">Reset stuck</button>
+        <button class="tkBtn" id="tkSelBtn" style="display:none;">Select</button>
         <button class="tkBtn no" id="tkClearAll" style="display:none;">Clear all</button>
       </div>
       <div class="tkBar" style="padding-top:0; padding-bottom:6px;">
@@ -5707,7 +5730,7 @@ const DB_KEY = 'catholic-timeline-db';
 // Bumped by hand each time a new build is produced — matches the HTML comment at the very
 // top of the file. Shown in the Manage top bar so it's easy to confirm which build a given
 // site is actually running, without having to view source.
-const APP_VERSION = 'v648';
+const APP_VERSION = 'v650';
 const LL_ICON = 'data:image/png;base64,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';
 
 document.getElementById('mgmtVersion').textContent = APP_VERSION;
@@ -8506,6 +8529,8 @@ let tkDebateDetailsFor = null; // which debate idx the auto-open-when-not-found 
 // ever one at a time — starting a swipe on a different row, or any re-render, closes whichever
 // row was open before.
 let tkSwipedRowId = null;
+let tkSelMode = false;      // v649
+const tkSelOff = new Set();
 // Arbitrate Review's resizable footer — persisted across sessions so it "stays divided where
 // Tom decides" rather than resetting to a default every time the screen opens. Only ever applied
 // while isArbitrateReview is rendering (see renderTaskReview) — every other review screen keeps
@@ -8568,6 +8593,8 @@ const TK_CHIPS = [
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 8.5v7l6-3.5-6-3.5z" fill="currentColor" stroke="none"/></svg>' },
   { id: 'review', label: 'Review',
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h9l4 4V21a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3.5a1 1 0 0 1 1-1z"/><path d="M15 2.5V6.5a1 1 0 0 0 1 1H20"/><path d="M8.5 13.3l2.3 2.2L15.5 10.8"/></svg>' }
+  ,{ id: 'done', label: 'Done',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/></svg>' }
 ];
 // Services the orchestrator has a handler for. Drives the Run dropdown; keep in step with
 // SERVICE_HANDLERS in scripts/orchestrator.mjs.
@@ -9239,6 +9266,7 @@ function tkStatusFiltered(){
     if(tkFilter === 'review') return t.status === 'proposed' || t.status === 'awaiting_review';
     if(tkFilter === 'queued') return t.status === 'queued';
     if(tkFilter === 'running') return t.status === 'in_progress';
+    if(tkFilter === 'done') return !!TK_FINISHED[t.status];   // v650
     return true;
   });
 }
@@ -9387,6 +9415,7 @@ function renderTaskList(){
     return '<div class="tkRowWrap" data-task="' + esc(t.id) + '">' +
       '<div class="tkRowDeleteBtn" data-task="' + esc(t.id) + '">Delete</div>' +
       '<div class="spRow tkRow' + (finished ? ' tkFinished' : '') + '" data-task="' + esc(t.id) + '">' +
+        (tkSelMode ? '<span class="tkSelBox' + (tkSelOff.has(t.id) ? '' : ' on') + '"></span>' : '') +
         '<span class="tkStatus ' + esc(t.status || '') + '" title="' + esc(tkStatusLabel(t.status)) + '">' + tkStatusIcon(t.status) + '</span>' +
         '<span class="tkTaskType" title="' + esc(tkServiceLabel(t)) + '">' + esc(tkServiceLabel(t)) + '</span>' +
         '<span class="spName tkEntryName">' + esc(entryName || '\u2014') + '</span>' +
@@ -11914,6 +11943,12 @@ document.getElementById('tkList').addEventListener('click', (e) => {
   const row = e.target.closest('.tkRow[data-task]');
   if(!row) return;
   if(tkSwipedRowId){ tkCloseSwipedRow(); return; }
+  if(tkSelMode){   // v649: Select mode — a tap checks/unchecks the row instead of opening it
+    const id = row.dataset.task;
+    if(tkSelOff.has(id)) tkSelOff.delete(id); else tkSelOff.add(id);
+    renderTaskList();
+    return;
+  }
   // One path for every row. A proposal opens with Approve/Reject; anything already settled
   // opens the same view with an empty (hidden) action bar. Nothing needs a separate mode.
   tkOpenReview(row.dataset.task);
@@ -12068,9 +12103,17 @@ async function tkUnstickTasks(){
 document.getElementById('tkUnstick').addEventListener('click', tkUnstickTasks);
 // Clear all (v510): removes EVERY task from workLog.json — every tab (All/Queued/Running/Review),
 // ignoring the type filter. Same save route as tkDeleteTask (deletedIds), just for all ids at once.
+// v649: Clear acts on what the list is showing (status tab + type filter), not on every task. With Select on, rows
+// start checked; uncheck the ones to keep and Clear removes only the checked ones.
+function tkClearTargets(){
+  const rows = tkRows();
+  return tkSelMode ? rows.filter(t => !tkSelOff.has(t.id)) : rows;
+}
+function tkFilterActive(){ return tkFilter !== 'all' || tkTypeFilter.size > 0; }
 async function tkClearAllTasks(){
   if(!wlData || !Array.isArray(wlData.tasks) || !wlData.tasks.length) return;
-  const all = wlData.tasks.slice();
+  const all = tkClearTargets();
+  if(!all.length) return;
   const n = st => all.filter(t => st.indexOf(t.status) !== -1).length;
   const queued = n(['queued']), running = n(['in_progress']), review = n(['proposed', 'awaiting_review']);
   const finished = all.length - queued - running - review;
@@ -12079,34 +12122,45 @@ async function tkClearAllTasks(){
   if(running) parts.push(running + ' running');
   if(review) parts.push(review + ' waiting for review');
   if(finished) parts.push(finished + ' finished');
-  let msg = 'Remove all ' + all.length + ' task' + (all.length === 1 ? '' : 's') + ' (' + parts.join(', ') + ')?\n\n' +
+  const everything = all.length === wlData.tasks.length;
+  let msg = 'Remove ' + (everything ? 'all ' : '') + all.length + ' task' + (all.length === 1 ? '' : 's') + ' (' + parts.join(', ') + ')?' +
+    (everything ? '' : '\n\n' + (wlData.tasks.length - all.length) + ' other task' + (wlData.tasks.length - all.length === 1 ? ' stays' : 's stay') + ' in the list.') + '\n\n' +
     'Queued tasks will never run, and anything waiting for review is discarded unreviewed. ' +
     'Work already applied (approved edits, images, audio) is not undone.';
   if(running) msg += '\n\nSome tasks are marked Running. If a run is really in progress, wait for it to finish first.';
-  if(!(await appConfirm(msg, { okLabel: 'Clear all', danger: true }))) return;
+  if(!(await appConfirm(msg, { okLabel: 'Clear', danger: true }))) return;
   tkCloseSwipedRow();
   const before = wlData.tasks.slice();
   const ids = all.map(t => t.id);
-  wlData.tasks = [];
+  const idSet = new Set(ids);
+  wlData.tasks = wlData.tasks.filter(t => !idSet.has(t.id));
+  tkSelMode = false; tkSelOff.clear();
   renderTaskList();
-  wlSetLog('Clearing ' + ids.length + ' task(s)…');
-  const saved = await saveWorkLog('Cleared all ' + ids.length + ' task(s)', [], ids);
+  wlSetLog('Clearing ' + ids.length + ' task(s)\u2026');
+  const saved = await saveWorkLog('Cleared ' + ids.length + ' task(s)', [], ids);
   if(!saved || saved.ok === false){
     wlData.tasks = before;
     renderTaskList();
-    wlSetLog('Could not clear the tasks: ' + ((saved && saved.error) || 'save failed') + ' — tap Refresh and try again.', true);
+    wlSetLog('Could not clear the tasks: ' + ((saved && saved.error) || 'save failed') + ' \u2014 tap Refresh and try again.', true);
     return;
   }
   wlSetLog('Cleared ' + ids.length + ' task' + (ids.length === 1 ? '' : 's') + '.');
   renderWorkLog();
 }
+document.getElementById('tkSelBtn').addEventListener('click', () => {
+  tkSelMode = !tkSelMode; tkSelOff.clear(); tkCloseSwipedRow(); renderTaskList();
+});
 document.getElementById('tkClearAll').addEventListener('click', tkClearAllTasks);
 function tkSyncClearAllBtn(){
   const btn = document.getElementById('tkClearAll');
   if(!btn) return;
-  const n = ((wlData && wlData.tasks) || []).length;
-  btn.style.display = n ? '' : 'none';
-  btn.textContent = 'Clear all (' + n + ')';
+  const total = ((wlData && wlData.tasks) || []).length;
+  const n = total ? tkClearTargets().length : 0;
+  btn.style.display = total ? '' : 'none';
+  btn.disabled = !n;
+  btn.textContent = (tkSelMode ? 'Clear selected' : (tkFilterActive() ? 'Clear shown' : 'Clear all')) + ' (' + n + ')';
+  const sb = document.getElementById('tkSelBtn');
+  if(sb){ sb.style.display = total ? '' : 'none'; sb.textContent = tkSelMode ? 'Done' : 'Select'; }
 }
 function tkSyncUnstickBtn(){
   const btn = document.getElementById('tkUnstick');
