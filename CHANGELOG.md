@@ -19,6 +19,35 @@ the time.
 
 ---
 
+## v650 — 2026-12-02
+
+**Ask:**
+- One more way to select: just the completed tasks, so I can clear them.
+
+**Implementation:**
+- New Done chip beside All / Queued / Running / Review: shows tasks whose status is done, approved or rejected (TK_FINISHED). With it selected, Clear shown (n) and Select act on those only.
+- Not tested on a phone; five chips may be tight on a narrow screen.
+
+## v649 — 2026-12-02
+
+**Ask:**
+- When I filter the Task list, "Clear all (n)" still counts and clears the full list. It should follow the filter. Better still: filter, uncheck the few I want to keep, then clear the rest.
+
+**Implementation:**
+- Clear now acts on what the list shows (status tab plus service filter), via tkRows(). The label follows: Clear all (n) with no filter, Clear shown (n) with a filter, Clear selected (n) in Select mode.
+- New Select button beside it: rows get checkboxes, all checked; tap a row to uncheck/check it (it does not open the task in this mode); Clear selected removes only the checked ones. Done leaves Select mode. The confirm says how many tasks stay.
+- Not tested on a phone.
+
+## v648 — 2026-12-02
+
+**Ask:**
+- Sometimes I work directly with an image generator. Let me paste an image, have it formatted the standard way, and have the app use it right then. Trigger: press and hold the Image button at the end of the article.
+
+**Implementation:**
+- Review Mode, owner: press and hold (0.6 s) the Image button at the end of an article opens a box with Paste (clipboard), a press-and-hold paste area (fallback for iOS), and Choose photo. A tap on the button still queues image generation as before.
+- The picture is centre-cropped to 2:3, resized to 1024 x 1536, saved as JPEG (quality 0.92) at Images/<folder>/<entry id>.jpg (the generator's own path and size), shown as a preview, and on Use image it is uploaded through the Contents API (overwriting an existing file), linked into entry.img, and published with one data.json commit; the article then redraws with it.
+- Replacing an existing image keeps the same URL, so the site or browser cache may show the old picture for a few minutes. Not tested on a phone.
+
 ## v647 — 2026-11-30
 
 **Ask:**
