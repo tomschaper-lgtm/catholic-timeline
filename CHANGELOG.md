@@ -19,6 +19,40 @@ the time.
 
 ---
 
+## v653 — 2026-12-07
+
+**Ask:**
+- In portrait the picture does the Ken Burns drift; I want that in landscape too. And let me pinch to zoom and drag the picture around like full screen mode, without zooming the whole page.
+
+**Implementation:**
+- Landscape picture card: the <img> now sits inside a clipping frame (.artLandImg, same id/size/border/flip as before; the img is .artLandPic). The frame carries the flip, so tapping to turn the card over works as before.
+- Drift: the picture runs the same slow zoom the portrait article photo uses (kenBurnsHero), skipped when the phone is set to reduce motion.
+- Pinch and pan: one finger drags the picture anywhere, two fingers pinch (out until the whole picture fits, in to 5x). It is the full-screen viewer's logic on the card's own frame: the first touch adopts the drift's current zoom so nothing jumps, and 3 s after the last finger lifts it eases back to the normal framing and the drift restarts. Safari's own page pinch is blocked on the picture only.
+- A drag or pinch no longer turns the card over when the finger lifts; a plain tap still does.
+- A touch that starts on the landscape picture is no longer the article's drag-down-to-close gesture (that would fight panning). Close with the X or by dragging the header.
+- Not tested on a phone. Portrait is untouched.
+
+## v652 — 2026-12-07
+
+**Ask:**
+- When the app first opens with a card showing, tapping Search closes the card but gives no keyboard; I have to tap it a second time. Later it works. Mostly on a freshly opened app.
+
+**Implementation:**
+- Cause (from the screen recording plus the code, not reproduced on a device): a tap outside an open card closes the card, which re-lays out the timeline and fires a scroll event on the viewport. The viewport scroll handler (closeSearchResults) then hides the search dropdown AND blurs the box, so the keyboard drops the instant it was meant to appear. After the first open the card is usually already closed, so nothing scrolls and the first tap works.
+- Fix: the search box records when it gained focus, and the viewport scroll handler ignores scrolls for 1.5 s after that. A tap anywhere outside, or a real scroll after that window, still dismisses the dropdown and keyboard exactly as before.
+- Not tested on a phone. If the first tap still loses the keyboard, the next suspect is the 220 ms re-render on window resize.
+
+## v651 — 2026-12-07
+
+**Ask:**
+- When I paste my own image, don't crop it. My phone is very tall and other people's screens are a different shape. Show the image at whatever width it needs, centered, running off the screen, never stretched, so full screen needs no zoom.
+
+**Implementation:**
+- Paste no longer crops to 2:3. The picture keeps its own proportions; only a very large one is scaled down so its long side is at most 2800 px (a smaller picture is never enlarged). Still saved as JPEG (quality 0.92) at the same Images/<folder>/<entry id>.jpg path.
+- No display code changed: the full-screen view already fills the screen with the picture centered across (object-fit: cover, never stretched) and measures the picture's own width and height, so a tall or wide picture simply runs off the edges that do not fit. The corner badge also sizes itself from the picture's own shape.
+- The paste box preview now shows the whole picture in its own shape, and the note under it reports the saved size.
+- Not tested on a phone. Pictures already saved at 2:3 are unchanged.
+
 ## v650 — 2026-12-02
 
 **Ask:**
