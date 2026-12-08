@@ -1,6 +1,6 @@
 <!--
-VERSION: 652
-DATE: 2026-12-07T17:10:00-06:00
+VERSION: 653
+DATE: 2026-12-07T16:59:52-06:00
 NOTE: Full changelog moved to CHANGELOG.md (repo root) as of v418 — see it for history and the
 current entry format (a short "Ask" separated from technical "Implementation" notes). Kept in
 this VERSION/DATE/CHANGES shape rather than trimmed further, because the GitHub Action that
@@ -23,6 +23,19 @@ touches nothing else in this file. Each sentinel must stay alone on its own line
 job finds them, and why this paragraph can describe them without matching itself). Keep the
 `## vNNN — YYYY-MM-DD` heading shape; it is what both the job and CHANGELOG.md key off.
 CHANGELOG:BEGIN
+## v653 — 2026-12-07
+
+**Ask:**
+- In portrait the picture does the Ken Burns drift; I want that in landscape too. And let me pinch to zoom and drag the picture around like full screen mode, without zooming the whole page.
+
+**Implementation:**
+- Landscape picture card: the <img> now sits inside a clipping frame (.artLandImg, same id/size/border/flip as before; the img is .artLandPic). The frame carries the flip, so tapping to turn the card over works as before.
+- Drift: the picture runs the same slow zoom the portrait article photo uses (kenBurnsHero), skipped when the phone is set to reduce motion.
+- Pinch and pan: one finger drags the picture anywhere, two fingers pinch (out until the whole picture fits, in to 5x). It is the full-screen viewer's logic on the card's own frame: the first touch adopts the drift's current zoom so nothing jumps, and 3 s after the last finger lifts it eases back to the normal framing and the drift restarts. Safari's own page pinch is blocked on the picture only.
+- A drag or pinch no longer turns the card over when the finger lifts; a plain tap still does.
+- A touch that starts on the landscape picture is no longer the article's drag-down-to-close gesture (that would fight panning). Close with the X or by dragging the header.
+- Not tested on a phone. Portrait is untouched.
+
 ## v652 — 2026-12-07
 
 **Ask:**
@@ -2006,7 +2019,19 @@ CHANGELOG:END
         object-fit:cover; object-position:50% 38%;
         border:1.5px solid var(--gold); border-radius:14px;
         touch-action:none;
+        overflow:hidden; transform:translateZ(0);   /* v653: the frame clips the drifting/zoomed picture (translateZ keeps the rounded clip on iOS) */
       }
+      /* v653: the picture inside the frame. Drift = the portrait hero's own kenBurnsHero. Manual (.lz-manual) = pinched or
+         panned: the drift is off and lzRender() lays the picture out at its full cover size and moves it with one transform. */
+      #article .artLandImg .artLandPic{
+        position:absolute; left:0; top:0; width:100%; height:100%; display:block; box-sizing:border-box;
+        object-fit:cover; object-position:50% 38%; transform-origin:50% 50%;
+        pointer-events:none; -webkit-user-drag:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+      }
+      @media (prefers-reduced-motion: no-preference){
+        #article .artLandImg:not(.lz-manual) .artLandPic{animation:kenBurnsHero 8s ease-in-out infinite alternate;}
+      }
+      #article .artLandImg.lz-manual .artLandPic{animation:none !important; object-fit:fill; max-width:none; max-height:none; transform-origin:0 0; will-change:transform;}
       #article .artLandAnchor .artLandFacts{
         position:absolute; top:-2px; right:calc(-50vw - 8px); width:calc(50vw - 16px);
         height:calc(100dvh - 32px); margin:0; box-sizing:border-box;
@@ -5448,7 +5473,7 @@ const DB_KEY = 'catholic-timeline-db';
 // Bumped by hand each time a new build is produced — matches the HTML comment at the very
 // top of the file. Shown in the Manage top bar so it's easy to confirm which build a given
 // site is actually running, without having to view source.
-const APP_VERSION = 'v652';
+const APP_VERSION = 'v653';
 const LL_ICON = 'data:image/png;base64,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';
 
 document.getElementById('mgmtVersion').textContent = APP_VERSION;
@@ -6603,7 +6628,7 @@ function navigateStory(direction){
     // makes touchend's guard below bail out immediately, so native button behavior runs
     // completely undisturbed. `.audioBottomBar` covers the padding around its buttons too, not
     // just the buttons themselves (a touch landing in that gap should still not start a swipe).
-    if(e.target.closest('.audioBottomBar, input, button, a')){ startY = null; return; }
+    if(e.target.closest('.audioBottomBar, input, button, a, .artLandImg')){ startY = null; return; }   // v653: .artLandImg - a drag there pans the picture
     if(selActive() || pickerOpen()){ startY = null; return; }   // v622
     startY = e.touches[0].clientY;
     startX = e.touches[0].clientX;
@@ -13422,7 +13447,7 @@ function fillArticleBody(d, peek){
         return '<div class="factrow"><div class="factlabel">' + esc(f.label) + '</div><div class="factval">' + val + '</div></div>';
       }).join('') + '</div></div>';
     if(hasImg){
-      a = '<img class="artLandImg" id="artLandImg" src="' + esc(resolveAsset(d.img, db.settings && db.settings.imageBase)) + '" alt="' + esc(d.n) + '" onerror="imgExtFallback(this)">';
+      a = '<div class="artLandImg" id="artLandImg"><img class="artLandPic" src="' + esc(resolveAsset(d.img, db.settings && db.settings.imageBase)) + '" alt="' + esc(d.n) + '" onerror="imgExtFallback(this)"></div>';   // v653: frame + picture
       if(backRows.length) a = '<div class="artLandCard canFlip" id="artLandCard">' + a + cardBack(false) + '</div>';   // v551: for everyone
     }else if(backRows.length){
       a = '<div class="artLandCard noImg" id="artLandCard">' + cardBack(true) + '</div>';   // v551: no picture — the card, face up
@@ -13646,8 +13671,9 @@ function fillArticleBody(d, peek){
   {
     const landImg = document.getElementById('artLandImg');
     if(landImg){
-      if(landImg.complete) syncLandImgWidth();
-      landImg.addEventListener('load', syncLandImgWidth);
+      const landPic = landImg.querySelector('.artLandPic');   // v653: the frame is a div now; the picture is inside it
+      if(landPic && landPic.complete) syncLandImgWidth();
+      if(landPic) landPic.addEventListener('load', syncLandImgWidth);
     } else {
       document.documentElement.style.removeProperty('--landImgW');
     }
@@ -18516,6 +18542,143 @@ photoView.addEventListener('pointercancel', pvUp);
 photoView.addEventListener('lostpointercapture', pvUp);
 // Safari's own pinch-the-page gesture must not take over inside the view.
 ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => photoView.addEventListener(t, (e) => e.preventDefault(), { passive: false }));
+
+// ================= v653 LANDSCAPE PICTURE: DRIFT + PINCH/PAN =================
+// The landscape card's picture (.artLandPic inside the .artLandImg frame) drifts with the portrait hero's Ken Burns (CSS only).
+// The first drag or pinch on it adopts the drift's current zoom (so nothing jumps), switches the drift off (.lz-manual) and lays
+// the picture out at its full cover size; the view is then a window onto it - zoom lz.s and the window's top-left (lz.ux, lz.uy)
+// in those pixels - exactly the full-screen viewer's model (pv*), on the card's own frame. One finger pans anywhere, two pinch
+// (out until the whole picture fits, in to LZ_MAX). LZ_IDLE_MS after the last finger lifts it eases back to the normal framing
+// at the drift's pace (pvReturnMs) and the drift restarts. A drag or pinch never turns the card over; a plain tap still does.
+const LZ_MAX = 5, LZ_SLOP = 8, LZ_IDLE_MS = 3000;
+const lz = { frame: null, pic: null, ptrs: new Map(), manual: false, s: 1, ux: 0, uy: 0, base: null, moved: false, start: null, idleT: 0, raf: 0, suppress: false, suppressT: 0 };
+function lzStop(){ clearTimeout(lz.idleT); cancelAnimationFrame(lz.raf); lz.raf = 0; lz.ptrs.clear(); lz.base = null; lz.moved = false; }
+// A new article draws a new frame element: start clean on it.
+function lzBind(frame){
+  if(lz.frame === frame) return !!lz.pic;
+  lzStop();
+  lz.frame = frame; lz.pic = frame ? frame.querySelector('.artLandPic') : null;
+  lz.manual = false; lz.s = 1; lz.ux = lz.uy = 0;
+  return !!lz.pic;
+}
+function lzGeo(){
+  const p = lz.pic, f = lz.frame; if(!p || !f) return null;
+  const nw = p.naturalWidth, nh = p.naturalHeight; if(!nw || !nh) return null;
+  const W = f.clientWidth, H = f.clientHeight; if(!W || !H) return null;
+  const sc = Math.max(W / nw, H / nh), Rw = nw * sc, Rh = nh * sc;
+  return { W: W, H: H, Rw: Rw, Rh: Rh, sMin: Math.min(1, W / Rw, H / Rh) };   // sMin: the zoom at which the whole picture fits
+}
+function lzHome(g){ return { ux: 0.5 * Math.max(0, g.Rw - g.W), uy: 0.38 * Math.max(0, g.Rh - g.H) }; }   // the card's own 50% 38% framing
+function lzRender(){
+  const g = lzGeo(); if(!g || !lz.manual) return;
+  const vw = g.W / lz.s, vh = g.H / lz.s;   // keep the window on the picture; a picture smaller than the window is centered
+  lz.ux = g.Rw >= vw ? pvClamp(lz.ux, 0, g.Rw - vw) : (g.Rw - vw) / 2;
+  lz.uy = g.Rh >= vh ? pvClamp(lz.uy, 0, g.Rh - vh) : (g.Rh - vh) / 2;
+  const st = lz.pic.style;
+  st.width = g.Rw.toFixed(2) + 'px'; st.height = g.Rh.toFixed(2) + 'px';
+  st.transform = 'translate(' + (-lz.ux * lz.s).toFixed(2) + 'px,' + (-lz.uy * lz.s).toFixed(2) + 'px) scale(' + lz.s.toFixed(4) + ')';
+}
+// Adopt whatever the drift shows now. The drift is scale a about origin o plus a small slide (e, f), on the cover frame whose
+// window top-left is the home framing; the same view as a window is zoom a with top-left = home + o*(1 - 1/a) - (e, f)/a.
+function lzEnterManual(){
+  if(lz.manual) return true;
+  const g = lzGeo(); if(!g) return false;
+  const h = lzHome(g), cs = getComputedStyle(lz.pic);
+  let a = 1, e = 0, f = 0, ox = g.W / 2, oy = g.H / 2;
+  try{ if(cs.transform && cs.transform !== 'none'){ const m = new DOMMatrix(cs.transform); a = m.a || 1; e = m.e || 0; f = m.f || 0; } }catch(err){}
+  const o = String(cs.transformOrigin || '').split(' ').map(parseFloat);
+  if(isFinite(o[0])) ox = o[0]; if(isFinite(o[1])) oy = o[1];
+  lz.s = a; lz.ux = h.ux + ox * (1 - 1 / a) - e / a; lz.uy = h.uy + oy * (1 - 1 / a) - f / a;
+  lz.manual = true; lz.frame.classList.add('lz-manual');
+  lzRender();
+  return true;
+}
+// Back to the drift: the class comes off, so its animation starts again from the beginning.
+function lzLeaveManual(){
+  lz.manual = false; lz.s = 1;
+  if(lz.frame) lz.frame.classList.remove('lz-manual');
+  if(lz.pic){ const st = lz.pic.style; st.width = ''; st.height = ''; st.transform = ''; }
+}
+function lzLocal(e){   // pointer position inside the frame's padding box
+  const r = lz.frame.getBoundingClientRect();
+  return { x: e.clientX - r.left - (lz.frame.clientLeft || 0), y: e.clientY - r.top - (lz.frame.clientTop || 0) };
+}
+function lzCentroid(){ let x = 0, y = 0; lz.ptrs.forEach(q => { x += q.x; y += q.y; }); const n = lz.ptrs.size || 1; return { x: x / n, y: y / n }; }
+function lzDist(){ if(lz.ptrs.size < 2) return 0; const a = Array.from(lz.ptrs.values()); return Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y); }
+function lzRebase(){ const c = lzCentroid(); lz.base = { s: lz.s, ux: lz.ux, uy: lz.uy, cx: c.x, cy: c.y, d: lzDist() }; }   // a finger going down or up never makes it jump
+function lzApply(){
+  const g = lzGeo(); if(!g || !lz.base) return;
+  if(!lz.manual){ if(!lzEnterManual()) return; lzRebase(); }   // a touch began before the picture had loaded
+  const c = lzCentroid(), d = lzDist(), b = lz.base;
+  const s = (b.d > 0 && d > 0) ? pvClamp(b.s * d / b.d, g.sMin, LZ_MAX) : b.s;
+  const px = b.ux + b.cx / b.s, py = b.uy + b.cy / b.s;   // the picture point first under the fingers
+  lz.s = s; lz.ux = px - c.x / s; lz.uy = py - c.y / s;   // keep it under them
+  lzRender();
+}
+function lzIdleDone(){
+  const g0 = lzGeo(); if(!g0 || !lz.manual || !lz.frame || !lz.frame.isConnected) return;
+  const home = lzHome(g0);
+  if(Math.abs(lz.s - 1) < 0.01 && Math.abs(lz.ux - home.ux) < 1.5 && Math.abs(lz.uy - home.uy) < 1.5){ lzLeaveManual(); return; }
+  const s0 = lz.s, c0x = lz.ux + g0.W / (2 * s0), c0y = lz.uy + g0.H / (2 * s0);   // centre of what is on screen now
+  const c1x = home.ux + g0.W / 2, c1y = home.uy + g0.H / 2;                        // centre of the normal framing
+  const t0 = performance.now();
+  const dur = pvReturnMs(s0, Math.hypot(c1x - c0x, c1y - c0y) * Math.max(1, s0));
+  const step = (t) => {
+    const g = lzGeo(); if(!g || !lz.frame || !lz.frame.isConnected){ lz.raf = 0; lzLeaveManual(); return; }
+    const k = Math.min(1, (t - t0) / dur), e = 0.5 - 0.5 * Math.cos(Math.PI * k);
+    lz.s = s0 * Math.pow(1 / s0, e);
+    const cx = c0x + (c1x - c0x) * e, cy = c0y + (c1y - c0y) * e;
+    lz.ux = cx - g.W / (2 * lz.s); lz.uy = cy - g.H / (2 * lz.s);
+    if(k >= 1){ lz.raf = 0; lzLeaveManual(); return; }
+    lzRender();
+    lz.raf = requestAnimationFrame(step);
+  };
+  lz.raf = requestAnimationFrame(step);
+}
+(function(){
+  const body = document.getElementById('artBody');
+  body.addEventListener('pointerdown', (e) => {
+    if(!isLandscape()) return;
+    if(e.pointerType === 'mouse' && e.button !== 0) return;
+    const frame = e.target.closest && e.target.closest('.artLandImg');
+    if(!frame || !lzBind(frame)) return;
+    clearTimeout(lz.idleT); cancelAnimationFrame(lz.raf); lz.raf = 0;   // a new touch cancels a pending restart / ease-back
+    lz.ptrs.set(e.pointerId, lzLocal(e));
+    try{ frame.setPointerCapture(e.pointerId); }catch(err){}
+    if(lz.ptrs.size === 1){ lz.moved = false; lz.start = { x: e.clientX, y: e.clientY }; }
+    else{ lz.moved = true; lzEnterManual(); }   // a second finger is a pinch: take over from the drift at once
+    lzRebase();
+  });
+  body.addEventListener('pointermove', (e) => {
+    const q = lz.ptrs.get(e.pointerId); if(!q || !lz.frame) return;
+    const l = lzLocal(e); q.x = l.x; q.y = l.y;
+    if(!lz.moved){
+      if(Math.hypot(e.clientX - lz.start.x, e.clientY - lz.start.y) < LZ_SLOP) return;   // still a tap
+      lz.moved = true; lzEnterManual(); lzRebase(); return;
+    }
+    lzApply();
+  });
+  function up(e){
+    if(!lz.ptrs.has(e.pointerId)) return;
+    lz.ptrs.delete(e.pointerId);
+    if(lz.ptrs.size > 0){ lzRebase(); return; }   // two fingers -> one: keep panning, no jump
+    lz.base = null;
+    if(lz.moved){
+      lz.suppress = true; clearTimeout(lz.suppressT);
+      lz.suppressT = setTimeout(() => { lz.suppress = false; }, 450);   // lifting a finger after a pan/pinch must not turn the card over
+      clearTimeout(lz.idleT); lz.idleT = setTimeout(lzIdleDone, LZ_IDLE_MS);
+    }
+  }
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => body.addEventListener(t, up));
+  // Capture phase: runs before the card's turn-over tap handler and the other article click handlers, and stops them.
+  body.addEventListener('click', (e) => {
+    if(lz.suppress && e.target.closest && e.target.closest('.artLandImg')){ e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  // Safari's own pinch-the-page gesture must not take over on the picture.
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => body.addEventListener(t, (e) => {
+    if(e.target.closest && e.target.closest('.artLandImg')) e.preventDefault();
+  }, { passive: false }));
+})();
 
 // ================= v601 FOCAL POINTS =================
 // A manually set point (x, y as % across / down the photo) per picture, so the Ken Burns zoom follows the
