@@ -19,6 +19,16 @@ the time.
 
 ---
 
+## v654 — 2026-12-13
+
+**Ask:**
+- When a lane (like Saints) is taller than the screen, new users don't realise more lanes are below. I want the next lane to poke up at the bottom edge and hold there while the tall lane scrolls past, then rise when the tall lane ends. No jitter, no big rewrite.
+
+**Implementation:**
+- Portrait only. A lane whose previous lane is taller than ~90% of the visible area is built inside `.peekWrap > .peekBox` (position:sticky, bottom-pinned, top ~100px showing: label, icon, first row). Pure CSS sticky, no scroll handler. The box carries its own copy of the grid lines and an opaque background.
+- Fixed a page error ("imgExtFallback is not defined"): the hero logo's inline onerror could fire before the function existed. The attribute is guarded and the logo is re-checked once the function is defined.
+- Each entry now carries `data-cy` (canvas-space top); centerAndFocus uses it instead of offsetTop, which is host-local inside the box.
+
 ## v653 — 2026-12-07
 
 **Ask:**
