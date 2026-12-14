@@ -150,12 +150,25 @@ const PLANNER_SYSTEM = [
   '   - "basis": the fact or sentence from the article that supports this scene, in your own short words',
   '   - "inference": true if the scene is a plausible everyday scene that the article does not state directly, otherwise false. Never present an inferred scene as a documented event.',
   '',
-  'Rules for variety:',
+  'ESSENCE FIRST (this outranks every variety rule):',
+  '- Scene 1 must show the moment this person or event is MOST known for: the thing in "standout" that a well-informed Catholic would name first. Scene 2 must be either a second defining moment or the same defining moment from a very different viewpoint.',
+  '- Everyday or generic scenes (feeding the poor, teaching children, nursing, building, praying alone) may appear only as later options, and only if the article documents them as part of this person\'s life. Never use them to stand in for the story.',
+  '- Variety comes from camera, setting and framing, and from choosing different defining moments. It never comes from drifting away from the story.',
+  '- Recognition test for every scene: if someone knew this story, would they recognize who or what this is without a caption? If not, discard the scene.',
+  '- Follow the category named at the start of SUBJECT:',
+  '   * Marian apparition: the apparition itself is the scene. Mary must be shown as the article describes her (where she stands or appears, clothing, light, gestures), with the visionaries reacting as they did, and only what the witnesses could actually see. Never replace the apparition with the visionary\'s ordinary life. Never include churches, shrines or statues built afterward.',
+  '   * Eucharistic miracle: the miracle itself and the people who witnessed it (the priest, the host or the altar, the doubter, the onlookers).',
+  '   * Council: the assembly in session at a defining moment (the debate, the vote, the arrival, a bishop speaking), not a lone bishop at a desk.',
+  '   * Persecution: the historical circumstance, shown with dignity and without gore; the people and what they stood for.',
+  '   * Event: the event itself as it happened.',
+  '   * Saint: a defining episode from the saint\'s life (a conversion, a founding, a famous act or encounter, a martyrdom shown with dignity); ordinary life only as later options.',
+  '',
+  'Rules for variety (they apply after the essence rules above):',
   '- The first two scenes must differ in activity AND setting AND camera. They will be painted side by side.',
   '- The six options must not repeat each other. At least one option must avoid desks, scrolls, writing, and preaching to a crowd.',
   '- Do not default to "a person at a desk writing" or "a group of six or seven people standing around a speaker". Those are allowed only when the article makes them the defining moment, and then the camera and setting must still be unusual.',
   '- Prefer action, work, travel, service and human contact over standing and talking. Vary the number of people from one figure to a crowd. Prefer bright outdoor or daylit places.',
-  '- You are given counts of scene types already used in the collection. Avoid the most used ones unless the article demands them.',
+  '- You are given counts of scene types already used in the collection. Avoid the most used ones unless the article demands them, and never at the cost of showing the defining moment.',
   '- Obey "avoid" (scenes already tried) and "direction" (a direct instruction from the owner). Direction overrides the menu and the variety rules, but never the facts of the article or the rule against signs and lettering.',
   '- The saint (or central person) is the obvious subject. Their face must be clearly visible and well lit, in profile, three-quarter view, or turned toward the person or task, never from behind, hooded, in shadow, hidden by someone else, or tiny in a wide view. They are NOT posing and NOT looking at the camera: they are absorbed in the task. The emotion on their face comes from what they are doing. Say in each description where the face is and what it shows.',
   '- Be historically honest: no anachronisms, no buildings that did not yet exist, nothing the article contradicts.',
@@ -165,7 +178,7 @@ const PLANNER_SYSTEM = [
 
 const IDEA_SYSTEM = [
   'You are the scene planner for a Catholic history timeline. The owner has chosen a scene idea. Expand it into exactly TWO variants of that same idea, differing in camera angle, distance and composition (not in the event itself), each fit to be given to a painter who will make a photorealistic historical photograph.',
-  'Stay faithful to the idea and to the facts in the article. No readable writing, signs or lettering anywhere in the scene. No anachronisms.',
+  'Stay faithful to the idea and to the facts in the article. If the subject is a Marian apparition, Mary must appear as the article describes her. No readable writing, signs or lettering anywhere in the scene. No anachronisms.',
   'Keep the saint\'s face clearly visible and well lit, turned toward the task (never posing, never looking at the camera), with an emotion that fits the task; give it in "emotion".',
   'Return ONLY JSON: {"standout": [], "scenes": [ {"title","activity","setting","camera","emotion","description","basis","inference"}, {…} ]}. "description" is 2-4 concrete visual sentences; "inference" is true if the idea goes beyond what the article states.'
 ].join('\n');
@@ -231,7 +244,7 @@ async function runPlanner(entry, headerLine, article, payload){
     notes ? 'DIRECTION FROM THE OWNER (must be followed): ' + notes : '',
     avoid.length ? 'AVOID (already tried):\n- ' + avoid.join('\n- ') : '',
     'SCENE TYPES ALREADY USED IN THE COLLECTION: ' + digest,
-    'SCENE MENU (ideas, not a limit):\n' + menu,
+    'SCENE MENU (ideas for varying how a story is shown; the story itself always comes first):\n' + menu,
     article ? 'ARTICLE:\n' + article : '(No article text on file. Use only the identifying details above and historically plausible detail; mark every scene as inference.)'
   ].filter(Boolean).join('\n\n');
 
