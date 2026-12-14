@@ -210,6 +210,10 @@ date \- Number and ages of visionaries \- Their clothing \- Who else was
 present \- What witnesses could or could not see \- Historical description
 of the apparition \- Weather, landscape, and time of day
 
+The apparition itself must be shown, as the historical account describes
+it, with the visionaries reacting\. Never replace the apparition with
+some other moment from a visionary's life\.
+
 Do not depict churches, shrines, statues, basilicas, or monuments
 constructed after the apparition\.
 

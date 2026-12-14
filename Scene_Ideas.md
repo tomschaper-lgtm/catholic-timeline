@@ -1,6 +1,10 @@
 # Scene Ideas for the Image Planner
 
 This list is read by the scene planner every time it plans a picture. It is a menu of ideas, not a limit.
+IMPORTANT: the story always comes first. The first picture must show what this person or event is most
+known for (for a Marian apparition, the apparition itself with Mary shown as described). The menu below is
+only for varying HOW that story is shown (camera, setting, framing) and for choosing among several defining
+episodes. Everyday scenes from the lists below are used only when the article documents them.
 Add, remove or reword anything here at any time; no code needs to change. Short lines work best.
 Every scene must still come from the saint's or event's own story in the article. Use this list to
 find the most distinctive moment, and to vary the activity, place and camera from one picture to the next.
@@ -13,7 +17,7 @@ find the most distinctive moment, and to vary the activity, place and camera fro
 - The emotion shows in the face as they do the task, and fits the moment. Choose one: joyful, somber, pensive, prayerful, playful, peaceful, tender, determined, weary, amused, concentrating, compassionate.
 - Keep expressions natural and small. No raised eyes, no theatrical ecstasy, no forced smile.
 
-## Activities (what is happening)
+## Activities (use only when the article documents them for this person)
 
 - Teaching or playing with children; catechism in a courtyard or under a tree
 - Building: a monastery, church, hospital, bridge or wall; masons, scaffolding, carrying stone, mixing mortar
