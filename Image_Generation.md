@@ -33,9 +33,12 @@ directly at the camera \- Stand motionless in the center of the frame \-
 Hold symbolic objects simply to identify themselves \- Appear like a
 formal saint portrait
 
-Instead, show the person doing something meaningful: writing, teaching,
-traveling, preaching, working, praying, serving, caring for someone,
-conversing, studying, or participating in the historical event\.
+Instead, show the person doing something meaningful: working with their
+hands, serving, caring for someone, traveling, teaching or playing with
+children, building, praying, conversing, or participating in the
+historical event\. Writing, studying and preaching are allowed only when
+they are truly the defining moment, and then must not be shot as a lone
+figure at a desk or a group standing around a speaker\.
 
 The viewer should feel that the person has been caught naturally in the
 middle of life\.
@@ -333,6 +336,12 @@ beside candle\.”
 Vary: \- Indoor/outdoor setting \- Camera angle \- Activity \- Number of
 people \- Time of day \- Environment \- Composition \- Distance from subject
 
+Also avoid: a group of six or seven people standing around a speaker,
+figures holding scrolls or books only to identify themselves, and any
+scene that looks like the last one\. When a scene has already been chosen
+for you (see SCENE TO DEPICT), paint that scene and do not substitute a
+different one\. The list of scene ideas is in Scene_Ideas.md\.
+
 The collection should feel like a photographic journey through Catholic
 history\.
 
@@ -422,3 +431,24 @@ For a person whose appearance is unknown, also ask:
 **vocation, and circumstances plausibly have looked like?**
 
 Generate that person rather than a modern heroic ideal\.
+
+## 24\. No Readable Text, Signs or Lettering
+
+Do not include any readable writing, signs, banners, plaques, shop signs,
+inscriptions, labels or lettering anywhere in the image\. AI image
+generators produce upside\-down, mirrored or nonsensical text, and it
+ruins an otherwise believable photograph\.
+
+Books, scrolls, letters and documents may appear, but their writing
+must be soft, blurred or unreadable, with the page turned so that no
+legible words face the viewer\. Do not add decorative wall signs,
+banners, crests with letters, or hanging boards unless the article
+explicitly requires a specific one\.
+
+## 25\. The Subject's Face Must Read
+
+The main subject of every image is the saint or central person\. Their face must be clearly visible, well lit, large enough in the frame to read their expression, and the obvious focus of the picture\. Do not turn them away from the viewer, hide the face under a hood or hat, bury it in shadow, block it with another person or an object, or make them small in a wide landscape\.
+
+Show the face in profile, three\-quarter view, or turned toward the person or task they are focused on\. They are not posing and do not look at the camera: they are absorbed in what they are doing, caught in the middle of it\.
+
+Let the emotion show in the face as they do the task, and let it fit the moment: joyful, somber, pensive, prayerful, playful, peaceful, tender, determined, weary, amused, concentrating, or compassionate\. Keep it natural and small, never theatrical\.
