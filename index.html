@@ -1,6 +1,6 @@
 <!--
-VERSION: 654
-DATE: 2026-12-13T09:55:44-06:00
+VERSION: 656
+DATE: 2026-12-13T20:18:02-06:00
 NOTE: Full changelog moved to CHANGELOG.md (repo root) as of v418 — see it for history and the
 current entry format (a short "Ask" separated from technical "Implementation" notes). Kept in
 this VERSION/DATE/CHANGES shape rather than trimmed further, because the GitHub Action that
@@ -23,6 +23,26 @@ touches nothing else in this file. Each sentinel must stay alone on its own line
 job finds them, and why this paragraph can describe them without matching itself). Keep the
 `## vNNN — YYYY-MM-DD` heading shape; it is what both the job and CHANGELOG.md key off.
 CHANGELOG:BEGIN
+## v656 — 2026-12-13
+
+**Ask:**
+- Picture Review should show the scene text that produced each picture and some of the story, and "Neither" should let me pick another scene from a list or type my own idea, so a new try is really different.
+
+**Implementation:**
+- Picture Review now shows, under each candidate, the planned scene (title, emotion, description, camera, what in the article supports it, and a "plausible, not documented" flag when it is an inference). Older picture pairs made before the scene planner show a plain note instead.
+- Above the picture: the entry's year, type and short description, what stands out about the saint, and a collapsible copy of the article.
+- Neither opens a panel: tap one of the planner's other scene ideas, or type your own idea (optionally "use exactly as typed", which skips the planner). The new image-generate task carries `idea`, `useExact`, `avoid` (the scenes just rejected) and `notes`. Needs the scene-planner version of scripts/services/image-generate.mjs in the repo; without it the extra fields are ignored and the old behaviour remains.
+- Winner with notes is unchanged in this version (the Fix box is the next piece).
+
+## v655 — 2026-12-13
+
+**Ask:**
+- In Review Mode, pressing Listened moves on to the next story, but the pause icon flashed and the audio stopped; after that the Listen controls would not respond properly.
+
+**Implementation:**
+- Cause: the Listened button repaints its own label (listenedPaint) and then starts the next story, all inside the same tap. By the time that click bubbled up to the article, the tapped node had been replaced, and `e.target.closest('button')` on a detached node finds nothing, so the tap counted as a tap on the story text and tap-to-pause paused the audio that had just started.
+- Fix: new `clickWasOnControl(e, selector)` checks the click's recorded path (composedPath) and treats a detached target as a control redrawing itself. Used by tap-to-pause, tap-the-peek-card-to-expand, and double-tap-to-play.
+
 ## v654 — 2026-12-13
 
 **Ask:**
@@ -55,6 +75,46 @@ CHANGELOG:BEGIN
 - Cause (from the screen recording plus the code, not reproduced on a device): a tap outside an open card closes the card, which re-lays out the timeline and fires a scroll event on the viewport. The viewport scroll handler (closeSearchResults) then hides the search dropdown AND blurs the box, so the keyboard drops the instant it was meant to appear. After the first open the card is usually already closed, so nothing scrolls and the first tap works.
 - Fix: the search box records when it gained focus, and the viewport scroll handler ignores scrolls for 1.5 s after that. A tap anywhere outside, or a real scroll after that window, still dismisses the dropdown and keyboard exactly as before.
 - Not tested on a phone. If the first tap still loses the keyboard, the next suspect is the 220 ms re-render on window resize.
+
+## v651 — 2026-12-07
+
+**Ask:**
+- When I paste my own image, don't crop it. My phone is very tall and other people's screens are a different shape. Show the image at whatever width it needs, centered, running off the screen, never stretched, so full screen needs no zoom.
+
+**Implementation:**
+- Paste no longer crops to 2:3. The picture keeps its own proportions; only a very large one is scaled down so its long side is at most 2800 px (a smaller picture is never enlarged). Still saved as JPEG (quality 0.92) at the same Images/<folder>/<entry id>.jpg path.
+- No display code changed: the full-screen view already fills the screen with the picture centered across (object-fit: cover, never stretched) and measures the picture's own width and height, so a tall or wide picture simply runs off the edges that do not fit. The corner badge also sizes itself from the picture's own shape.
+- The paste box preview now shows the whole picture in its own shape, and the note under it reports the saved size.
+- Not tested on a phone. Pictures already saved at 2:3 are unchanged.
+
+## v650 — 2026-12-02
+
+**Ask:**
+- One more way to select: just the completed tasks, so I can clear them.
+
+**Implementation:**
+- New Done chip beside All / Queued / Running / Review: shows tasks whose status is done, approved or rejected (TK_FINISHED). With it selected, Clear shown (n) and Select act on those only.
+- Not tested on a phone; five chips may be tight on a narrow screen.
+
+## v649 — 2026-12-02
+
+**Ask:**
+- When I filter the Task list, "Clear all (n)" still counts and clears the full list. It should follow the filter. Better still: filter, uncheck the few I want to keep, then clear the rest.
+
+**Implementation:**
+- Clear now acts on what the list shows (status tab plus service filter), via tkRows(). The label follows: Clear all (n) with no filter, Clear shown (n) with a filter, Clear selected (n) in Select mode.
+- New Select button beside it: rows get checkboxes, all checked; tap a row to uncheck/check it (it does not open the task in this mode); Clear selected removes only the checked ones. Done leaves Select mode. The confirm says how many tasks stay.
+- Not tested on a phone.
+
+## v648 — 2026-12-02
+
+**Ask:**
+- Sometimes I work directly with an image generator. Let me paste an image, have it formatted the standard way, and have the app use it right then. Trigger: press and hold the Image button at the end of the article.
+
+**Implementation:**
+- Review Mode, owner: press and hold (0.6 s) the Image button at the end of an article opens a box with Paste (clipboard), a press-and-hold paste area (fallback for iOS), and Choose photo. A tap on the button still queues image generation as before.
+- The picture is centre-cropped to 2:3, resized to 1024 x 1536, saved as JPEG (quality 0.92) at Images/<folder>/<entry id>.jpg (the generator's own path and size), shown as a preview, and on Use image it is uploaded through the Contents API (overwriting an existing file), linked into entry.img, and published with one data.json commit; the article then redraws with it.
+- Replacing an existing image keeps the same URL, so the site or browser cache may show the old picture for a few minutes. Not tested on a phone.
 CHANGELOG:END
 -->
 <!DOCTYPE html>
@@ -1086,6 +1146,24 @@ CHANGELOG:END
      whichever decision button gets tapped. */
   .tkImgWrap{text-align:center; margin:4px 0 12px;}
   .tkImgWrap img{cursor:zoom-in; touch-action:manipulation; max-width:100%; max-height:56vh; border-radius:10px; border:1px solid #E3E1D8; box-shadow:0 2px 10px rgba(0,0,0,.12);}
+  .tkStory{background:#F7F5EE; border:1px solid #E3E1D8; border-radius:10px; padding:10px 12px; margin:6px 0 12px; font-size:14px; line-height:1.5; color:#2B2F3A; text-align:left;}
+  .tkStory .tkStoryD{margin:0 0 6px;}
+  .tkStory ul{margin:4px 0 6px 18px; padding:0;}
+  .tkStory summary{cursor:pointer; font-weight:600; color:#111827; margin-top:4px;}
+  .tkStory .tkStoryBody{max-height:34vh; overflow:auto; margin-top:6px; font-size:13.5px; -webkit-overflow-scrolling:touch;}
+  .tkStory .tkStoryBody h4{margin:8px 0 2px; font-size:13.5px;}
+  .tkStory .tkStoryBody p{margin:0 0 6px;}
+  .tkScene{background:#fff; border:1px solid #E3E1D8; border-radius:10px; padding:10px 12px; margin:0 0 14px; text-align:left; font-size:14.5px; line-height:1.5; color:#2B2F3A;}
+  .tkSceneTitle{font-weight:700; color:#111827; margin:0 0 4px;}
+  .tkChip{display:inline-block; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; border-radius:5px; padding:2px 7px; margin:0 6px 4px 0; background:#EDEDF2; color:#5B6472;}
+  .tkChip.warn{background:#FBEFD5; color:#8A6D1C;}
+  .tkSceneBasis{font-size:12.5px; color:#6B7280; margin-top:6px;}
+  .tkNeither{border:1px solid #C7CAD3; border-radius:10px; padding:10px 12px; margin:6px 0 14px; background:#FAFAF7; text-align:left;}
+  .tkNeither h4{margin:0 0 6px; font-size:14.5px; color:#111827;}
+  .tkAltBtn{display:block; width:100%; text-align:left; font-family:inherit; font-size:14px; line-height:1.45; color:#2B2F3A; background:#fff; border:1px solid #C7CAD3; border-radius:9px; padding:8px 10px; margin:0 0 7px; cursor:pointer;}
+  .tkAltBtn.on{border-color:#8A6D1C; background:#FBF6E6;}
+  .tkAltBtn b{display:block; color:#111827;}
+  .tkNeither label.tkExact{display:flex; align-items:center; gap:8px; font-size:13.5px; color:#5B6472; margin:6px 0 0;}
   .tkImgSide{font-size:11.5px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:#8A90A0; margin-top:8px;}
   /* Fact Research review: one pill per candidate (Claude/Luna/Gemini) — the checkmarked one is
      selected (what the preview above shows, what Approve/Edit act on); tapping toggles its own
@@ -5454,7 +5532,7 @@ const DB_KEY = 'catholic-timeline-db';
 // Bumped by hand each time a new build is produced — matches the HTML comment at the very
 // top of the file. Shown in the Manage top bar so it's easy to confirm which build a given
 // site is actually running, without having to view source.
-const APP_VERSION = 'v654';
+const APP_VERSION = 'v656';
 const LL_ICON = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABaCAYAAABHeVPzAAAdK0lEQVR42u1ceXyU1dU+5977vu/sk4WQsBhxQSWCG9SqRQGtn0pFoZpYq4hWhW5+KrWttcskWrVW1Go/rYpaldWM4k5dEIhWFBC0sonIkkACZJ195l3uPd8fM0HQAAETRJv7R+b3yzbvnOW5z3nOuRfhW7yIABdWjuAjK0cC57c6StEuP1+wYIQYNarG2elb2ux7xgwdVtb7eJvocMtWAw3BB+gGK9YYCzAGOhGYllRxx5bNliNrAWijR3dticXTdQuX1a264c6aTwHA2vU5QgIqQWFVFQHALg+B3zajh0LAKkeGGBtV5exqbsB7bzm9ZPId72yj6nKGFWGZ+7773VmXnFYY9F1eXOgZmkpbhwb9rgDjDBxHgpQEUhIooh3GQkTgHIBzBpwx4BwhkbTBcmSjS2eNsYRV39CcejXo05dcdeuLa5YsaY197oxqDlChELOOwG9PtIcYhFfjToaFp/7y/dKBpb1HD+gf/C4IPGrNmqbpZ/rhUawIy1B5mX7pladdm5dvTPDo/DucMbAdCZYtQRE5pAABCAEQEWHHC2XfjCjrXQIEQgRCQMYYMsERNM6BCQTbkhBLWCsk0aI1G1pm/+Hh595dtgxsAACqLudQHlb4zY/4EKusPBYRKyQAwG0/O/2Q8jEDx2icXZwfdJ3sSOUt6uOH+s2xqaUjH56oiODj5y8f27swcFvArw+2pYJU2naAABkDJEDE/QxMIiBEIiIkAiIgYB6XxjSNgWlLJ5YwVyVM+4mHHlk548EXlrZ80zMAicoZYjbi3519+eC+hZ7rA359tNvQ+iqpIJY0ldejUyRmvnHoWY+MDl13cuDKC4+f0ivffa3jEGRMRyICIiLr8odDACIARaQQQCkC7nEJ5JxBJuNsiKXtx6UFz+A3FW4QqxQAwIwp5x9zynF9b/a6xY/z/IaWSFngSLIJiCECIoA149kNhw8+1p133NElYb/fODaWsCQCIGPIiA7YUysilIbONcEZJC3nk0VL627+xjmAFoQEjqpyRpQV+R66a/RNvfK8v/H7dHc8aZFSpBCRIQJKRU5xoUes3xL5U1riPw8r9ixFgJJE0rYZQ+1APrMikoYmOCBBPGG/um5j2z3fv6Z6IQCQ+GZBTggRq5y5j5QPP+Howv8ryHcfH0uYEE2YDkMUnCGnHBa7dM4jscz6Jf9pnH/+iAH/VgpK0mnL4ZxpByrqEQGkIulxaTyRsrY3tiSvO/GH08KfZzJ1PfZ1F7UkIkCsUp+9fs2vTz2h+E2PRzu+LZZxKIs1AnYi2EQEmuC4rTG59TuDe9+t6/zQVNqSnDNx4CAna3yfR+fRWOb9D9a2nHriD6eFiYhRKMRydPbgzwAiQgAgRNQ+fe0nDxxS4p/UFs8oIJTthv/iYgwxlbGhIN/zPU0wjCZMJRjjnTW+IlJZVoT7BdEIAI4i5XVrvDWSXnz7Y8vGPDprWfOCBSMEIjq7POtBZ/Dqcr7rx65ERMS1c69+7JCSwKTWaMYBQkQEvrf/xRmgIxUxREZ7drJSRFIpIk0w8Ht05nFrSAS0n5ivDI1jxrSblq6oH//orGXNC0KhL1bdB1clTAQI4c8r1BEjRoiFC39BiBXy09euvqe0JDC5LZZxOMcugRHKFlOKgNDvMZihc0hmbCedthtbo5mNigiDfv1ol64V7sdnkYbOYX1dZOyw8mmvdCB57FgHBQRVV5fzLJ8Pyw+fnzCSgC5+cf4ntyBWxFa+cvWk0j7+yZFoxmIM9a9i/Cw0KMWQSV0TmtelcYcUtEXMJSnTWrp8zbbP+hf5jygIuo8N+PTBLkPkZcGo84GqiJw8v0vUbYs+Nqx82itE1Ryxwtnd74uDhNPLGXf+IH/4yf1+Hyz0TN7eELu+6u9LYi//bdzgojzjr7GEpQBB218morJCjpQKeNBvMMEZS2XkpxsbIi9/tqn5NUKe17+3/6xzTjtiEpE6xtAFmKYDtlT7hBFERLpgLJawNr85b/0fiUIMKiv2GDLs65QQiAgRq9TyZ8ePPuv00n+X9g38Kt6WWrNo8fqpAICDBxfe53WLgFREOSlmn6UBx1FScIb5AZdwG0K2tKZf3Lg5Oq7ywZpzSNGnQ0/of9Pwof3Dgwf2+ikAHWPZUsUSGWVJtc/ZRQDS0DXW0Bi77ZdTarZBeDViFai9/d3XAjkVWawXK1+6qqpPL88tBAC6zuW2ptTfjjrvsZuWzxk/4cjS/CeTadvZHdvZI74DSE1w4fNoEIll2kxbTX/z35sejESSVH5u2WiPV7vJ79P7SUUQi5sKEAgB2P44Ovee0uvReVs0/U7pmY+eRdXlCsrDO1TPgwaCcpgo5/x9bOFpJ/R5OuDTR8cSliIABTbikk8apt9//7lGcYHnd0oRsX0wSLvhdc6Fx6OJeMLcUlsfe/g3d8178ISjB4irLjn6D0G/flnAa/RqjWagLZaRkJMkvtqHymJdOm2nN9ZHbkAEG1aVMazYO4sSB55iVsgXHxxz3HeH9HkmP+A6pjWasRFB6JoQ6Yy17fIb5360fM74CflB99HRhOlw1jnWoxRJwRn3e3XREs00NjWk7j1m9BMPDB9S6nrqnrNv8Xtd1wV8uiuWMKGxNeUgIGeIHLpGarALgi5tQ13bHSPGVy+n6nKOFVWyM38rDrSGM/+fl5x17FEFT7sNrW9rNO1wxjRHkXQbnDe2mAsAQOtd4LvJtCUhwB7FslyprxAA8gIuHk+Z8Yam5IOHn/3obQCQ/vRfV/864NV/mx90FUTiJrVGM5Ijsn2FtD1u8JLsYMDQtjYlXxx0/pO35zK80xuIODCwU84Rq5wPw1eW9ylxTxOcG8m0vUMaQAAydA4ej/72vEcvOiU/YAyKJy2Fe4hQIiKlQHrcQkiH7Ja29PTln7b88YJJ4bql1Vdc3LfE+9eCgOuwZMqC1ljGQUQuclpRVxnfkcrxewytpTX90R2PLbsmGywV6ottx6+VBX3wyEQNMSw/nHPF5aX9fdMZY7plS8UQP5cGEIAxBGlBul+/4A8NnXPaQ+grIskYw6DfEBlLLW6KZM7qP+rhCZFYhtfOm/jqoCPzwx5dHBaJZ5xcJSwQALtQBiJHKifoc4lILLNy8eqmsY/OWtYMlSHc26Z7QDMgBzv2x3OuuLx/3+A0W0pFioh/WRrgzW1ptb4h2mfwEQUV0bgJjH05+ts32YBXF6Ylm+u3J+8aeO7UKQAAH78wfnKfIv+tbpfmjSdzen8XQc0X1U0AwqJ8j2hoSsyf9draCTf/tWYLhUIMq6rU/hSH3bfhVoTlB7MvH1taGgwjADqOYh0JXO0fLBY3N+YF3IcCkPbFh5REkjPGfR4NmlvTr7774fbJl970wqdP/WX0oLNOKZ2aH3B9L5myQYFyELrO8IgAirI0k4gw6HexjGln0hnnb5eFXquqqanN7ESr4aBwQPsDzX1o3CknDenzBmfoc6SCvamLmsbBtmVHDMfx+wyRTFmR+qb4708aN+0hAIB1/7rmF/lBV5XL4IXxlOUgAN9fHt9REZcVtkExQB7w6ZixlTRN+XpDc/T2k8ZNX9SuYe0r7HSrAygEDKtATfvLuf3/5/QjajSOh5u2oxgy1gkqSTs7SansRhDw6djUlnpn9YbWX46+9rmPX/m/0SVlR/d9oKSXrzyRskEqJTl+tQ2WcgsAFCIjzlHTBQfd4BCJpE1J9EptfWzq9y6b9fqOqYaKsEKAr7S1iC5XNKEa5xY8YZx44mHVHpc4PJ60pOCd0+Lbjd8OSUIwbmhcbW9N33XflAWVf3/tM3P+Pyu+V3Zk4VM+r35EJG5KhsDYXoyffW9qZyc7tv4sAQPGEUEIhrou0KVzZtsKYimzKZWRm9ZvTlSTha8OvXTamvZne+aZLLx2CcR1R7N81StX3ndE//wbWmNpRzAm9jVElFKOz2uIVMZq2FCXuO7US6fNAQBY8dKV1/Qp8t4rOPdnTNtmiBrtpUAlRcQFQ5fBQXAGHBlIqcC0JDhKSYZgAgGlTDsZT9jLDZdYTEptfG7eukW/vfvtdTtlCAOohPZhgK5aoquN/+7My8/sU+T9ZTSRcfj+GJ/IKQi6RUs082HNotrLLr157hoA0Da8efV9vfK8v0ibDtm2pTrT22UIwDSOGdOJpdL2apcuahlCKpqwmrY2JjdtaUpsTGfsul69tZaokUlcccWbyY6GvaC8jBBRQTcs0XXQA3Djjae4D+njncKRC1Mpxdi+YTAgKr9bF81tqdnz/1M7afzNr8Vm3PmD/BGn9n+id4FnbEs04yAAZ4ztsUImItI0jqmkHdmwtXUWSnpvw+a2tVNmf1S7cmXj9o6dhbmxQQBYuAorF4Lq6mjvNghqp5zL5oz/adnhvf4RiWccjtjp6FeKiHEkl8bZ5q3x2wdf+OSfAEDNmnLeUaeddMjM3gWeoZGYuU/jJLlKVUpJSc5QQwS0pUpKBbVel6hti5obV6xtfsNC9dGPb3i5Eb7iZvp1OgCJCAYMQOPdp366zOPWBlmWQ52dNiMihYho6Fx9uqnt5ydXTH8UAGDh7IrvDOpX+IzbrR2WTNudFuV2dQICQwCl2qttAF1w0DQOQASJtC2BVLotai11ubV/fby2cfH5P53zHkB2fvOgdgBlZylp/vxsv3PZc1dccGRp8Ll0RnaqYY4AoIAkZ4i6EHJjfdv4E8ZNewYAYFn4srMO6Rt4QQjhM01Hco58f1uRRDvGBAkg+wUx2yQhAsYZMk1w8LgFgCJoTdlvv/z6+suurXytHoAAEbs1M8R+yt87io+RIxdKAISAR7vA0IVIZRynMy1UqZTSBOecY2r9luaLT/rhzH8BAKx69arz+vf2V1u29JmWIxnbf+O3Q1HuFQFyX9o1MCQliRwNQCRTtplM2c/Xbovec23lv+oBsNuNv18OaK/8nr797MEDDys8FRGnPn/fhXket7ggnrCgM9EvlVK6xhlDiNRviVx00kUz5wMALH12/Og+hd4XTMvRFMFXLq72xrYMjQvBGYsnrbfWb43fecalM94CAIAfzz5ge4DYd8gKIYUA64dvfziVtpYBAGSkXWboIs92FHG2+7DBnYyvJKQ2NLSOPbliVg0AwIoXx5/fvyT4nO0oLiUpxrre+Jg1PBEBBXy6iMbN+u3NqT+eeNHTT+V+hJWVlVhV1f3sZ78cUF1dzhCr5OqXr/rjoEOKv7d82ZaXAQCOLC0Yrmlcc5RyaA//UyqlhOCMEUY3bW0bc3LFrHcAANa88pNRfXp7qy1balIqYoyx7tjsHEVSE4xrgmFTJD1zXs2GX19TNa8hO31XyXJc/4CyIbEvAtsll4Tlm49ddGJRoeemVCStvN7s0FJJb98gQ+eQzji0O/hXikhwBprA9OaG1Lhh5TPeAQBYHr78tOJC9wu2rdxKKdXVxs/JGgQAMs9vCNNy6jfXx381ZNyTz3zeJkUFAAq+htXpD1teXkZEAEcOKJiiazwAgKwg6C4GANA4+ogIAAl3VxhxgVI3hKzdGr10yNgnFgAALJpdcVK/PoG5CjDgSNUpwW5f6Z1UytE1jgGfIVrakrMWfrD51CHjnnyGKMRCIWifxPtaaoBOZ0B2cq1KfhAeX14YdJ+ZSFlWMODSLVsW5zY0t1I5gocdCGGIShOMf7apbcLQi6e9yBhC9b2jB5aW5D2nazyYNm3FGWNd2bGSihRjiPkBt4jEMhvr6uN/PPGip2bs/HngIFiiM5QTysvopUfO9/Qu9NysstNUPJWySTD2nWvGDemvFDi7gx4Ckl6Xxtdtav3t0IunTyMiVnnTab2+c1zfcMDnGpBM21Iw1mUbriJyEFAE/AZPp+1UXUP0H/fPXHHng9OWtmQn1QA6O7FwcGRAbuN9d+ZlowuCrpNiOXnZdqTsXegpGD3y0DIgSDDWfoYQd2la5/tdYtO22KNDL57+V6JqfuyxyF9/cOL0gqD7+GjCkuIrFFnt57CIQAIQIaLICxgik3HibZHMSxu2tNxxxvjw6p0GAw4aw3feAeVlBADQr8jzv4oIGEPI6maIliXp0L55/2va0q3k58deEQAcSTLP5xJNramF77+//noi4ogoNy+YOLMo33t2JJaxBcd9Pq3SfkwUAJUiRYjIfF6dIyHEUmZk6/bEzA1bWh7//k+eX77rudzwQWf8vUoR7SLbv6ddcnrZwKI3bEfpub/BXU4CKpKcsx2TDIpIuQ3B0qZcUz13w4gb/vJ6ExHB+nmTHjik2Htdc1va5nsR1trzSeW6VEBACEjIQAjBUOMcdB2hNWoCcjavtS39xqsL10/7zZSabTs6VqvKCA8gp+/6DCivJgCEoiLfRV6P5mqNZnaZ02yP3qxWs8P4xBmCacv4/MW146+/87UmAIDlc664vijPdV1zW9oR7MuNFGwXzYBkto8CDBGZSxeoa4wLwQEBoKktaXLOatti6frGltQcofF/nzjuqY920fAB4GCEm33LgOxUPN39q7O9P/rB4Z+5XaLEkdQBz/kS67H9Pk1bvyV69XFjnnwCAOD1qRVjhg0petZxiOeoL3ZwQoU4Y9zn1YEjQjxlAUdMxZNWUzxtLXYZ2ipNiG0frd2+6sKfzfkIAJI7tTLhrbfOECNH1siv0iA/qDKguqKcVUBYDj7KN9Lr1XpnTKkE2/1Rn3bcD/p1rbYh9vd247/8+Ljjvzuk+AnbUZpS9KXJCEQAj1tjLkNAS1s6HUtYb0pHrlz2SeNCF8F/+p0hIoMHh60vNk/kMxfz9j0KsYp2dwLlG+uA8uoyBAQYdFTRGLcumGVLh/ZQuEkC6fNqvDmS/s/1v5v7O0SEuQ+P7TP06JLnAaCX4yj5xWGrXOVAm7ZE313XEP2Hk7LXVz6wpK7IC4mxZ5eJ8Gsr5aKft3RENaGrmuIHJQRlW4wEiChq5098oyDoGplI2YrtpslCBMQ5SsEx9t7HW0edP3HOx8UlJZ73nv7BK70KvKNiCVMK0fFkhJTKSaadRYbOtisFhzAGpUToVaQsAGhDwjauQZOhaZFUxmxZvzn2n1hSrm2si66adNe86DfdAR1mQGVlCKuqUL31yNhSBByazjiEe9gviEj6vYZYs6H5ttHXPvcxAMD8x8/7a+9evlHRuOkIsfvzuUIw0a/YdwYigO0QOI4EpQgQARhjRYwhcI4gOAe3IeCQkiC0pe2P1vr5eCKIQWUID3ams+8ZkKOfq1+6asSh/QMLYwlLdjSr2T4o6/NovKUtPffQsyIXIIbl6ld/MvmwfoF7onHLxk6c7cpdaEHtszo7lXSUe1VKgfR6NKO5NT3r7UWf/vyqqprIV51KO+hpaCRp9jsUgACJEBG+GMU56MFUWkaXrNg+ecD3X5I1T17yP0X57imRuKkYgOhM13NnaMNdXxFyPePCPMOo2xa7a+A5j98MkD09395a/CYvtueqE4/ITo91PIBHBMrj0ljD9sTvK258ae0Dt5192DFHFkxlDAjbu+JfaSiWHE3jTNeYrG2I/mzgOY/fTEQsFAqxqqpvvvH3mgFugxfnjP8loZmIpMet85bW9KI7Zi+duuCfE1wDD/PM9Lr10njKknw/e7mYnYRWRKQKAm7RGk1v2bAxOmn4hFlzs3rOgW+afG0ZYHDmgdwRlo4sZdm2takh+utweLVVXMTvLQgap8SSprPL4Yt9mEYmIikVOV63xjy6JiKxTHj+4rrhwyfMmksLQiKn53xrjL/XDHB281mlIpkXMHjd1vgTI654ZtGHz0+4sm9v789iSdPhjIl9mUYmAMWRkRCo6brgSAhpy17UsD3+QPuYSnV1OcdRVQ58C9cejWXbKo6IO6vMQASgCcaisUxrzarttyyaXXFS/2Lvw5YjJRDwjrIld4FajukgAgAXnKNhMHTpgmVMCRnL2dzSmvpoa0ty6mk/mvU6AFjtTfKKiioJ39K1RwdYlr0t15KhdmpIQI7Po4u6reZfJt30SvOWBRPnaYIbqYyjRAcTEQQAgjP0eXUuGEIsZQGRMk3TSTS1Zpa4DH1pyrTXPfjU4nkPhVdv27ULh986yNk3NVSx2h19rWxoK0PjLBo3Nx593mN3186f+HivAu/xbbFMdnSw4woZM6bTmsk48xmDde+taHh/y+bo8vNG9o8NOn9GYudmeHV1Oc/2n8MHrX5/QB2QH9QasvwfERmCI6Uq8LrE8pXb/vDejEsvKin0/qQ1mnEY292ZLALOOGQsK76utnWtprOPBh3RuxEUh6NGz4i1X8i0cGElHzmySv63GH3vDliV7YI1RZzGvDzTZIi6UiS9Hl20RNLL1m+Orzz/zAFvxFOW3NNZXkREy3GU36uXDj+p3++RIRgah6BHUOv71y1av7nt5UmThv196tTlKaJv3y2++09DK6sIEeA3D9ZsTJvOCo9boCJFgjFavrbxoeHD+tyuCV5s2wo66g8oRUopcghA6RpnboOjVAqUItjWnEpJKZcxhJjP0PoP6+MroCwH/W+0f8cZgAiUO3Kfdht8neA4zKULUd+UWBZw60MK8zznR+PmDuhpH35CAAkAwusRzG1orLE1pUjAJ5G4tbWhKTnP7zcWp9vS9cMum7UJADJfyBbqccBOa2HlKgQAqN+e/NBt6Jc6kgiU8hzWL3BtOmMDQHYIlyg7g2PonLt0IUzLMbe3pJdyYb24ub51+Ygrwu8DQKqjW1Ng4SrEUVXfeqazfw7IsZOVnzXOPbSv/zYpSS8IegZJReDIbGdL5m4oCXp0Ho2ZdZF4pnr5iu1Plk9+eU07u8n2enNnrXZMWVRR+13P/+0L93gGAIBC5WX6tb84o85tiGLbkQoQGeauhwn6dZ5M2S2ticzflqyqf3z85Ne37nxNQbhpNVVUhNV/c4TvvwNyPYF3Z/7oB2VHFM0xbckRgBMRMYbK7RI8lZYvf7hq62/OnTTnk3ajVy6sUt8WpfLrhCCE8jKaOHSo1r848GtdY7ppO1IpIMYQNcHZxi2Rm4+78Om7Pr8Lv1p98VLSnrWfDqDPxxHPC/iMM2JJSyIC45wpw+CqriF69XEXPj1t11lL7LFmFzkAobxaASD2LXLfwhkiZsm+0gSyz+oiVw794dPTiRYIxFE9Ed/VhdiC0AiOiPRB9WWj8wLuU1IZRxIR+Tw631Qf+3PW+KEe43eXA0ZW1kgAgMJ8z2QhOFNKKa9bF62RzNs33F97a7ZAq+qhkN3hgOrqcs4QaP7j5SMCfuPMRMqUus6ZZTnJ5Z81/bympsYJh8PQQyu7cQ8gABxQmne9W+dgWtLxunVj45bI/RdOfG5VFnqqeqCnOxyQu+VKvfXkj8p8Hm10PGU5usb15rbk5tff3HB39iQh9kBPd0FQeS4B+hd7f+736oaUJN26wOaW1J9vvL8mAlDBvulDUAetA0IhYOySZ+Xdvzq1d8BnjEumbOV2Ca0tml455obp00KhEEMM91S33eWAyspqJCI4d+QxFwV9eh/TkrahC7a9JXHfli2Qrjx2NfZsvN20ByAAMFYhq8vLuc/FJ1iWBLdLiNZIal06Gg/nsL8n+rsrA/4Uyt7PbA5LH+/zuoalTMcxDMHbEtaTw695KQ4Q7sH+7nRAZWX2TNVpJ5Rc4XELjgAYjWcSi95b/8/sr1T0RH93OoCxW53QdScHhMbPTGdsCvp1nkw74Ul3vLM1exFfT/R3qwOICEaffsSxeT5jiGUpx3KUE42ZcwAAIHxsj8TZ3Q5AABBMOy97kwnT0hln40U3vT0PEQEreuCn+zMAAPoVe8/LWBIMXVBLa+bN2trajMqeQuyBn+52wB03jjiSAPrZjkOcA5qWmgM93ZUD54ALRh1+uksXfRhDaI2ktzU0N38CAFSZm47rWd1ciBHSECEYIAKallo65mevNmRvpOkpvg5IBuiCn5NIWUoTTBHR1izuV/Ie0xygDNA4Ez6PwRhDqG2I1AAAhMOre+DnQDlgw5bYNZrB7kkmreUPvLji2Rz89Oj+B2j9PxCNaAtwCwwMAAAAAElFTkSuQmCC';
 
 document.getElementById('mgmtVersion').textContent = APP_VERSION;
@@ -6782,7 +6860,7 @@ function navigateStory(direction){
 // users can expand it at all, and a natural affordance on mobile too.
 document.getElementById('article').addEventListener('click', (e) => {
   if(!article.classList.contains('peek')) return;
-  if(e.target.closest('.audioBottomBar, a, button, input')) return;
+  if(clickWasOnControl(e, '.audioBottomBar, a, button, input')) return;
   // A swipe-down that just collapsed the card back to a preview can be followed by a
   // synthesised click on some devices, which would bounce it straight back to full. Ignore
   // taps for a moment after a collapse so "down" reliably means down.
@@ -8260,6 +8338,8 @@ let tkView = 'list';       // 'add' | 'list' | 'review'
 let tkReviewIds = [];      // the queue being worked through, captured when review opens
 let tkReviewIdx = 0;
 let tkImgSide = 'a';       // which candidate Picture Review is currently showing — local view
+// v656: Neither panel in Picture Review (local view state, reset whenever a different task loads).
+let tkNeitherOpen = false, tkNeitherPick = -1, tkIdeaDraft = '', tkIdeaExact = false, tkNeitherFor = '', tkNeitherScroll = false;
 // Fact Research review: which candidate (index into result.candidates) is currently selected —
 // its proposed change is what the preview above shows, and it's what Approve/Edit act on.
 // tkFactReasonOpen mirrors the pill pattern from the design mockup: tapping a pill selects it AND
@@ -10150,10 +10230,12 @@ function renderTaskReview(){
   // v603: a refresh that re-renders the SAME review must not rebuild the notes box while it has
   // focus (that drops the keyboard and resets the scroll mid-sentence), and when it does
   // re-render, it keeps the scroll position and whatever was typed.
-  const rvSig = t.id + '|' + t.status + '|' + tkImgSide + '|' + (typeof tkFinalShowOriginal !== 'undefined' && tkFinalShowOriginal ? 'o' : 'f');
+  if(tkNeitherFor !== t.id){ tkNeitherFor = t.id; tkNeitherOpen = false; tkNeitherPick = -1; tkIdeaDraft = ''; tkIdeaExact = false; }
+  const rvSig = t.id + '|' + t.status + '|' + tkImgSide + '|' + (tkNeitherOpen ? 'n' : 'x') + '|' + (typeof tkFinalShowOriginal !== 'undefined' && tkFinalShowOriginal ? 'o' : 'f');
   const rvSame = scroll.dataset.rvSig === rvSig;
   const rvNotesEl = document.getElementById('tkImgNotes');
   if(rvSame && rvNotesEl && document.activeElement === rvNotesEl) return;
+  { const ideaEl0 = document.getElementById('tkIdeaText'); if(rvSame && ideaEl0 && document.activeElement === ideaEl0) return; }
   const rvKeepNotes = (rvNotesEl && scroll.dataset.rvTask === t.id + '|' + t.status) ? rvNotesEl.value : '';
   const rvKeepTop = rvSame ? scroll.scrollTop : 0;
 
@@ -10223,8 +10305,11 @@ function renderTaskReview(){
     const path = tkImgSide === 'a' ? r.candidateA : r.candidateB;
     body = '<div class="tkRvName">' + esc(r.name || tkTaskName(t)) + '</div>' +
       '<div class="tkRvMeta">' + esc(t.entityId) + ' \u00b7 ' + esc(tkShortDate(t.updatedAt || t.createdAt)) + '</div>' +
+      tkRenderImageStory(entry, r) +
       '<div class="tkImgWrap"><img src="' + esc(rawAssetUrl(path)) + '" alt="Candidate ' + tkImgSide.toUpperCase() + '">' +
-      '<div class="tkImgSide">Candidate ' + tkImgSide.toUpperCase() + '</div></div>';
+      '<div class="tkImgSide">Candidate ' + tkImgSide.toUpperCase() + '</div></div>' +
+      tkRenderSceneCard(tkImgSide === 'a' ? r.sceneA : r.sceneB, r) +
+      (tkNeitherOpen ? tkRenderNeitherPanel(r) : '');
   } else if(isFinalReview){
     const r = t.result || {};
     // Local view-only state, same pattern as tkImgSide: resets the moment a different task is
@@ -10371,6 +10456,30 @@ function renderTaskReview(){
     return;
   }
 
+  if(isImageReview && tkNeitherOpen){
+    lock.innerHTML =
+      '<textarea class="tkImgNotes" id="tkImgNotes" placeholder="Notes for the new attempt (optional) \u2014 for example: more joyful, outdoors, no crowd"></textarea>' +
+      '<div class="tkImgNotesLabel"></div>' +
+      '<div class="tkLockBtns">' +
+        '<button class="tkBtn" id="tkNeitherBack">Back</button>' +
+        '<button class="tkBtn go" id="tkNeitherGo">Make new images</button>' +
+      '</div>';
+    if(rvKeepNotes){ const n = document.getElementById('tkImgNotes'); if(n) n.value = rvKeepNotes; }
+    document.getElementById('tkNeitherBack').addEventListener('click', () => { tkNeitherOpen = false; renderTaskPanel(); });
+    document.getElementById('tkNeitherGo').addEventListener('click', () => tkResolveImage('neither'));
+    scroll.querySelectorAll('.tkAltBtn').forEach(b => b.addEventListener('click', () => {
+      const i = parseInt(b.dataset.alt, 10);
+      tkNeitherPick = (tkNeitherPick === i) ? -1 : i;
+      renderTaskPanel();
+    }));
+    const ideaEl = document.getElementById('tkIdeaText');
+    if(ideaEl) ideaEl.addEventListener('input', () => { tkIdeaDraft = ideaEl.value; });
+    const exactEl = document.getElementById('tkIdeaExact');
+    if(exactEl) exactEl.addEventListener('change', () => { tkIdeaExact = exactEl.checked; });
+    if(tkNeitherScroll){ tkNeitherScroll = false; const np = scroll.querySelector('.tkNeither'); if(np) np.scrollIntoView({ block: 'start' }); }
+    return;
+  }
+
   if(isImageReview){
     lock.innerHTML =
       '<textarea class="tkImgNotes" id="tkImgNotes" placeholder="Notes for the image generator (optional) \u2014 used to guide the finalize pass on Winner, or the next attempt on Neither"></textarea>' +
@@ -10386,7 +10495,7 @@ function renderTaskReview(){
       renderTaskPanel();
     });
     document.getElementById('tkWinner').addEventListener('click', () => tkResolveImage('winner'));
-    document.getElementById('tkNeither').addEventListener('click', () => tkResolveImage('neither'));
+    document.getElementById('tkNeither').addEventListener('click', () => { tkNeitherOpen = true; tkNeitherScroll = true; renderTaskPanel(); });
     return;
   }
 
@@ -10621,6 +10730,70 @@ function renderTaskReview(){
     '</div>';
 }
 
+// ---- v656: Picture Review helpers (scene text, story details, Neither panel) -----------------
+function tkPlainText(h){
+  return String(h == null ? '' : h).replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/[ \t]+/g, ' ').trim();
+}
+// The story above the picture: short description, what stands out, and the article folded away.
+function tkRenderImageStory(entry, r){
+  if(!entry) return '';
+  const standout = (r && Array.isArray(r.standout)) ? r.standout : [];
+  const secs = (entry.art && Array.isArray(entry.art.sections)) ? entry.art.sections : [];
+  const articleHtml = secs.map(sec => {
+    const paras = tkPlainText(String(sec.b || '').replace(/<\/p>|<br\s*\/?>/gi, '\n\n')).split(/\n\n+/).map(x => x.trim()).filter(Boolean);
+    return (sec.h ? '<h4>' + esc(tkPlainText(sec.h)) + '</h4>' : '') + paras.map(x => '<p>' + esc(x) + '</p>').join('');
+  }).join('');
+  return '<div class="tkStory">' +
+    '<div class="tkStoryD"><b>' + esc(fmtYear(entry.y)) + '</b> · ' + esc(TYPE_NAMES[entry.t] || '') + (entry.d ? ' — ' + esc(tkPlainText(entry.d)) : '') + '</div>' +
+    (standout.length ? '<div><b>What stands out</b></div><ul>' + standout.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '') +
+    (articleHtml ? '<details><summary>Read the article</summary><div class="tkStoryBody">' + articleHtml + '</div></details>' : '') +
+  '</div>';
+}
+// The text that produced the picture on screen.
+function tkRenderSceneCard(sc, r){
+  if(!sc){
+    const why = r && r.plannerError
+      ? 'The scene planner did not run (' + esc(String(r.plannerError).slice(0, 160)) + '), so these pictures were made the old way from the article alone.'
+      : 'No scene text was saved for this pair; it was made before scene planning.';
+    return '<div class="tkScene"><div class="tkSceneBasis">' + why + '</div></div>';
+  }
+  return '<div class="tkScene">' +
+    '<div class="tkSceneTitle">' + esc(sc.title || 'Scene') + '</div>' +
+    (sc.emotion ? '<span class="tkChip">' + esc(sc.emotion) + '</span>' : '') +
+    (sc.activity ? '<span class="tkChip">' + esc(sc.activity) + '</span>' : '') +
+    (sc.inference ? '<span class="tkChip warn">plausible, not documented</span>' : '') +
+    '<div>' + esc(sc.description || '') + '</div>' +
+    (sc.camera ? '<div class="tkSceneBasis">Camera: ' + esc(sc.camera) + '</div>' : '') +
+    (sc.basis ? '<div class="tkSceneBasis">From the article: ' + esc(sc.basis) + '</div>' : '') +
+  '</div>';
+}
+// Neither: other scene ideas from the planner, or your own.
+function tkRenderNeitherPanel(r){
+  const alts = (r && Array.isArray(r.alternatives)) ? r.alternatives : [];
+  return '<div class="tkNeither"><h4>Try a different scene</h4>' +
+    (alts.length
+      ? '<div class="tkSceneBasis" style="margin:0 0 6px">Tap one of the planner’s other ideas:</div>' +
+        alts.map((a, i) => '<button type="button" class="tkAltBtn' + (tkNeitherPick === i ? ' on' : '') + '" data-alt="' + i + '"><b>' + esc(a.title || 'Scene') + '</b>' + esc(a.description || '') + '</button>').join('')
+      : '<div class="tkSceneBasis" style="margin:0 0 6px">No other ideas were saved with this pair. Type your own below, or just add notes and make new images.</div>') +
+    '<div class="tkSceneBasis" style="margin:8px 0 4px">Or type your own idea (this wins over a tapped idea):</div>' +
+    '<textarea class="tkImgNotes" id="tkIdeaText" placeholder="For example: offering Mass for the sick in a hospital ward">' + esc(tkIdeaDraft) + '</textarea>' +
+    '<label class="tkExact"><input type="checkbox" id="tkIdeaExact"' + (tkIdeaExact ? ' checked' : '') + '> Use exactly as typed (skip the scene planner)</label>' +
+  '</div>';
+}
+// What the new image-generate task carries when you tap Neither.
+function tkNeitherPayload(r, notes){
+  const p = { notes: notes };
+  const alts = (r && Array.isArray(r.alternatives)) ? r.alternatives : [];
+  const typed = (tkIdeaDraft || '').trim();
+  const avoid = [];
+  [r && r.sceneA, r && r.sceneB].forEach(sc => { if(sc) avoid.push((sc.title ? sc.title + ': ' : '') + (sc.description || '')); });
+  if(avoid.length) p.avoid = avoid;
+  if(typed){ p.idea = typed; if(tkIdeaExact) p.useExact = true; }
+  else if(tkNeitherPick >= 0 && alts[tkNeitherPick]){ p.idea = alts[tkNeitherPick].description || alts[tkNeitherPick].title; }
+  return p;
+}
+
 // Winner queues an image-finalize task carrying the chosen candidate + any notes, and marks
 // this generate task done. Neither re-queues a fresh image-generate for the same entity with the
 // notes as guidance — since image-generate always writes to the same fixed candidate-a/-b paths
@@ -10631,7 +10804,7 @@ function renderTaskReview(){
 async function tkResolveImage(decision){
   const t = tkTask(tkReviewIds[tkReviewIdx]);
   if(!t) return;
-  const btns = ['tkOtherImage', 'tkWinner', 'tkNeither'].map(id => document.getElementById(id));
+  const btns = ['tkOtherImage', 'tkWinner', 'tkNeither', 'tkNeitherGo', 'tkNeitherBack'].map(id => document.getElementById(id));
   btns.forEach(b => { if(b) b.disabled = true; });
 
   const notes = (document.getElementById('tkImgNotes') || {}).value || '';
@@ -10657,7 +10830,7 @@ async function tkResolveImage(decision){
     : {
         id: newId, type: 'image-generate', entityId: t.entityId, status: 'queued',
         description: 'Regenerate images for ' + (r.name || t.entityId) + ' (previous pair rejected)',
-        payload: { notes: notes },
+        payload: tkNeitherPayload(r, notes),
         result: null, error: null, createdAt: now, updatedAt: now
       };
 
@@ -10683,6 +10856,7 @@ async function tkResolveImage(decision){
     next++;
   }
   tkImgSide = 'a';
+  tkNeitherOpen = false; tkNeitherPick = -1; tkIdeaDraft = ''; tkIdeaExact = false;
   tkFactSelectedIdx = 0; tkFactReasonOpen = true; tkFactEditing = false;
   if(next >= tkReviewIds.length){ tkGoList(); return; }
   tkReviewIdx = next;
@@ -16635,6 +16809,18 @@ function resetPageZoom(){
 // listeners below. v205 removed the old "tap anywhere on the scrubber row" handler along with
 // the scrubber itself — the bottom bar's own buttons are each their own clear tap target now
 // (see .audBarBtn's generous circular hit areas), so nothing plays that role anymore.
+// v654: was this click a tap on one of these controls? Asked of the click's recorded path, not just e.target.
+// A button that redraws its own contents while it handles the tap (the Listened button repaints itself, then
+// moves on to the next story) leaves e.target detached by the time the click bubbles up to the article, and a
+// detached node has no ancestors, so e.target.closest('button') answered "no" and the tap counted as a tap on
+// the story text. That is what paused the audio the Listened tap had just started.
+function clickWasOnControl(e, sel){
+  if(!e || !e.target) return false;
+  if(e.target.isConnected === false) return true;   // the tapped node was replaced mid-click: it was a control redrawing itself
+  const path = (typeof e.composedPath === 'function') ? e.composedPath() : [];
+  if(path.some(n => n && n.nodeType === 1 && n.matches && n.matches(sel))) return true;
+  return !!(e.target.closest && e.target.closest(sel));
+}
 const ICON_PAUSE_GLYPH = '<i></i><i></i>'; // two large frosted bars, styled by .pauseIndicator i
 function showPauseIndicator(){
   const el = document.getElementById('pauseIndicator');
@@ -16649,7 +16835,7 @@ document.getElementById('article').addEventListener('click', (e) => {
   if(!audioEl || audioEl.paused) return;
   // .artimg: in portrait a tap on the picture opens the full-screen photo view (v449), which
   // must leave narration running — so the picture is exempt from tap-to-pause.
-  if(e.target.closest('.audioBottomBar, a, button, input, .artX, .artimg')) return;
+  if(clickWasOnControl(e, '.audioBottomBar, a, button, input, .artX, .artimg')) return;
   stopAudioPlaybackInPlace();
   showPauseIndicator();
 });
@@ -18213,7 +18399,7 @@ function showPlayIndicator(){
 }
 document.getElementById('artBody').addEventListener('dblclick', (e) => {
   if(reviewMode) return; // Review Mode's double-tap means something else — see the handler above
-  if(e.target.closest('a, button, input, .entrylink, .audioBottomBar')) return;
+  if(clickWasOnControl(e, 'a, button, input, .entrylink, .audioBottomBar')) return;
   if(!e.target.closest('#artStoryText')) return;
   if(!audioEl || !audioEl.paused) return; // no audio to start, or it's already playing
   e.preventDefault();
