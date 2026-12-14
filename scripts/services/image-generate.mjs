@@ -144,11 +144,14 @@ const PLANNER_SYSTEM = [
   '   - "title": 3-7 words',
   '   - "activity": one short tag for the kind of activity (for example: teaching children, building, saying Mass, nursing the sick, traveling, farming, hearing confession, debating, copying manuscripts, praying, founding, caring for the poor, meal, council session). Use the tags in the menu when one fits.',
   '   - "setting": one short tag (for example: hospital ward, road, harbor, courtyard, field, workshop, prison, mountain, village square, church interior)',
+  '   - "sightline": ONE sentence of staging for anything people are looking at (an apparition, a miracle, a speaker, a patient, an altar). Say where the object of attention sits in the picture frame (for example: upper left, over the church wall), where the onlookers stand (for example: foreground right), and that they are turned in profile or three-quarter view toward it, so every pair of eyes points at that one spot INSIDE the frame. If nobody is looking at anything in particular, say "none".',
   '   - "emotion": one word for the feeling on the saint\'s face while doing the task (for example: joyful, somber, pensive, prayerful, playful, peaceful, tender, determined, weary, amused, concentrating, compassionate)',
   '   - "camera": the viewpoint and distance (for example: over the shoulder, high angle looking down on a courtyard, low angle through a doorway, wide landscape with the figure small, close on hands, from the back of a crowd, side profile in motion)',
   '   - "description": 2 to 4 sentences, ready to give to a painter: who is there (number, ages, roles), what each is doing, where, what time of day and weather, what the main object or action is. Concrete and visual. No names of modern things. No readable writing, signs or lettering anywhere in the scene.',
   '   - "basis": the fact or sentence from the article that supports this scene, in your own short words',
   '   - "inference": true if the scene is a plausible everyday scene that the article does not state directly, otherwise false. Never present an inferred scene as a documented event.',
+  '',
+  'SIGHTLINES (image makers get this wrong unless it is spelled out): whenever people react to something, that something must be visible inside the frame, and the viewers must be placed and turned so their eyes clearly meet it. Put the camera beside or slightly behind the onlookers, not in front of them, so they are seen in profile or three-quarter view looking into the picture toward the object. Never have onlookers look at the camera, out of frame, or at empty sky or wall that is not the apparition. For an apparition or miracle, state its position in the frame and have every onlooker face that spot with the same angle of gaze (a little upward if it is above them).',
   '',
   'ESSENCE FIRST (this outranks every variety rule):',
   '- Scene 1 must show the moment this person or event is MOST known for: the thing in "standout" that a well-informed Catholic would name first. Scene 2 must be either a second defining moment or the same defining moment from a very different viewpoint.',
@@ -179,8 +182,8 @@ const PLANNER_SYSTEM = [
 const IDEA_SYSTEM = [
   'You are the scene planner for a Catholic history timeline. The owner has chosen a scene idea. Expand it into exactly TWO variants of that same idea, differing in camera angle, distance and composition (not in the event itself), each fit to be given to a painter who will make a photorealistic historical photograph.',
   'Stay faithful to the idea and to the facts in the article. If the subject is a Marian apparition, Mary must appear as the article describes her. No readable writing, signs or lettering anywhere in the scene. No anachronisms.',
-  'Keep the saint\'s face clearly visible and well lit, turned toward the task (never posing, never looking at the camera), with an emotion that fits the task; give it in "emotion".',
-  'Return ONLY JSON: {"standout": [], "scenes": [ {"title","activity","setting","camera","emotion","description","basis","inference"}, {…} ]}. "description" is 2-4 concrete visual sentences; "inference" is true if the idea goes beyond what the article states.'
+  'Whenever people react to something, give a "sightline" (where the object sits in the frame, where the onlookers stand, all turned toward it in profile or three-quarter view). Keep the saint\'s face clearly visible and well lit, turned toward the task (never posing, never looking at the camera), with an emotion that fits the task; give it in "emotion".',
+  'Return ONLY JSON: {"standout": [], "scenes": [ {"title","activity","setting","camera","sightline","emotion","description","basis","inference"}, {…} ]}. "description" is 2-4 concrete visual sentences; "inference" is true if the idea goes beyond what the article states.'
 ].join('\n');
 
 function clean(s, max){ return String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, max); }
@@ -193,6 +196,7 @@ export function normalizeScenes(obj){
     setting: clean(s && s.setting, 60).toLowerCase(),
     camera: clean(s && s.camera, 120),
     emotion: clean(s && s.emotion, 40).toLowerCase(),
+    sightline: clean(s && s.sightline, 300),
     description: clean(s && s.description, 1000),
     basis: clean(s && s.basis, 300),
     inference: !!(s && s.inference)
@@ -266,6 +270,7 @@ function imagePrompt(masterInstructions, headerLine, article, scene){
     parts.push(
       'SCENE TO DEPICT (already chosen — paint exactly this, do not substitute another scene):\n' + scene.description +
       (scene.camera ? '\nCamera: ' + scene.camera + '.' : '') +
+      (scene.sightline && !/^none\b/i.test(scene.sightline) ? '\nSightlines: ' + scene.sightline + ' Everyone who is looking at something looks directly at it, with their eyes and heads turned toward that point inside the picture; nobody looks at the camera or out of frame.' : '') +
       '\nThe main subject\'s face is clearly visible, well lit and the obvious focus; they are absorbed in the task, not posing and not looking at the camera' + (scene.emotion ? ', and their face shows a ' + scene.emotion + ' expression' : '') + '.' +
       '\nNo readable text, signs, banners or lettering anywhere in the image; any writing on books or scrolls must be soft and unreadable.'
     );
@@ -301,7 +306,7 @@ export async function runImageGenerate(task, dataJson){
   let plan = null, plannerError = '', pair = null, usedPlanner = false;
   const idea = clean(payload.idea, 1500);
   if(idea && payload.useExact){
-    const exact = { title: 'Your scene', activity: '', setting: '', camera: '', emotion: '', description: idea, basis: '', inference: true };
+    const exact = { title: 'Your scene', activity: '', setting: '', camera: '', sightline: '', emotion: '', description: idea, basis: '', inference: true };
     pair = [exact, exact];
     plan = { standout: [], scenes: [exact], model: '', by: '' };
   }else{
@@ -352,7 +357,7 @@ export async function runImageGenerate(task, dataJson){
   }
   try{ const u = await flushUsage(); if(u) filesToCommit.push(u); }catch(e){ /* best-effort */ }
 
-  const sceneOut = (s) => s ? { title: s.title, activity: s.activity, setting: s.setting, camera: s.camera, emotion: s.emotion, description: s.description, basis: s.basis, inference: s.inference } : null;
+  const sceneOut = (s) => s ? { title: s.title, activity: s.activity, setting: s.setting, camera: s.camera, sightline: s.sightline, emotion: s.emotion, description: s.description, basis: s.basis, inference: s.inference } : null;
   const picked = new Set(pair || []);
   return {
     awaitingReview: true,
