@@ -38,6 +38,8 @@ find the most distinctive moment, and to vary the activity, place and camera fro
 
 ## Camera and framing
 
+- For any scene where people look at something (an apparition, a miracle, a speaker): camera beside or behind the onlookers, so they are in profile or three-quarter view and the object of their attention is inside the frame, with every gaze meeting it
+
 - Over the shoulder of the person being helped, so we see the saint's face as they care for them
 - High angle looking down on a courtyard, market or cloister
 - Low angle through a doorway or archway, with the saint's face framed and lit

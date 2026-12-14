@@ -456,3 +456,12 @@ The main subject of every image is the saint or central person\. Their face must
 Show the face in profile, three\-quarter view, or turned toward the person or task they are focused on\. They are not posing and do not look at the camera: they are absorbed in what they are doing, caught in the middle of it\.
 
 Let the emotion show in the face as they do the task, and let it fit the moment: joyful, somber, pensive, prayerful, playful, peaceful, tender, determined, weary, amused, concentrating, or compassionate\. Keep it natural and small, never theatrical\.
+
+## 26\. Where People Look
+
+When people react to something, such as an apparition, a miracle, a speaker, a patient or an altar, that thing must be visible inside the frame and every onlooker's eyes must clearly meet it\.
+
+Place the camera beside or slightly behind the onlookers so they appear in profile or three\-quarter view, facing into the picture toward the object of their attention\. Their heads and eyes turn the same way, with the same angle of gaze, a little upward if the object is above them\.
+
+Do not have onlookers look at the camera, out of the frame, at an empty wall or sky, or in different directions from one another\. The viewer of the picture should be able to follow their gaze straight to what they are looking at\.
+
