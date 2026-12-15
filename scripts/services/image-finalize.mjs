@@ -34,6 +34,22 @@ async function unlinkQuiet(p){
 /**
  * Handler signature expected by scripts/orchestrator.mjs: (task, dataJson) => outcome
  */
+// Width and height of a JPEG from its header (no image library needed); null if it cannot be read.
+function jpegSize(buf){
+  try{
+    let i = 2;
+    while(i < buf.length - 9){
+      if(buf[i] !== 0xFF){ i++; continue; }
+      const m = buf[i + 1];
+      if(m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC){
+        return { h: buf.readUInt16BE(i + 5), w: buf.readUInt16BE(i + 7) };
+      }
+      i += 2 + buf.readUInt16BE(i + 2);
+    }
+  }catch(e){}
+  return null;
+}
+
 export async function runImageFinalize(task, dataJson){
   const apiKey = process.env.IMAGEGEN_API_KEY;
   if(!apiKey) throw new Error('Missing IMAGEGEN_API_KEY secret (add it under repo Settings \u2192 Secrets \u2192 Actions).');
@@ -68,10 +84,15 @@ export async function runImageFinalize(task, dataJson){
   // back JPEG too, so the refined result never exists as a PNG either. See image-generate.mjs
   // for why this is done server-side instead of with a local image library.
   const imgBuf = await fsp.readFile(payload.candidatePath);
+  // SIZE (2026-12-14): refine at the SAME shape as the reference, so the composition is not recropped.
+  // A tall phone-screen candidate (about 9:19.5) is refined at 1152x2496; an older 2:3 candidate stays at 1024x1536.
+  const dims = jpegSize(imgBuf);
+  const tall = dims && (dims.w / dims.h) < 0.55;
+  const finalSize = tall ? (process.env.IMAGE_SIZE_FINAL || '1152x2496') : '1024x1536';
   const form = new FormData();
   form.append('model', 'gpt-image-2');
   form.append('prompt', prompt);
-  form.append('size', '1024x1536');
+  form.append('size', finalSize);
   form.append('quality', 'high');
   form.append('output_format', 'jpeg');
   form.append('output_compression', '90');

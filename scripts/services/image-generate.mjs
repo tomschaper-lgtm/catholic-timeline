@@ -112,21 +112,37 @@ export function articleText(entry){
 // library needed here, and a smaller response over the wire. output_compression is JPEG-only
 // (ignored for png/webp) and defaults to 100 if omitted, which is barely smaller than PNG — 90
 // is a size/quality point well suited to a portrait shown at phone-article width.
-async function generateOneImage(prompt, quality, apiKey){
-  const res = await fetch('https://api.openai.com/v1/images/generations', {
-    method: 'POST',
-    headers: { 'Authorization': 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: 'gpt-image-2', prompt, size: '1024x1536', quality,
-      output_format: 'jpeg', output_compression: 90
-    })
-  });
-  if(!res.ok){
-    const errText = await res.text().catch(() => '');
-    throw new Error('OpenAI images/generations ' + res.status + ': ' + errText.slice(0, 300));
+// SIZE (2026-12-14): the candidates are made in a tall phone-screen shape, about 9:19.5 (an iPhone 17
+// Pro screen is 1206x2622). gpt-image-2 accepts any WIDTHxHEIGHT where both edges are multiples of 16,
+// the long edge is at most 3840, the long:short ratio is at most 3:1 and the total is 0.65-8.3 million
+// pixels. 768x1664 is 0.4615 (the phone is 0.4599). Override with the IMAGE_SIZE_CANDIDATE variable.
+// If OpenAI ever rejects the size, this falls back once to the old 1024x1536 and says so in the result.
+const SIZE_CANDIDATE = (process.env.IMAGE_SIZE_CANDIDATE || '768x1664').trim();
+const SIZE_FALLBACK = '1024x1536';
+async function generateOneImage(prompt, quality, apiKey, sizeNote){
+  let size = SIZE_CANDIDATE;
+  for(let attempt = 0; attempt < 2; attempt++){
+    const res = await fetch('https://api.openai.com/v1/images/generations', {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + apiKey, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'gpt-image-2', prompt, size, quality,
+        output_format: 'jpeg', output_compression: 90
+      })
+    });
+    if(!res.ok){
+      const errText = await res.text().catch(() => '');
+      if(attempt === 0 && res.status === 400 && /size|resolution|dimension/i.test(errText) && size !== SIZE_FALLBACK){
+        if(sizeNote) sizeNote.fellBack = SIZE_CANDIDATE + ' rejected: ' + errText.slice(0, 160);
+        size = SIZE_FALLBACK;
+        continue;
+      }
+      throw new Error('OpenAI images/generations ' + res.status + ': ' + errText.slice(0, 300));
+    }
+    const data = await res.json();
+    if(sizeNote) sizeNote.size = size;
+    return Buffer.from(data.data[0].b64_json, 'base64'); // already JPEG bytes
   }
-  const data = await res.json();
-  return Buffer.from(data.data[0].b64_json, 'base64'); // already JPEG bytes
 }
 
 
@@ -336,9 +352,10 @@ export async function runImageGenerate(task, dataJson){
 
   // Two separate calls, not one call asking for n=2 — keeps each candidate independently
   // retryable later and means a failure on one doesn't cost the other.
+  const sizeNote = {};
   const [bufA, bufB] = await Promise.all([
-    generateOneImage(prompts[0], 'medium', apiKey),
-    generateOneImage(prompts[1], 'medium', apiKey)
+    generateOneImage(prompts[0], 'medium', apiKey, sizeNote),
+    generateOneImage(prompts[1], 'medium', apiKey, sizeNote)
   ]);
   await fsp.writeFile(pathA, bufA);
   await fsp.writeFile(pathB, bufB);
@@ -371,6 +388,7 @@ export async function runImageGenerate(task, dataJson){
       alternatives: plan ? plan.scenes.filter(s => !picked.has(s)).map(sceneOut) : [],
       standout: plan ? plan.standout : [],
       plannerModel: plan && plan.model ? plan.model : '',
+      imageSize: sizeNote.size || '', sizeFallback: sizeNote.fellBack || '',
       plannerError: plannerError
     },
     summary: 'generated 2 candidates for ' + entry.n + (usedPlanner ? ' (planned scenes)' : plannerError ? ' (planner failed: ' + plannerError.slice(0, 80) + ')' : ''),
