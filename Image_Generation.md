@@ -159,7 +159,7 @@ History itself was not sepia\-colored\.
 
 ## 10\. Composition
 
-Default image format: **portrait 2:3 / 4×6 composition**\.
+Default image format: **tall phone\-screen composition, about 9:19\.5 (very tall and narrow)**\. Compose vertically for a full iPhone screen: use the whole height, with foreground, middle ground and background stacked from bottom to top\. Keep the main subject and every important face in the middle of the frame and away from the very top and bottom edges, where the phone's status bar and controls cover the picture\.
 
 Compose for a phone display: \- Subject clearly identifiable \- Enough
 background to establish place and time \- Natural positioning \- People
@@ -414,7 +414,7 @@ other people\.
 **LIGHTING** — Bright, realistic natural illumination appropriate to
 the scene\.
 
-**COMPOSITION** — Candid historical photograph, portrait 2:3,
+**COMPOSITION** — Candid historical photograph, tall phone\-screen frame (about 9:19\.5),
 environmental context visible\.
 
 **HISTORICAL RESTRICTIONS** — Important things that must not appear\.
