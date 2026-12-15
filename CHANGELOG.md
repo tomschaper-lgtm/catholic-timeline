@@ -19,6 +19,44 @@ the time.
 
 ---
 
+## v658 — 2026-12-13
+
+**Ask:**
+- I typed my own scene idea under Neither and the new run did not get it.
+
+**Implementation:**
+- "Make new images" now reads the idea box and the "use exactly as typed" checkbox directly from the screen at the moment of the tap, instead of relying on a copy kept by typing events (phone dictation and autocorrect can change the text without firing one). The notes box was already read this way.
+- After the tap, the status line says what was sent (for example: your idea, or a planner idea, or notes only), so a missing idea is visible immediately.
+
+## v657 — 2026-12-13
+
+**Ask:**
+- After I pick a winner picture, the finishing pass should go out with the next run of any kind, without my queuing it as a separate batch, and without each pick firing its own run.
+
+**Implementation:**
+- scripts/orchestrator.mjs now treats `image-finalize` as a continuation: every run, whatever service it was started for, also finishes the queued finalize tasks (up to 20 per run, not counted in max_tasks). Nothing starts a run by itself.
+- The Task Automation "Up next" line and the Run box's task counter now include those continuation tasks, so what they show matches what the run will do. Needs the new orchestrator.mjs in the repo to take effect; this part of the app is display only.
+
+## v656 — 2026-12-13
+
+**Ask:**
+- Picture Review should show the scene text that produced each picture and some of the story, and "Neither" should let me pick another scene from a list or type my own idea, so a new try is really different.
+
+**Implementation:**
+- Picture Review now shows, under each candidate, the planned scene (title, emotion, description, camera, what in the article supports it, and a "plausible, not documented" flag when it is an inference). Older picture pairs made before the scene planner show a plain note instead.
+- Above the picture: the entry's year, type and short description, what stands out about the saint, and a collapsible copy of the article.
+- Neither opens a panel: tap one of the planner's other scene ideas, or type your own idea (optionally "use exactly as typed", which skips the planner). The new image-generate task carries `idea`, `useExact`, `avoid` (the scenes just rejected) and `notes`. Needs the scene-planner version of scripts/services/image-generate.mjs in the repo; without it the extra fields are ignored and the old behaviour remains.
+- Winner with notes is unchanged in this version (the Fix box is the next piece).
+
+## v655 — 2026-12-13
+
+**Ask:**
+- In Review Mode, pressing Listened moves on to the next story, but the pause icon flashed and the audio stopped; after that the Listen controls would not respond properly.
+
+**Implementation:**
+- Cause: the Listened button repaints its own label (listenedPaint) and then starts the next story, all inside the same tap. By the time that click bubbled up to the article, the tapped node had been replaced, and `e.target.closest('button')` on a detached node finds nothing, so the tap counted as a tap on the story text and tap-to-pause paused the audio that had just started.
+- Fix: new `clickWasOnControl(e, selector)` checks the click's recorded path (composedPath) and treats a detached target as a control redrawing itself. Used by tap-to-pause, tap-the-peek-card-to-expand, and double-tap-to-play.
+
 ## v654 — 2026-12-13
 
 **Ask:**
