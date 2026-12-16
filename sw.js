@@ -1,4 +1,8 @@
 // sw.js — Catholic Timeline offline support.
+// VERSION: 2  (2026-12-16) — images are now FRESH-FIRST (was stale-while-revalidate). A replaced picture
+// keeps the same file name (Images/<folder>/<id>.jpg), so the old saved copy was shown first and the new
+// one only appeared on a later view. Now: ask the server (cheap revalidation), fall back to the saved copy
+// if offline or slower than 3 seconds.
 // VERSION: 1  (2026-09-23) — first real implementation. index.html has called this file since
 // v415, but it never existed in the repo, so Settings \u2192 Offline Access silently did nothing.
 //
@@ -11,8 +15,8 @@
 //     Settings version check keep working exactly as before. Offline, the last saved copy.
 //     Keys ignore the query string (data.json is fetched as data.json?t=<timestamp>, and the
 //     version check adds ?cachebust=...), so there is one saved copy of each, not thousands.
-//   • Images and the sentence-timing .json files \u2014 STALE-WHILE-REVALIDATE: answer from the
-//     saved copy instantly, refresh it in the background when online.
+//   • Images \u2014 FRESH-FIRST (see VERSION 2). Sentence-timing .json files \u2014 STALE-WHILE-REVALIDATE:
+//     answer from the saved copy instantly, refresh it in the background when online.
 //   • Audio \u2014 CACHE-FIRST with RANGE support. iPhone Safari never asks for a whole audio file;
 //     it asks for byte ranges ("bytes=0-1", then "bytes=65536-..."). A service worker that only
 //     hands back whole files makes audio silently fail offline. Here: if the file is saved, the
@@ -23,7 +27,7 @@
 //   • Google Fonts \u2014 stale-while-revalidate, so the typefaces still render offline.
 //   • Everything else (GitHub API, Web3Forms, any POST/PUT) \u2014 not touched at all.
 
-const VERSION = 'v1';
+const VERSION = 'v2';
 const SHELL = 'ct-shell-' + VERSION;   // page + data.json
 const MEDIA = 'ct-media-' + VERSION;   // images, audio, timing files
 const FONTS = 'ct-fonts-' + VERSION;   // Google Fonts css + font files
@@ -85,7 +89,11 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(audio(event, req));
     return;
   }
-  if(IMAGE_EXT.test(url.pathname) || isTimingJson(url)){
+  if(IMAGE_EXT.test(url.pathname)){
+    event.respondWith(freshFirst(req, MEDIA, mediaKey(url)));
+    return;
+  }
+  if(isTimingJson(url)){
     event.respondWith(staleWhileRevalidate(req, MEDIA, mediaKey(url)));
     return;
   }
@@ -147,6 +155,25 @@ async function networkFirst(req, cacheName, key){
     }
     throw e;
   }
+}
+
+// Pictures keep their file name when replaced, so serve what the server has now. A conditional
+// request (cache:'no-cache') costs almost nothing when the file is unchanged. Offline, or if the
+// network takes longer than 3 seconds, the saved copy is used instead.
+async function freshFirst(req, cacheName, key){
+  const cache = await caches.open(cacheName);
+  const saved = await cache.match(key);
+  const net = fetch(req, { cache: 'no-cache' }).then(async (res) => {
+    if(res.ok || res.type === 'opaque') await cache.put(key, await clean(res.clone()));
+    return res;
+  });
+  if(!saved) return net;
+  const slow = new Promise((resolve) => setTimeout(() => resolve(saved), 3000));
+  try{
+    const res = await Promise.race([net, slow]);
+    if(res !== saved && !res.ok && res.type !== 'opaque') return saved;
+    return res;
+  }catch(e){ return saved; }
 }
 
 async function staleWhileRevalidate(req, cacheName, key){
