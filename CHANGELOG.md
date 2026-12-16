@@ -19,6 +19,16 @@ the time.
 
 ---
 
+## v659 — 2026-12-14
+
+**Ask:**
+- New pictures are made tall (about 9:19.5, the shape of an iPhone screen) so full screen needs almost no zoom. The article page must still show every picture in the same shape as today, trimmed at the top and bottom, and the picture can still be moved with a finger in full screen.
+
+**Implementation:**
+- In the article, a picture taller than 2:3 (width/height under 0.66, which is what the new tall pictures are) is shown in a 2:3 frame with `object-fit: cover`, trimming the top and bottom and keeping the part around 38% from the top, where faces sit. The corner badge crops the same way, so nothing pops when the picture shrinks into the corner. Pictures that are 2:3 or wider are not touched (wide pasted pictures still show whole).
+- Full-screen view is unchanged: it already fills the screen with the whole picture and can be panned and pinched.
+- Needs the tall-picture versions of image-generate.mjs, image-finalize.mjs and Image_Generation.md to make tall pictures; this change is harmless without them.
+
 ## v658 — 2026-12-13
 
 **Ask:**
