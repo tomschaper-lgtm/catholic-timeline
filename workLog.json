@@ -522,13 +522,16 @@
       "type": "image-generate",
       "entityId": "st-thomas-the-apostle-72",
       "batchId": null,
-      "status": "error",
+      "status": "queued",
       "description": "Generate images — St. Thomas the Apostle",
-      "payload": {},
+      "payload": {
+        "notes": "Safety note: show the saint in a calm, devotional portrait. No weapons, blood, wounds, torture, executions or any depiction of violence; if the saint was a martyr, show the palm of martyrdom and a peaceful expression instead.",
+        "safetyRetry": true
+      },
       "result": null,
       "createdAt": "2026-12-16T17:08:20.201Z",
-      "updatedAt": "2026-12-16T17:09:53.683Z",
-      "error": "Error: OpenAI images/generations 400: {\n  \"error\": {\n    \"message\": \"Your request was rejected by the safety system. If you believe this is an error, contact us at help.openai.com and include the request ID req_5d904ecfc9d64e6cb79dc59c16f8dac6. safety_violations=[violence, sexual].\",\n    \"type\": \"image_generation_user_error\",\n    \"param\n    at generateOneImage (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/services/image-generate.mjs:140:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Promise.all (index 0)\n    at async runImageGenerate (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/services/image-generate.mjs:356:24)\n    at async runOne (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/orchestrator.mjs:538:20)\n    at async main (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/orchestrator.mjs:606:49)"
+      "updatedAt": "2026-12-16T17:54:20.079Z",
+      "error": null
     }
   ]
 }
