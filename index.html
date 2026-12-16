@@ -1,6 +1,6 @@
 <!--
-VERSION: 659
-DATE: 2026-12-14T17:27:35-06:00
+VERSION: 660
+DATE: 2026-12-15T23:58:00-06:00
 NOTE: Full changelog moved to CHANGELOG.md (repo root) as of v418 — see it for history and the
 current entry format (a short "Ask" separated from technical "Implementation" notes). Kept in
 this VERSION/DATE/CHANGES shape rather than trimmed further, because the GitHub Action that
@@ -23,6 +23,15 @@ touches nothing else in this file. Each sentinel must stay alone on its own line
 job finds them, and why this paragraph can describe them without matching itself). Keep the
 `## vNNN — YYYY-MM-DD` heading shape; it is what both the job and CHANGELOG.md key off.
 CHANGELOG:BEGIN
+## v660 — 2026-12-15
+
+**Ask:**
+- Settings gets a Share option that pops up a nice graphic with a QR code linking to the Blessed Virgin Mary, with a close button.
+
+**Implementation:**
+- New Settings -> Share row opens a pop-up (#shareQrScrim): the picture Images/share-mary.jpg (falls back to Mary's article portrait if that file is missing), a live QR code, the link, and Close / X / tap-outside / Esc to dismiss.
+- The QR points at shareUrlFor('the-blessed-virgin-mary-48'), i.e. https://catholictimeline.org/s/the-blessed-virgin-mary-48, the same share page the article Share button uses. Drawn in the page by a small built-in encoder (no library, no network): navy dots on cream with the full 3.5-module quiet zone, gold finder centers, error correction Q. Corners are only lightly rounded on purpose: heavier rounding stopped a QR reader from decoding it. Decoded back correctly in testing.
+
 ## v659 — 2026-12-14
 
 **Ask:**
@@ -1387,6 +1396,50 @@ CHANGELOG:END
   .tkTypeModalRow.tkTypeModalEmpty .tkTypeModalCount{color:#C7CAD3;}
   .tkTypeModalActions{display:flex; gap:9px; margin-top:14px;}
   .tkTypeModalActions .tkBtn{flex:1 1 0;}
+
+  /* v660: Share QR pop-up (Settings -> Share). A dim scrim, a card with Tom's own picture on
+     top, a live QR code underneath, and a Close button. */
+  .shQrScrim{
+    position:fixed; inset:0; z-index:14000; display:none;
+    align-items:center; justify-content:center; padding:18px; box-sizing:border-box;
+    background:rgba(5,9,22,.82); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+  }
+  .shQrScrim.open{display:flex;}
+  .shQrCard{
+    position:relative; width:min(100%,380px); max-height:100%; overflow-y:auto;
+    background:linear-gradient(180deg,#14234A 0%,#0B1630 100%);
+    border:1px solid rgba(201,165,66,.55); border-radius:22px; text-align:center;
+    box-shadow:0 22px 60px rgba(0,0,0,.6), inset 0 0 0 4px rgba(11,22,48,.9), inset 0 0 0 5px rgba(201,165,66,.28);
+    padding:22px 22px 20px; box-sizing:border-box; color:#EFE6CE;
+  }
+  .shQrX{
+    position:absolute; top:10px; right:10px; width:40px; height:40px; padding:0;
+    background:none; border:none; color:#E8CD7E; cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .shQrX svg{width:22px; height:22px;}
+  .shQrArt{
+    display:block; width:62%; max-width:220px; aspect-ratio:3/4; margin:6px auto 14px;
+    object-fit:cover; border-radius:999px 999px 14px 14px; background:#101D3D;
+    border:2px solid #C9A542; box-shadow:0 0 28px rgba(232,205,126,.28);
+  }
+  .shQrKicker{font-family:'Cinzel',serif; font-size:11.5px; letter-spacing:.28em; color:#C9A542; text-transform:uppercase;}
+  .shQrTitle{
+    margin:6px 0 4px; font-family:'Cinzel',serif; font-weight:700; font-size:23px; line-height:1.15;
+    color:#E8CD7E; letter-spacing:.04em;
+  }
+  .shQrSub{margin:0 0 14px; font-family:'EB Garamond',Georgia,serif; font-style:italic; font-size:17px; color:#EFE6CE;}
+  .shQrTile{
+    display:inline-block; padding:6px; border-radius:16px; background:#F7F1E1; line-height:0;
+    box-shadow:0 0 0 2px #C9A542, 0 8px 22px rgba(0,0,0,.45);
+  }
+  .shQrTile svg{display:block; width:min(72vw,270px); height:auto;}
+  .shQrUrl{margin:12px 0 16px; font-family:system-ui,-apple-system,'Segoe UI',sans-serif; font-size:12.5px; color:#9AA5BF; word-break:break-all;}
+  .shQrClose{
+    min-width:140px; min-height:46px; padding:10px 28px; cursor:pointer;
+    background:#C9A542; color:#0B1630; border:none; border-radius:999px;
+    font-family:system-ui,-apple-system,'Segoe UI',sans-serif; font-size:16px; font-weight:700;
+  }
 
   .pRow{
     display:flex; align-items:center; gap:16px;
@@ -3950,6 +4003,12 @@ CHANGELOG:END
       <span class="pUpdateInline" id="updateActionBtn" style="display:none;">Update</span>
     </button>
 
+    <button class="pRow" id="shareQrBtn" type="button">
+      <span class="pTile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.5v2.5H14zM19 14h1.5M14 19.5h1M17.5 18.5v2M20.5 17.5V20.5"/></svg></span>
+      <span class="pName">Share</span>
+      <span class="pChev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span>
+    </button>
+
     <div class="pRow pSwitch" id="offlineRow">
       <button type="button" class="pDisclose" id="offlineDisclose" aria-expanded="false" aria-controls="offlineNote">
         <span class="pTile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 18h16"/></svg></span>
@@ -3992,6 +4051,24 @@ CHANGELOG:END
         <span class="pName">Manage</span>
         <span class="pChev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span>
       </button>
+    </div>
+  </div>
+
+  <!-- v660: Share QR pop-up, opened from Settings -> Share. The picture is Images/share-mary.jpg
+       (Tom's own artwork); if that file is missing it falls back to Mary's article portrait.
+       The QR is drawn live by openShareQr() below, pointing at shareUrlFor(Mary's entry). -->
+  <div class="shQrScrim" id="shareQrScrim" role="dialog" aria-modal="true" aria-labelledby="shQrTitle">
+    <div class="shQrCard">
+      <button class="shQrX" id="shareQrX" type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>
+      </button>
+      <img class="shQrArt" id="shareQrArt" alt="" decoding="async">
+      <div class="shQrKicker">Share Catholic Timeline</div>
+      <div class="shQrTitle" id="shQrTitle">Blessed Virgin Mary</div>
+      <p class="shQrSub">Scan to open her story</p>
+      <div class="shQrTile" id="shareQrTile"></div>
+      <div class="shQrUrl" id="shareQrUrl"></div>
+      <button class="shQrClose" id="shareQrClose" type="button">Close</button>
     </div>
   </div>
 
@@ -5470,7 +5547,7 @@ const DB_KEY = 'catholic-timeline-db';
 // Bumped by hand each time a new build is produced — matches the HTML comment at the very
 // top of the file. Shown in the Manage top bar so it's easy to confirm which build a given
 // site is actually running, without having to view source.
-const APP_VERSION = 'v659';
+const APP_VERSION = 'v660';
 const LL_ICON = 'data:image/png;base64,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';
 
 document.getElementById('mgmtVersion').textContent = APP_VERSION;
@@ -21558,6 +21635,147 @@ hamBtn.addEventListener('click', (e) => {
   setHamMenu(!hamMenu.classList.contains('open'));
 });
 document.getElementById('hamClose').addEventListener('click', (e) => { e.stopPropagation(); closeHamMenu(); });
+// ---- v660: Share QR pop-up ------------------------------------------------------------------
+// QR encoder: byte mode, versions 1-10, verified against OpenCV's decoder for L/M/Q/H.
+// Minimal QR Code encoder (byte mode, error-correction L/M/Q/H, versions 1-10), after the
+// public-domain-style algorithm in Project Nayuki's QR Code generator. Returns a square boolean matrix.
+function qrEncode(text, eclName){
+  const ECL = {L:0, M:1, Q:2, H:3}, FMT = {L:1, M:0, Q:3, H:2};
+  const ecl = ECL[eclName||'M'];
+  const ECC_PER_BLOCK = [
+    [-1,7,10,15,20,26,18,20,24,30,18],
+    [-1,10,16,26,18,24,16,18,22,22,26],
+    [-1,13,22,18,26,18,24,18,22,20,24],
+    [-1,17,28,22,16,22,28,26,26,24,28]];
+  const NUM_BLOCKS = [
+    [-1,1,1,1,1,1,2,2,2,2,4],
+    [-1,1,1,1,2,2,4,4,4,5,5],
+    [-1,1,1,2,2,4,4,6,6,8,8],
+    [-1,1,1,2,4,4,4,5,6,8,8]];
+  const bytes = Array.from(new TextEncoder().encode(text));
+  const rawModules = v => { let r=(16*v+128)*v+64; if(v>=2){const n=Math.floor(v/7)+2; r-=(25*n-10)*n-55; if(v>=7) r-=36;} return r; };
+  const dataCap = v => Math.floor(rawModules(v)/8) - ECC_PER_BLOCK[ecl][v]*NUM_BLOCKS[ecl][v];
+  let ver = 1;
+  for(;; ver++){
+    if(ver>10) throw new Error('QR text too long');
+    const ccBits = ver<10 ? 8 : 16;
+    if(4+ccBits+bytes.length*8 <= dataCap(ver)*8) break;
+  }
+  // bit buffer
+  const bits = [];
+  const put = (val, len) => { for(let i=len-1;i>=0;i--) bits.push((val>>>i)&1); };
+  put(4,4); put(bytes.length, ver<10?8:16); bytes.forEach(b=>put(b,8));
+  const cap = dataCap(ver)*8;
+  put(0, Math.min(4, cap-bits.length));
+  put(0, (8-bits.length%8)%8);
+  for(let pad=0xEC; bits.length<cap; pad^=0xEC^0x11) put(pad,8);
+  const data = [];
+  for(let i=0;i<bits.length;i+=8){ let b=0; for(let j=0;j<8;j++) b=(b<<1)|bits[i+j]; data.push(b); }
+  // Reed-Solomon
+  const gfMul = (x,y) => { let z=0; for(let i=7;i>=0;i--){ z=(z<<1)^((z>>>7)*0x11D); z^=((y>>>i)&1)*x; } return z; };
+  const rsDiv = deg => { const r=[]; for(let i=0;i<deg-1;i++) r.push(0); r.push(1); let root=1;
+    for(let i=0;i<deg;i++){ for(let j=0;j<r.length;j++){ r[j]=gfMul(r[j],root); if(j+1<r.length) r[j]^=r[j+1]; } root=gfMul(root,2); } return r; };
+  const rsRem = (d, div) => { const r=div.map(()=>0); for(const b of d){ const f=b^r.shift(); r.push(0); div.forEach((c,i)=>{ r[i]^=gfMul(c,f); }); } return r; };
+  const nb = NUM_BLOCKS[ecl][ver], eb = ECC_PER_BLOCK[ecl][ver], raw = Math.floor(rawModules(ver)/8);
+  const shortBlocks = nb - raw%nb, shortLen = Math.floor(raw/nb);
+  const blocks = [], div = rsDiv(eb);
+  for(let i=0,k=0;i<nb;i++){
+    const dat = data.slice(k, k+shortLen-eb+(i<shortBlocks?0:1)); k+=dat.length;
+    const ec = rsRem(dat, div);
+    if(i<shortBlocks) dat.push(0);
+    blocks.push(dat.concat(ec));
+  }
+  const all = [];
+  for(let i=0;i<blocks[0].length;i++) blocks.forEach((b,j)=>{ if(i!==shortLen-eb || j>=shortBlocks) all.push(b[i]); });
+  // matrix
+  const size = ver*4+17;
+  const m = Array.from({length:size},()=>new Array(size).fill(false));
+  const fn = Array.from({length:size},()=>new Array(size).fill(false));
+  const setF = (x,y,dark) => { m[y][x]=dark; fn[y][x]=true; };
+  for(let i=0;i<size;i++){ setF(6,i,i%2===0); setF(i,6,i%2===0); }
+  const finder = (cx,cy) => { for(let dy=-4;dy<=4;dy++) for(let dx=-4;dx<=4;dx++){ const d=Math.max(Math.abs(dx),Math.abs(dy)), x=cx+dx, y=cy+dy; if(x>=0&&x<size&&y>=0&&y<size) setF(x,y,d!==2&&d!==4); } };
+  finder(3,3); finder(size-4,3); finder(3,size-4);
+  let al = [];
+  if(ver>1){ const n=Math.floor(ver/7)+2, step=Math.ceil((ver*4+4)/(n*2-2))*2; al=[6]; for(let p=size-7;al.length<n;p-=step) al.splice(1,0,p); }
+  for(let i=0;i<al.length;i++) for(let j=0;j<al.length;j++){
+    if((i===0&&j===0)||(i===0&&j===al.length-1)||(i===al.length-1&&j===0)) continue;
+    for(let dy=-2;dy<=2;dy++) for(let dx=-2;dx<=2;dx++) setF(al[i]+dx, al[j]+dy, Math.max(Math.abs(dx),Math.abs(dy))!==1);
+  }
+  const drawFormat = mask => {
+    const d=(ecl===undefined?0:FMT[eclName||'M'])<<3|mask; let r=d; for(let i=0;i<10;i++) r=(r<<1)^((r>>>9)*0x537);
+    const bch=((d<<10)|r)^0x5412, bit=i=>((bch>>>i)&1)!==0;
+    for(let i=0;i<=5;i++) setF(8,i,bit(i)); setF(8,7,bit(6)); setF(8,8,bit(7)); setF(7,8,bit(8));
+    for(let i=9;i<15;i++) setF(14-i,8,bit(i));
+    for(let i=0;i<8;i++) setF(size-1-i,8,bit(i));
+    for(let i=8;i<15;i++) setF(8,size-15+i,bit(i));
+    setF(8,size-8,true);
+  };
+  drawFormat(0);
+  if(ver>=7){ let r=ver; for(let i=0;i<12;i++) r=(r<<1)^((r>>>11)*0x1F25); const bits=ver<<12|r;
+    for(let i=0;i<18;i++){ const b=((bits>>>i)&1)!==0, a=size-11+i%3, c=Math.floor(i/3); setF(a,c,b); setF(c,a,b); } }
+  // data placement
+  let idx=0;
+  for(let right=size-1;right>=1;right-=2){
+    if(right===6) right=5;
+    for(let v=0;v<size;v++) for(let j=0;j<2;j++){
+      const x=right-j, up=((right+1)&2)===0, y=up?size-1-v:v;
+      if(!fn[y][x] && idx<all.length*8){ m[y][x]=((all[idx>>>3]>>>(7-(idx&7)))&1)!==0; idx++; }
+    }
+  }
+  // choose mask by penalty
+  const maskFn = [(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x,y)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0,(x,y)=>x*y%2+x*y%3===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
+  const applyMask = k => { for(let y=0;y<size;y++) for(let x=0;x<size;x++) if(!fn[y][x] && maskFn[k](x,y)) m[y][x]=!m[y][x]; };
+  const penalty = () => {
+    let p=0;
+    const runs=(get)=>{ for(let a=0;a<size;a++){ let run=1; for(let b=1;b<size;b++){ if(get(a,b)===get(a,b-1)){ run++; if(run===5) p+=3; else if(run>5) p++; } else run=1; } } };
+    runs((a,b)=>m[a][b]); runs((a,b)=>m[b][a]);
+    for(let y=0;y<size-1;y++) for(let x=0;x<size-1;x++){ const c=m[y][x]; if(c===m[y][x+1]&&c===m[y+1][x]&&c===m[y+1][x+1]) p+=3; }
+    let dark=0; m.forEach(r=>r.forEach(c=>{ if(c) dark++; }));
+    p += (Math.ceil(Math.abs(dark*20-size*size*10)/(size*size*10))-1)*10;
+    return p;
+  };
+  let best=0, bestP=Infinity;
+  for(let k=0;k<8;k++){ applyMask(k); drawFormat(k); const p=penalty(); if(p<bestP){best=k;bestP=p;} applyMask(k); }
+  applyMask(best); drawFormat(best);
+  return {size, dark:(x,y)=>m[y][x], isFunction:(x,y)=>fn[y][x], version:ver};
+}
+
+const SHARE_QR_ENTRY_ID = 'the-blessed-virgin-mary-48';
+const SHARE_QR_ART = 'Images/share-mary.jpg';
+const SHARE_QR_ART_FALLBACK = 'Images/Saints/the-blessed-virgin-mary-48.jpg';
+function shareQrSvg(text){
+  const q = qrEncode(text, 'Q'), n = q.size, NAVY = '#0B1630', GOLD = '#6B520F';
+  const inFinder = (x,y) => (x<7&&y<7) || (x>=n-7&&y<7) || (x<7&&y>=n-7);
+  let s = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3.5 -3.5 '+(n+7)+' '+(n+7)+'" role="img" aria-label="QR code">';
+  for(let y=0;y<n;y++) for(let x=0;x<n;x++){
+    if(q.dark(x,y) && !inFinder(x,y)) s += '<circle cx="'+(x+.5)+'" cy="'+(y+.5)+'" r=".47" fill="'+NAVY+'"/>';
+  }
+  [[0,0],[n-7,0],[0,n-7]].forEach(([fx,fy]) => {
+    s += '<rect x="'+(fx+.5)+'" y="'+(fy+.5)+'" width="6" height="6" rx=".6" fill="none" stroke="'+NAVY+'" stroke-width="1"/>';
+    s += '<rect x="'+(fx+2)+'" y="'+(fy+2)+'" width="3" height="3" rx=".3" fill="'+GOLD+'"/>';
+  });
+  return s + '</svg>';
+}
+function openShareQr(){
+  const scrim = document.getElementById('shareQrScrim');
+  const url = shareUrlFor({id: SHARE_QR_ENTRY_ID});
+  document.getElementById('shareQrTile').innerHTML = shareQrSvg(url);
+  document.getElementById('shareQrUrl').textContent = url.replace(/^https:\/\//, '');
+  const art = document.getElementById('shareQrArt');
+  art.onerror = () => { art.onerror = null; art.src = SHARE_QR_ART_FALLBACK; };
+  art.src = SHARE_QR_ART;
+  scrim.classList.add('open');
+  document.getElementById('shareQrClose').focus({preventScroll:true});
+}
+function closeShareQr(){ document.getElementById('shareQrScrim').classList.remove('open'); }
+document.getElementById('shareQrBtn').addEventListener('click', (e) => {
+  e.stopPropagation(); closeHamMenu(); openShareQr();
+});
+document.getElementById('shareQrClose').addEventListener('click', closeShareQr);
+document.getElementById('shareQrX').addEventListener('click', closeShareQr);
+document.getElementById('shareQrScrim').addEventListener('click', (e) => { if(e.target.id === 'shareQrScrim') closeShareQr(); });
+document.addEventListener('keydown', (e) => { if(e.key === 'Escape' && document.getElementById('shareQrScrim').classList.contains('open')) closeShareQr(); });
+// ---------------------------------------------------------------------------------------------
 // Any interaction outside the menu collapses it. Capture phase, and pointerdown rather than
 // click, so it still fires for handlers that stopPropagation (timeline pins, search results)
 // or that never produce a click at all (touch scrolling the canvas).
