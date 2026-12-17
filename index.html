@@ -1,6 +1,6 @@
 <!--
-VERSION: 674
-DATE: 2026-12-16T11:15:00-06:00
+VERSION: 676
+DATE: 2026-12-16T20:00:00-06:00
 NOTE: Full changelog moved to CHANGELOG.md (repo root) as of v418 — see it for history and the
 current entry format (a short "Ask" separated from technical "Implementation" notes). Kept in
 this VERSION/DATE/CHANGES shape rather than trimmed further, because the GitHub Action that
@@ -23,6 +23,22 @@ touches nothing else in this file. Each sentinel must stay alone on its own line
 job finds them, and why this paragraph can describe them without matching itself). Keep the
 `## vNNN — YYYY-MM-DD` heading shape; it is what both the job and CHANGELOG.md key off.
 CHANGELOG:BEGIN
+## v676 — 2026-12-16
+
+**Ask:**
+- The small corner picture on a story card was tall (very tall pictures); it should stay cropped.
+
+**Implementation:**
+- The corner badge's box took the picture's own shape, so a 2.5:1 tall picture gave a 2.5:1 tall badge. The box is now never taller than 2:3 and the picture is cropped to fit, like the article's picture frame.
+
+## v675 — 2026-12-16
+
+**Ask:**
+- After pasting a new image, the portrait article picture and the card thumbnail still showed the old one; full screen and landscape showed the new one.
+
+**Implementation:**
+- Real cause: the portrait picture is a long-lived element that only reloads when its src text changes, and a replaced image keeps the same file name. New entryImgUrl() adds ?r=<time> after any image replacement (paste, approve) so the hero, card thumbnail, QR card and landscape picture all reload. (v674's sw.js change is still useful but was not this bug.)
+
 ## v674 — 2026-12-16
 
 **Ask:**
@@ -48,6 +64,138 @@ CHANGELOG:BEGIN
 **Implementation:**
 - Share row is a single line with outlined pill buttons.
 - The card now travels only far enough to clear the screen, so it reaches the edge at the end of the .85s exit instead of early; the backdrop fade runs the same time and curve, so both finish together.
+
+## v671 — 2026-12-16
+
+**Ask:**
+- Settings share row: blue icon on the left, then "Share this app via" with underlined links QR Code or Share Sheet. QR card did not flick up/down (only sideways); exit slower.
+
+**Implementation:**
+- Row redone as requested.
+- Up/down flicks were being claimed as scrolls by the card (touch-action); the card and its contents are now touch-action:none so vertical drags reach the flick handler.
+- Exit slowed from .48s to .85s (card and backdrop).
+
+## v670 — 2026-12-16
+
+**Ask:**
+- Settings should say "Share via" with two blue buttons: QR Code and Share Sheet.
+
+**Implementation:**
+- The single Share via QR Code row is now one "Share via" row with two blue pill buttons. QR Code opens the QR card as before. Share Sheet opens the iPhone share sheet: the open story's link if a story is open, otherwise https://catholictimeline.org/. Falls back to copying the link if sharing is unavailable.
+
+## v669 — 2026-12-16
+
+**Ask:**
+- Single line around the QR picture; flick-away should be slower, non-fading, straight up or down only, at the Settings menu's exit speed.
+
+**Implementation:**
+- Removed the outer ring around the picture (one 2px gold border remains).
+- The card now leaves straight up or straight down (by flick direction, default up), with no rotation and no fade of the card, using the Settings menu's .48s curve. Only the dim backdrop fades.
+
+## v668 — 2026-12-16
+
+**Ask:**
+- The Share via QR Code card had a double border; use a single border the same thickness as the story cards.
+
+**Implementation:**
+- Removed the inner inset ring from the QR card. It now has one 1px gold border, the same as the story detail card.
+
+## v667 — 2026-12-16
+
+**Ask:**
+- When an entry has no photo, the Share via QR Code pop-up should show the cream card style (name band plus feast day, born, died...) instead of the plain cross.
+
+**Implementation:**
+- A selected story with no picture (or one whose picture fails to load) now shows the same cream "prayer card" as the landscape article back (gold small-caps name band, then its Facts rows, plain text, cut off with a soft fade rather than scrolled) in the picture's place. The name is in the band, so the separate title is dropped. A story with no picture and no facts still gets the cross.
+- The picture slot is sized from one variable (--shArtH) so the picture, cross and card always match.
+
+## v666 — 2026-12-16
+
+**Ask:**
+- The Settings menu needs to swipe closed before the QR code card drops in.
+
+**Implementation:**
+- Tapping Settings -> Share now closes Settings first and waits for its slide-out to finish (about half a second) before the QR card drops in, instead of starting both at once. With Reduce Motion on there is no wait.
+
+## v665 — 2026-12-16
+
+**Ask:**
+- Share via QR Code pop-up: a flick-away gesture in any direction. The page should animate in at a medium speed that slows down, coming from the top. On exit it flings away up, down, left or right depending on the swipe.
+
+**Implementation:**
+- Opening: the card drops in from the top and eases to a stop (about 0.6 s, decelerating), over a fading backdrop.
+- Closing: drag the card anywhere; a long drag or a quick flick sends it flying off that way (rotating slightly) while the backdrop fades; a short slow drag springs back. The X, a tap on the dark area, and Esc still close it, flinging the card upward. Respects the phone's Reduce Motion setting (no animation).
+
+## v664 — 2026-12-16
+
+**Ask:**
+- Share via QR Code pop-up: put the Catholic Timeline branding below the QR code with .org on the end, make the picture a bit bigger, remove the Close button so the page is shorter on small phones, and take out the "Scan to open" line.
+
+**Implementation:**
+- Branding line "CATHOLIC Timeline.org" (same two typefaces as the app title) now sits under the QR code and replaces the small address text. The picture is taller (up to 38% of the screen height) and the QR is capped by screen height too, so the card fits shorter phones.
+- With no story open the big title is dropped too, since the branding line already names the app. Close button and the "Scan to open" line removed. The card still closes with the X, a tap outside it, or Esc.
+
+## v663 — 2026-12-16
+
+**Ask:**
+- When no story is selected, the Share via QR Code pop-up should use the app icon, dressed up.
+
+**Implementation:**
+- With no story open the pop-up's arch now shows Images/icons/icon-512.jpg (the lit dome and cross) instead of the plain cross, with a fine gold outline around the frame. If the icon fails to load it falls back to the cross emblem. A selected story still shows its own picture.
+
+## v662 — 2026-12-16
+
+**Ask:**
+- The Settings row should say "Share via QR Code".
+
+**Implementation:**
+- Renamed the Settings row from "Share" to "Share via QR Code". Nothing else changed.
+
+## v661 — 2026-12-16
+
+**Ask:**
+- The Share QR code should follow the story: if a story is selected, show that story's QR code (St. Peter's for St. Peter); if none is, show the QR code for the general site. I do not need to make a picture; the app makes it.
+
+**Implementation:**
+- Settings -> Share now checks whether the article (or half-height teaser) is open. If so it uses currentEntry: the QR points at shareUrlFor(entry) (the same /s/<id> page the article Share button uses), and the pop-up shows that story's name and picture. If not, the QR points at https://catholictimeline.org/ and the pop-up shows a gold cross emblem instead of a picture.
+- Replaces the fixed Blessed Virgin Mary target and the Images/share-mary.jpg idea from v660.
+
+## v660 — 2026-12-15
+
+**Ask:**
+- Settings gets a Share option that pops up a nice graphic with a QR code linking to the Blessed Virgin Mary, with a close button.
+
+**Implementation:**
+- New Settings -> Share row opens a pop-up (#shareQrScrim): the picture Images/share-mary.jpg (falls back to Mary's article portrait if that file is missing), a live QR code, the link, and Close / X / tap-outside / Esc to dismiss.
+- The QR points at shareUrlFor('the-blessed-virgin-mary-48'), i.e. https://catholictimeline.org/s/the-blessed-virgin-mary-48, the same share page the article Share button uses. Drawn in the page by a small built-in encoder (no library, no network): navy dots on cream with the full 3.5-module quiet zone, gold finder centers, error correction Q. Corners are only lightly rounded on purpose: heavier rounding stopped a QR reader from decoding it. Decoded back correctly in testing.
+
+## v659 — 2026-12-14
+
+**Ask:**
+- New pictures are made tall (about 9:19.5, the shape of an iPhone screen) so full screen needs almost no zoom. The article page must still show every picture in the same shape as today, trimmed at the top and bottom, and the picture can still be moved with a finger in full screen.
+
+**Implementation:**
+- In the article, a picture taller than 2:3 (width/height under 0.66, which is what the new tall pictures are) is shown in a 2:3 frame with `object-fit: cover`, trimming the top and bottom and keeping the part around 38% from the top, where faces sit. The corner badge crops the same way, so nothing pops when the picture shrinks into the corner. Pictures that are 2:3 or wider are not touched (wide pasted pictures still show whole).
+- Full-screen view is unchanged: it already fills the screen with the whole picture and can be panned and pinched.
+- Needs the tall-picture versions of image-generate.mjs, image-finalize.mjs and Image_Generation.md to make tall pictures; this change is harmless without them.
+
+## v658 — 2026-12-13
+
+**Ask:**
+- I typed my own scene idea under Neither and the new run did not get it.
+
+**Implementation:**
+- "Make new images" now reads the idea box and the "use exactly as typed" checkbox directly from the screen at the moment of the tap, instead of relying on a copy kept by typing events (phone dictation and autocorrect can change the text without firing one). The notes box was already read this way.
+- After the tap, the status line says what was sent (for example: your idea, or a planner idea, or notes only), so a missing idea is visible immediately.
+
+## v657 — 2026-12-13
+
+**Ask:**
+- After I pick a winner picture, the finishing pass should go out with the next run of any kind, without my queuing it as a separate batch, and without each pick firing its own run.
+
+**Implementation:**
+- scripts/orchestrator.mjs now treats `image-finalize` as a continuation: every run, whatever service it was started for, also finishes the queued finalize tasks (up to 20 per run, not counted in max_tasks). Nothing starts a run by itself.
+- The Task Automation "Up next" line and the Run box's task counter now include those continuation tasks, so what they show matches what the run will do. Needs the new orchestrator.mjs in the repo to take effect; this part of the app is display only.
 CHANGELOG:END
 -->
 <!DOCTYPE html>
@@ -5598,7 +5746,7 @@ const DB_KEY = 'catholic-timeline-db';
 // Bumped by hand each time a new build is produced — matches the HTML comment at the very
 // top of the file. Shown in the Manage top bar so it's easy to confirm which build a given
 // site is actually running, without having to view source.
-const APP_VERSION = 'v674';
+const APP_VERSION = 'v676';
 const LL_ICON = 'data:image/png;base64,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';
 
 document.getElementById('mgmtVersion').textContent = APP_VERSION;
@@ -6780,7 +6928,7 @@ function prefetchImage(d){
     const alt = altExtUrl(img.src);
     if(alt && !img.dataset.extRetried){ img.dataset.extRetried = '1'; img.src = alt; }
   };
-  img.src = resolveAsset(d.img, db.settings && db.settings.imageBase);
+  img.src = entryImgUrl(d);
 }
 function navigateStory(direction){
   if(!currentEntry) return;
@@ -7854,6 +8002,14 @@ function resolveAsset(path, base){
   const slash = p.indexOf('/');
   if(lastSeg && slash > 0 && p.slice(0, slash).toLowerCase() === lastSeg.toLowerCase()) p = p.slice(slash + 1);
   return (b + '/' + p).replace(/([^:])\/{2,}/g, '$1/');
+}
+// A replaced picture keeps its file name, so the page's long-lived <img> elements (the flying hero and the
+// card thumbnail) would keep showing the old bitmap. After a replacement, the entry's picture URL gets a
+// ?r=<time> tail so every element loads the new file. (v674)
+const imgBust = {};
+function entryImgUrl(d){
+  const u = resolveAsset(d.img, db.settings && db.settings.imageBase);
+  return (u && imgBust[d.id]) ? u + (u.indexOf('?') < 0 ? '?' : '&') + 'r=' + imgBust[d.id] : u;
 }
 function prefillAssetBase(){
   document.getElementById('imgBase').value = (db.settings && db.settings.imageBase) || '';
@@ -11086,7 +11242,7 @@ function imgPasteOpen(d){
       await imgPasteUpload(path, await imgPasteB64(result), 'Own image for ' + entry.n);
       say('Linking and publishing…');
       const had = entry.img;
-      entry.img = path; dirtyEntryIds.add(entry.id);
+      entry.img = path; imgBust[entry.id] = Date.now(); dirtyEntryIds.add(entry.id);
       if(!(await publishToGitHub())){ entry.img = had; throw new Error('The image is saved, but publishing the entry failed — check your GitHub token and try again.'); }
       close();
       render();
@@ -11181,7 +11337,7 @@ async function tkResolveFinal(decision){
     // task update here at once, the next image opens immediately, and tkFinalFlush() publishes every
     // approval made in the meantime in ONE data.json commit and ONE workLog.json commit.
     tkFinalPending.set(t.id, { id: t.id, entityId: t.entityId, prevImg: entry.img || '', prevStatus: t.status, name: r.name || t.entityId, result: Object.assign({}, r, { decision: 'approve' }) });
-    entry.img = r.finalPath;
+    entry.img = r.finalPath; imgBust[entry.id] = Date.now();
     dirtyEntryIds.add(t.entityId);
     t.status = 'done';
     t.updatedAt = now;
@@ -12753,7 +12909,7 @@ async function tkAutoRecoverFinalSafety(){
     for(const t of tasks){
       const entry = getEntry(t.entityId);
       if(!entry){ tkAutoApproveFailedIds.add(t.id); continue; }
-      entry.img = t.payload.candidatePath;
+      entry.img = t.payload.candidatePath; imgBust[entry.id] = Date.now();
       dirtyEntryIds.add(t.entityId);
       ok.push(t);
     }
@@ -12806,7 +12962,7 @@ async function tkAutoApproveFinals(){
     for(const t of tasks){
       const entry = getEntry(t.entityId);
       if(!entry){ tkAutoApproveFailedIds.add(t.id); continue; }
-      entry.img = t.result.finalPath;
+      entry.img = t.result.finalPath; imgBust[entry.id] = Date.now();
       dirtyEntryIds.add(t.entityId);
       ok.push(t);
     }
@@ -13738,7 +13894,7 @@ function fillArticleBody(d, peek){
         return '<div class="factrow"><div class="factlabel">' + esc(f.label) + '</div><div class="factval">' + val + '</div></div>';
       }).join('') + '</div></div>';
     if(hasImg){
-      a = '<div class="artLandImg" id="artLandImg"><img class="artLandPic" src="' + esc(resolveAsset(d.img, db.settings && db.settings.imageBase)) + '" alt="' + esc(d.n) + '" onerror="imgExtFallback(this)"></div>';   // v653: frame + picture
+      a = '<div class="artLandImg" id="artLandImg"><img class="artLandPic" src="' + esc(entryImgUrl(d)) + '" alt="' + esc(d.n) + '" onerror="imgExtFallback(this)"></div>';   // v653: frame + picture
       if(backRows.length) a = '<div class="artLandCard canFlip" id="artLandCard">' + a + cardBack(false) + '</div>';   // v551: for everyone
     }else if(backRows.length){
       a = '<div class="artLandCard noImg" id="artLandCard">' + cardBack(true) + '</div>';   // v551: no picture — the card, face up
@@ -13780,7 +13936,7 @@ function fillArticleBody(d, peek){
     // (CSS), pinned full-height to the right edge of the card. Kept separate from the hero/fly
     // machinery rather than bent into it: #flyPortrait's morph maths assume the portrait
     // pattern, so landscape simply hides the hero + fly and shows this instead.
-    html += '<img class="artimg" id="artHeroImg"' + (peek ? ' style="opacity:0"' : '') + ' src="' + esc(resolveAsset(d.img, db.settings && db.settings.imageBase)) + '" alt="' + esc(d.n) + '" onload="window.heroShape && heroShape(this)" onerror="imgExtFallback(this)">';
+    html += '<img class="artimg" id="artHeroImg"' + (peek ? ' style="opacity:0"' : '') + ' src="' + esc(entryImgUrl(d)) + '" alt="' + esc(d.n) + '" onload="window.heroShape && heroShape(this)" onerror="imgExtFallback(this)">';
     if(d.imgCap) html += '<div class="artcap">' + esc(d.imgCap) + '</div>';
   }
   // Country now rides along in Quick Facts rather than as its own badge above the photo.
@@ -14039,7 +14195,7 @@ function fillArticleBody(d, peek){
   // needs, so the scroll handler never has to measure the DOM again.
   if(hasImg){
     const flyImg = document.getElementById('flyPortraitImg');
-    const src = resolveAsset(d.img, db.settings && db.settings.imageBase);
+    const src = entryImgUrl(d);
     if(flyImg.getAttribute('src') !== src){
       delete flyImg.dataset.extRetried;
       flyImg.onerror = () => {
@@ -14095,7 +14251,7 @@ function peekFlyBox(){
   if(!artEl || !img) return null;
   const natW = img.naturalWidth, natH = img.naturalHeight;
   if(!natW || !natH) return null;
-  const aspect = natW / natH;
+  const aspect = Math.max(natW / natH, 2 / 3);   // v676: never taller than 2:3 - the picture is cropped (object-fit:cover) like the article's .tallshape frame
   let w = Math.sqrt(FLY_AREA * aspect), h = w / aspect;
   const shrink = Math.min(1, FLY_MAX / Math.max(w, h));
   const grow = Math.max(1, FLY_MIN / Math.min(w, h));
@@ -21841,7 +21997,7 @@ function openShareQr(){
   const noPhoto = () => { if(facts.length){ buildFacts(); show('facts'); } else show('emblem'); };
   if(e && e.img) show('emblem'); else noPhoto();   // placeholder while a picture loads
   // A story shows its own picture (or, without one, its facts card); with none selected, the app icon.
-  const artSrc = e ? (e.img ? resolveAsset(e.img, db.settings && db.settings.imageBase) : '') : SHARE_QR_SITE_ICON;
+  const artSrc = e ? (e.img ? entryImgUrl(e) : '') : SHARE_QR_SITE_ICON;
   if(e && !e.img){ /* facts card or cross is already showing */ }
   else if(artSrc){
     if(!e) show('emblem');
