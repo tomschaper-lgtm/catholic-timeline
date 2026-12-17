@@ -1,5 +1,6 @@
 # .github/workflows/share-pages.yml — rebuilds s/<entry-id>.html share preview pages.
-# MODULE DATE: 2026-12-16T20:10:00-06:00 (Wednesday). Change: also checks out Images/, installs sharp, so each page gets a 2:3 cropped preview picture.
+# MODULE DATE: 2026-12-16T20:25:00-06:00 (Wednesday). Fix: commit step failed with "cannot pull with rebase: You have unstaged changes" (the sharp install touched package files); now discards them and pulls with --autostash.
+# Earlier: 2026-12-16T20:10:00-06:00. Change: also checks out Images/, installs sharp, so each page gets a 2:3 cropped preview picture.
 # Earlier: 2026-10-22T22:20:00-05:00 (Thursday). Only change: the checkout is SPARSE — it fetches
 # the top-level files (data.json), scripts/ and s/, not the audio and images, which this job never reads.
 # The build script already rewrites only pages whose name/description/picture changed.
@@ -51,8 +52,11 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A -- s
           git commit -m "Update share pages"
+          # The sharp install can touch package.json / package-lock.json; that must not block the pull ("You have unstaged changes").
+          git checkout -- . || true
+          git status --short | head -5 || true
           for i in 1 2 3; do
-            if git pull --rebase && git push; then exit 0; fi
+            if git pull --rebase --autostash && git push; then exit 0; fi
             sleep 5
           done
           exit 1
