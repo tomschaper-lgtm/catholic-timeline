@@ -1,5 +1,6 @@
 # .github/workflows/share-pages.yml — rebuilds s/<entry-id>.html share preview pages.
-# MODULE DATE: 2026-10-22T22:20:00-05:00 (Thursday). Only change: the checkout is SPARSE — it fetches
+# MODULE DATE: 2026-12-16T20:10:00-06:00 (Wednesday). Change: also checks out Images/, installs sharp, so each page gets a 2:3 cropped preview picture.
+# Earlier: 2026-10-22T22:20:00-05:00 (Thursday). Only change: the checkout is SPARSE — it fetches
 # the top-level files (data.json), scripts/ and s/, not the audio and images, which this job never reads.
 # The build script already rewrites only pages whose name/description/picture changed.
 # Runs whenever data.json changes on main, once a day (catches data.json commits made by other
@@ -11,6 +12,7 @@ on:
     branches: [main]
     paths:
       - data.json
+      - Images/focal-points.json
       - scripts/build-share-pages.mjs
       - .github/workflows/share-pages.yml
   schedule:
@@ -34,9 +36,12 @@ jobs:
           sparse-checkout: |
             scripts
             s
+            Images
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Install sharp
+        run: npm install --no-save --no-package-lock sharp
       - name: Build pages
         run: node scripts/build-share-pages.mjs
       - name: Commit changes
