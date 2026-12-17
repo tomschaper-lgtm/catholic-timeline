@@ -1,4 +1,6 @@
 // scripts/build-share-pages.mjs — builds the per-entry share preview pages.
+// VERSION: 2 (2026-12-16) — resolveAsset now drops a repeated base folder (Images/Images/...) like the app does;
+// every picture added through the paste/approve workflow had a 404 og:image, so no preview picture.
 // VERSION: 1 (2026-09-25)
 //
 // For every public entry in data.json, writes s/<entry-id>.html: a tiny page whose Open Graph
@@ -72,12 +74,18 @@ function page(e, id) {
 </body></html>
 `;
 }
-// Same rules as index.html's resolveAsset().
+// Same rules as index.html's resolveAsset() (including its v565 rule: a path that already starts with the
+// base folder's own name, e.g. "Images/Saints/x.jpg" with a base ending in "/Images", must not repeat it).
 function resolveAsset(p, base) {
   if (!p) return '';
   if (/^(https?:)?\/\//i.test(p) || p.startsWith('/') || p.startsWith('data:')) return p;
   if (!base) return p;
-  return base.replace(/\/+$/, '') + '/' + p.replace(/^\/+/, '');
+  const b = base.replace(/\/+$/, '');
+  let rel = p.replace(/^\/+/, '');
+  const lastSeg = b.split('/').pop();
+  const slash = rel.indexOf('/');
+  if (lastSeg && slash > 0 && rel.slice(0, slash).toLowerCase() === lastSeg.toLowerCase()) rel = rel.slice(slash + 1);
+  return (b + '/' + rel).replace(/([^:])\/{2,}/g, '$1/');
 }
 function absolute(p) {
   if (/^https?:\/\//i.test(p)) return p;
