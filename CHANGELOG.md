@@ -19,6 +19,62 @@ the time.
 
 ---
 
+## v681 — 2026-12-17
+
+**Ask:**
+- The QR card showed the gold cross for a moment before the story's picture appeared.
+
+**Implementation:**
+- The picture starts loading when QR Code is tapped, and the card waits for it (at most 1.5 s in total). If it is still loading when the card opens, the arch is empty rather than showing the cross. The cross now appears only for a story with no picture and no facts, or when the picture fails.
+
+## v680 — 2026-12-17
+
+**Ask:**
+- Drop the word "this" from the share lines.
+
+**Implementation:**
+- Both Settings share lines now read "Share app via", at the same text size as the other rows.
+
+## v679 — 2026-12-17
+
+**Ask:**
+- Two permanent share lines in Settings instead of the chevron.
+
+**Implementation:**
+- Line 1: share icon, "Share this app via", white/blue-border Share Sheet button. Line 2: QR icon, "Share this app via", white/blue-border QR Code button. Chevron and drop-down removed.
+
+## v678 — 2026-12-16
+
+**Ask:**
+- Also clear the old focal point when a replacement picture is approved through Task Automation.
+
+**Implementation:**
+- Approving an image (single, auto and recovery approvals) now clears the old and new picture's focal point, once per batch, and skips the commit when no point was set.
+
+## v677 — 2026-12-16
+
+**Ask:**
+- When a picture is replaced with a different one, the old picture's focal point should not carry over.
+
+**Implementation:**
+- Pasting a replacement image now clears the story's focal point (on the device and in Images/focal-points.json), for both the old and new picture path. The new picture is centred until a point is set. Failure to clear is silent and does not block the paste.
+
+## v676 — 2026-12-16
+
+**Ask:**
+- The small corner picture on a story card was tall (very tall pictures); it should stay cropped.
+
+**Implementation:**
+- The corner badge's box took the picture's own shape, so a 2.5:1 tall picture gave a 2.5:1 tall badge. The box is now never taller than 2:3 and the picture is cropped to fit, like the article's picture frame.
+
+## v675 — 2026-12-16
+
+**Ask:**
+- After pasting a new image, the portrait article picture and the card thumbnail still showed the old one; full screen and landscape showed the new one.
+
+**Implementation:**
+- Real cause: the portrait picture is a long-lived element that only reloads when its src text changes, and a replaced image keeps the same file name. New entryImgUrl() adds ?r=<time> after any image replacement (paste, approve) so the hero, card thumbnail, QR card and landscape picture all reload. (v674's sw.js change is still useful but was not this bug.)
+
 ## v674 — 2026-12-16
 
 **Ask:**
