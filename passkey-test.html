@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<!--
+VERSION: 1
+DATE: 2026-12-18T23:30:00-06:00
+NOTE: Throwaway test page. Checks that Face ID passkeys work on this phone, first in Safari, then
+after "Add to Home Screen" (the installed-app case). Nothing is sent anywhere and nothing is saved
+on a server; the passkey is only checked on this phone. Safe to delete after the test.
+Put it in the repo root as passkey-test.html and open https://catholictimeline.org/passkey-test.html
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Face ID test">
+<meta name="robots" content="noindex">
+<title>Face ID test</title>
+<style>
+  body{font:17px/1.4 -apple-system,system-ui,sans-serif; margin:0; padding:24px 18px 60px; background:#f4f1ea; color:#1d1d1d;}
+  h1{font-size:22px; margin:0 0 4px;}
+  .sub{color:#666; font-size:14px; margin:0 0 18px;}
+  button{display:block; width:100%; min-height:52px; margin:10px 0; border-radius:12px; border:1.5px solid #1e7d32; background:#eaf5ec; color:#14501f; font-size:18px; font-weight:600;}
+  button:active{background:#d6ecd9;}
+  button.alt{border-color:#999; background:#fff; color:#333;}
+  .box{background:#fff; border-radius:12px; padding:12px 14px; margin:14px 0; font-size:15px;}
+  .ok{color:#1e7d32; font-weight:600;} .bad{color:#c62828; font-weight:600;}
+  #log{white-space:pre-wrap; font:13px/1.45 ui-monospace,Menlo,monospace; color:#444;}
+</style>
+</head>
+<body>
+<h1>Face ID test</h1>
+<p class="sub">Version 1 &middot; 2026-12-18 23:30</p>
+
+<div class="box" id="env">Checking this phone&hellip;</div>
+
+<button id="reg">1. Set up Face ID for this test</button>
+<button id="auth">2. Sign in with Face ID</button>
+<button id="clr" class="alt">Forget the test passkey</button>
+
+<div class="box"><b>Result</b><div id="log">Nothing yet.</div></div>
+
+<div class="box">
+  <b>How to test</b><br>
+  1. In Safari: tap 1, then 2. Face ID should appear both times.<br>
+  2. Tap Share &rarr; Add to Home Screen, then open the new icon (not Safari). The top line above should say "installed app". Tap 2 again, and tap 1 and 2 if it asks.<br>
+  3. Tell me what each step did.
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const KEY = 'passkey-test-id';
+  const log = (t, cls) => { $('log').innerHTML = (cls ? '<span class="' + cls + '">' : '') + t.replace(/</g, '&lt;') + (cls ? '</span>' : ''); };
+  const b64 = buf => btoa(String.fromCharCode.apply(null, new Uint8Array(buf)));
+  const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const standalone = (window.navigator.standalone === true) || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+
+  async function env(){
+    const lines = [];
+    lines.push('Running as: <b>' + (standalone ? 'installed app' : 'Safari tab') + '</b>');
+    lines.push('Address: ' + location.host);
+    const has = !!(window.PublicKeyCredential && navigator.credentials);
+    lines.push('Passkeys in this browser: <b class="' + (has ? 'ok' : 'bad') + '">' + (has ? 'yes' : 'no') + '</b>');
+    if(has && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable){
+      try{
+        const u = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+        lines.push('Face ID / Touch ID available: <b class="' + (u ? 'ok' : 'bad') + '">' + (u ? 'yes' : 'no') + '</b>');
+      }catch(e){ lines.push('Face ID check failed: ' + e.message); }
+    }
+    lines.push('Test passkey saved here: <b>' + (localStorage.getItem(KEY) ? 'yes' : 'no') + '</b>');
+    $('env').innerHTML = lines.join('<br>');
+  }
+
+  $('reg').addEventListener('click', async () => {
+    try{
+      log('Waiting for Face ID\u2026');
+      const cred = await navigator.credentials.create({ publicKey: {
+        challenge: crypto.getRandomValues(new Uint8Array(32)),
+        rp: { name: 'Catholic Timeline test', id: location.hostname },
+        user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'owner-test', displayName: 'Owner test' },
+        pubKeyCredParams: [{ type: 'public-key', alg: -7 }, { type: 'public-key', alg: -257 }],
+        authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
+        timeout: 60000, attestation: 'none'
+      }});
+      localStorage.setItem(KEY, b64(cred.rawId));
+      log('Set up \u2713 Face ID worked and a passkey was made on this phone.', 'ok');
+    }catch(e){ log('Set up failed: ' + e.name + ' \u2014 ' + (e.message || ''), 'bad'); }
+    env();
+  });
+
+  $('auth').addEventListener('click', async () => {
+    try{
+      log('Waiting for Face ID\u2026');
+      const id = localStorage.getItem(KEY);
+      const opts = { challenge: crypto.getRandomValues(new Uint8Array(32)), rpId: location.hostname, userVerification: 'required', timeout: 60000 };
+      if(id) opts.allowCredentials = [{ type: 'public-key', id: unb64(id) }];
+      const a = await navigator.credentials.get({ publicKey: opts });
+      log('Signed in \u2713 Face ID worked. (' + (standalone ? 'installed app' : 'Safari') + ', key ' + b64(a.rawId).slice(0, 8) + '\u2026)', 'ok');
+    }catch(e){ log('Sign in failed: ' + e.name + ' \u2014 ' + (e.message || ''), 'bad'); }
+    env();
+  });
+
+  $('clr').addEventListener('click', () => { localStorage.removeItem(KEY); log('Forgotten on this page. (The passkey itself can stay in your iPhone settings; it is harmless.)'); env(); });
+  env();
+})();
+</script>
+</body>
+</html>
