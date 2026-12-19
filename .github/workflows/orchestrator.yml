@@ -115,7 +115,7 @@ jobs:
           path: |
             ~/.cache/pip
             ~/.cache/huggingface
-          key: kokoro-py311-v1
+          key: kokoro-py311-v2
 
       # 2026-10-23T23:00: pinned to the EXACT versions of the last run that worked (10-24 20:00 UTC).
       # Nothing was pinned before, so each run installed the newest of everything. The failing 10-25 run
@@ -128,7 +128,10 @@ jobs:
         if: ${{ github.event.inputs.task_type == '' || github.event.inputs.task_type == 'audio-generate' }}
         run: |
           python -m pip install --upgrade pip
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          # 2026-12-18: torch pinned. Unpinned, pip pulled a torch where torch.jit.script is missing, and
+          # spaCy's curated_transformers crashed on import (AttributeError) during the model download below.
+          pip install "torch==2.8.0" --index-url https://download.pytorch.org/whl/cpu
+          python -c "import torch; print('torch', torch.__version__); torch.jit.script"
           cat > /tmp/kokoro-constraints.txt <<'EOF2'
           spacy==3.8.16
           thinc==8.3.13
