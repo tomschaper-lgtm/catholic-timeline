@@ -1,3 +1,4 @@
+# 2026-12-18T19:15: torch pinned to 2.15.0 (the exact version of the last good recording run, 12-15). 2.8.0 was a guess and is replaced.
 # 2026-11-28: the ffmpeg and espeak-ng steps are skipped for image-generate and image-finalize runs (images never use them), so a failed ffmpeg download can no longer stop an image run.
 name: Orchestrator
 # MODULE DATE: 2026-10-23T23:00:00-05:00 (Friday). 23:00: spaCy family pinned to the last WORKING run's versions (preshed 3.0.13, srsly 2.5.4 were the
@@ -130,7 +131,8 @@ jobs:
           python -m pip install --upgrade pip
           # 2026-12-18: torch pinned. Unpinned, pip pulled a torch where torch.jit.script is missing, and
           # spaCy's curated_transformers crashed on import (AttributeError) during the model download below.
-          pip install "torch==2.8.0" --index-url https://download.pytorch.org/whl/cpu
+          # 2026-12-18T19:15: 2.15.0 is what the last good recording run (12-15) printed as "torch 2.15.0+cpu".
+          pip install "torch==2.15.0" --index-url https://download.pytorch.org/whl/cpu
           python -c "import torch; print('torch', torch.__version__); torch.jit.script"
           cat > /tmp/kokoro-constraints.txt <<'EOF2'
           spacy==3.8.16
