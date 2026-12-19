@@ -19,6 +19,27 @@ the time.
 
 ---
 
+## v683 — 2026-12-18
+
+**Ask:**
+- In the pronunciation view, pick a pronunciation and hear it on the spot: play the whole sentence, or just the word, in the Kokoro voice. Owner-only test using a hosted Kokoro service.
+
+**Implementation:**
+- New "Hear it" row under "Will say:" in the pronunciation view (#lpHear). It appears only when a voice key is saved (Manage -> Pronunciation opinions -> Hear it voice), so visitors never see it.
+- Sends the sentence (or the word alone) to OpenRouter or DeepInfra Kokoro (default voice am_adam), with the word wrapped as [word](/sounds/) from the box, like the recorder does. A checkbox turns the markup off to compare. The text sent is shown under the buttons.
+- Audio is cached per text, so replaying costs nothing. An audio element is unlocked inside the tap so iOS allows playback after the network wait.
+- Key, provider and voice are stored in localStorage 'tts-test' on this device only.
+- Not verified: whether the hosted service honours the [word](/sounds/) markup or the am_adam voice; this page exists to find out.
+
+## v682 — 2026-12-18
+
+**Ask:**
+- In the pronunciation view, tapping one of the suggested pronunciations only flashed light grey and gave no sign it was picked. The picked row should stay marked with a clear contrasting background.
+
+**Implementation:**
+- The opinions list never redrew after a tap, so its "in the box" marker stayed on the old row. `lpRenderOpinions` now keeps its `draw` function (`lpOpinionsRedraw`, with `lpOpinionsFor` as the phrase it belongs to) and `lpSpellUpdate` calls it, so the marker follows every change to the box: a tap on a row, typing, the stress arrows and the syllable pickers.
+- The row that matches the box now has a solid light-green background, a thicker green border and a green bar on its left edge (`.lpOp.inBox`); the green "in the box" pill stays. Pressing a row still shows the grey flash, then the green takes over.
+
 ## v681 — 2026-12-17
 
 **Ask:**
