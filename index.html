@@ -1,6 +1,6 @@
 <!--
-VERSION: 701
-DATE: 2026-12-20T01:15:00-06:00
+VERSION: 702
+DATE: 2026-12-20T08:45:00-06:00
 NOTE: Full changelog moved to CHANGELOG.md (repo root) as of v418 — see it for history and the
 current entry format (a short "Ask" separated from technical "Implementation" notes). Kept in
 this VERSION/DATE/CHANGES shape rather than trimmed further, because the GitHub Action that
@@ -23,6 +23,10 @@ touches nothing else in this file. Each sentinel must stay alone on its own line
 job finds them, and why this paragraph can describe them without matching itself). Keep the
 `## vNNN — YYYY-MM-DD` heading shape; it is what both the job and CHANGELOG.md key off.
 CHANGELOG:BEGIN
+## v702 — 2026-12-20
+Ask: merge the count line and the switch row into one sticky bar: "N found" on the left, a toggle on the right.
+Implementation: one sticky bar at the top of the results dropdown. Left: "N found". Right: a two-part pill, Name | All text, with the current mode filled yellow; tapping it flips the mode and re-runs the search with the keyboard kept up. Replaces the count line and the two switch rows.
+
 ## v701 — 2026-12-20
 Ask: find close matches for misspelled names; tell people they need not type Saint, St. or Eucharistic Miracle.
 Implementation: when a name search finds nothing exactly, entries whose name words are within 1 edit (2 for words of 8+ letters; a swapped pair counts as one) of every typed word are listed as "close matches", best first. A name search ignores "eucharistic" and "miracle(s)" (those entries are named for their place). While 1 or 2 letters are typed, where no results show yet, the dropdown shows a one-line tip. All-text search is unchanged.
@@ -34,6 +38,116 @@ Implementation: a plain search now matches only the entry's own name (nameOnlyFi
 ## v699 — 2026-12-20
 Ask: a cleaner way into all-text search than a mode switch.
 Implementation: no mode and no pill. A name search's results now start with a yellow row, Search all text for "word" →, right under the count. One tap re-runs the same words as an all-text ("=") search. Typing "=" by hand still works; the yellow ring shows while a "=" search is on. Removes the v697/v698 chevron, pill and mode setting.
+
+## v698 — 2026-12-19
+Ask: drop the chevron; show the mode pill as soon as the search box is touched, and hide it when the box loses focus.
+Implementation: the pill ("SEARCH BY NAME" / "SEARCH ALL TEXT") shows while #tlSearch has focus (class `focused` on .searchwrap), with or without text. It is pressed without taking focus from the box. When unfocused the mode still shows through the yellow ring and the placeholder.
+
+## v697 — 2026-12-19
+Ask: replace the hidden space-bar / "=" way into global search with a visible switch.
+Implementation: a gold chevron in front of the empty box toggles "Search by name" / "Search all text" (placeholder changes, ring turns yellow, chevron flips up). Once typing starts the chevron is replaced by a tappable pill on the box's top edge ("SEARCH BY NAME" / "SEARCH ALL TEXT") that switches the mode and re-runs the search. A hand-typed leading "=" still works; the v694 space-bar shortcut is removed. v696's page-reset change is kept (jitter confirmed gone).
+
+## v696 — 2026-12-19
+Ask: flicker on every letter typed in the search box (it was already present in v683, so not caused by the v684-v695 search changes).
+Implementation: EXPERIMENT. The v620 "keep the page at the top while the search box has focus" code now looks only at the page's real scroll, not visualViewport.offsetTop, so it stops firing scrollTo()/scrollTop writes on every keystroke. If the flicker remains, revert this entry only.
+
+## v695 — 2026-12-19
+Ask: show that global search is on when the box starts with "=" (or space).
+Implementation: .searchwrap gets class deepOn while the text starts with "="; the box gets a yellow ring and a small "GLOBAL SEARCH" tag on its top edge. A lone "=" shows a hint row instead of nothing, and the result count reads "N entries found · all article text".
+
+## v694 — 2026-12-19
+Ask: make a global ("=") search easy to start: space in an empty search box types "=", otherwise a normal space.
+Implementation: beforeinput (plus a keydown fallback) on #tlSearch; when the box is empty a space is replaced by "=" and the search runs as if "=" had been typed.
+
+## v693 — 2026-12-19
+Ask: the "=" search underline should look like the in-story find's.
+Implementation: `.searchHit` now draws the same 5px #fff07a bar just below the letters, with a soft glow beneath, instead of the thinner 3px bar.
+
+## v692 — 2026-12-19
+Ask: fit more entries in the search list: year first in gold bold without "AD"; one-line snippet with the word in bold yellow underline, no glow.
+Implementation: rows are now `icon | year + name` with the "=" snippet on a single ellipsised line below; every searched word in the snippet is a <mark class="sMark"> (bold #FFE14D, 2px underline). The right-hand year column is gone. Row padding 10px -> 8px.
+
+## v691 — 2026-12-19
+Ask: the search dropdown shook the whole page on iPhone after the font-size change.
+Implementation: best-guess hardening, not a confirmed fix. The dropdown keeps its own touch scrolling (overscroll contained, vertical pan only) so a finger on the list can't pan or zoom the page, and its height is capped to the space above the keyboard.
+
+## v690 — 2026-12-19
+Ask: the "=" search jump to the first word should glide as slowly as the end-of-story rise, not pop.
+Implementation: the jump now uses the same duration formula and morphEase curve as the end-of-story rise, driven frame by frame; it stops if the reader touches the page.
+
+## v689 — 2026-12-19
+Ask: a "=" search popped up the small teaser, then expanded, and never reached the word.
+Implementation: "=" results open the full article directly (skipping the teaser and any saved reading position), then jump once to the first hit after the sheet has landed.
+
+## v688 — 2026-12-19
+Ask: v687 made the screen vibrate on a "=" search open.
+Implementation: the jump to the first hit now waits for the sheet's expand animation to finish and then scrolls once, instantly (no smooth scroll fighting the animation).
+
+## v687 — 2026-12-19
+Ask: "=" search opened the article but showed no highlight and didn't go to the first hit.
+Implementation: keep the parsed query for the open article and re-apply the yellow underline after the audio sentence markup rebuilds the text; a "=" open now expands the peek sheet to full and scrolls the first hit into view (clamped to the visible screen).
+
+## v686 — 2026-12-19
+
+**Ask:**
+- The recent searches text under the main search box is too small. Use a clean sans-serif, like the Feast Day panel.
+
+**Implementation:**
+- Search results are now 17px (was 14px), snippet and year 15px. Sizes were chosen as "bigger, not too big".
+- The whole main search dropdown (`.sresults`) now uses the system sans-serif stack, so recent searches, results and the count line all match the Feast Day panel instead of the serif.
+- Recent searches: rows 14px -> 18px white; "Recent searches" heading 11.5px -> 13.5px bold and lighter; clock icon 13px -> 16px; the remove button 26px -> 34px with a bigger X; row padding 8px -> 11px.
+- Only the main search box dropdown changed. The Feast Day panel, Manage and the other recent-search lists keep their own styles.
+
+## v685 — 2026-12-19
+
+**Ask:**
+- The "=" search also finds words in At a Glance, but they weren't underlined. Underline them too.
+
+**Implementation:**
+- `applySearchHighlight` now runs over each At a Glance label and value (`#artFactBox .factlabel, .factval`) as well as the story text, each as its own root so a phrase cannot match across two cells. The first hit in the story is still scrolled to; if the words matched only in At a Glance, it scrolls to that instead.
+- Search itself is unchanged: `fieldsDeep` already included `d.facts`. Only the painting was missing.
+- Not changed: the title, the Memorable Quote and the Sources list are searched but still not underlined, and the hold-the-year find (`artFind`) still covers only the title and story.
+
+## v684 — 2026-12-19
+
+**Ask:**
+- Make the "=" search highlight words in yellow underline, like the search inside an article (hold the year), instead of the grey wash.
+- Make the text in the search dropdown bigger and easier to read, in white.
+
+**Implementation:**
+- `.searchHit` (the "=" highlight in the opened article) is now the same glowing yellow underline as `.artFindBox`: a 3px #ffe14d bar under the word plus a soft glow, with `box-decoration-break: clone` so a word wrapping across lines keeps it.
+- Search dropdown (`.sresult`): names 14px -> 16px white; match snippet 12.5px muted italic -> 14.5px near-white upright; year 12.5px -> 14px; count line 12px -> 14px; row padding 7px -> 10px.
+- "=" results get a `deepHit` class so the snippet wraps under the name (up to 3 lines) instead of one clipped line. Normal name searches keep their one-line layout.
+- Not verified on a device: the glow under the word and the 3-line snippet wrap were checked only as CSS, not seen on screen.
+
+## v683 — 2026-12-18
+
+**Ask:**
+- In the pronunciation view, pick a pronunciation and hear it on the spot: play the whole sentence, or just the word, in the Kokoro voice. Owner-only test using a hosted Kokoro service.
+
+**Implementation:**
+- New "Hear it" row under "Will say:" in the pronunciation view (#lpHear). It appears only when a voice key is saved (Manage -> Pronunciation opinions -> Hear it voice), so visitors never see it.
+- Sends the sentence (or the word alone) to OpenRouter or DeepInfra Kokoro (default voice am_adam), with the word wrapped as [word](/sounds/) from the box, like the recorder does. A checkbox turns the markup off to compare. The text sent is shown under the buttons.
+- Audio is cached per text, so replaying costs nothing. An audio element is unlocked inside the tap so iOS allows playback after the network wait.
+- Key, provider and voice are stored in localStorage 'tts-test' on this device only.
+- Not verified: whether the hosted service honours the [word](/sounds/) markup or the am_adam voice; this page exists to find out.
+
+## v682 — 2026-12-18
+
+**Ask:**
+- In the pronunciation view, tapping one of the suggested pronunciations only flashed light grey and gave no sign it was picked. The picked row should stay marked with a clear contrasting background.
+
+**Implementation:**
+- The opinions list never redrew after a tap, so its "in the box" marker stayed on the old row. `lpRenderOpinions` now keeps its `draw` function (`lpOpinionsRedraw`, with `lpOpinionsFor` as the phrase it belongs to) and `lpSpellUpdate` calls it, so the marker follows every change to the box: a tap on a row, typing, the stress arrows and the syllable pickers.
+- The row that matches the box now has a solid light-green background, a thicker green border and a green bar on its left edge (`.lpOp.inBox`); the green "in the box" pill stays. Pressing a row still shows the grey flash, then the green takes over.
+
+## v681 — 2026-12-17
+
+**Ask:**
+- The QR card showed the gold cross for a moment before the story's picture appeared.
+
+**Implementation:**
+- The picture starts loading when QR Code is tapped, and the card waits for it (at most 1.5 s in total). If it is still loading when the card opens, the arch is empty rather than showing the cross. The cross now appears only for a story with no picture and no facts, or when the picture fails.
 CHANGELOG:END
 -->
 <!DOCTYPE html>
@@ -1844,9 +1958,12 @@ CHANGELOG:END
   #tlSearch{width:100%; box-sizing:border-box; background:var(--navy-deep); border:1px solid var(--gold); color:var(--parchment); border-radius:18px; padding:10px 34px 10px 15px; font-family:'EB Garamond',Georgia,serif; font-size:calc(19px * var(--txtMed)); line-height:1.25;}
   /* v695: global ("=") search is on: yellow ring and a small label on the box's top edge */
   .searchwrap.deepOn #tlSearch{border-color:#ffe14d; box-shadow:0 0 0 2px rgba(255,225,77,.4);}
-  /* v699: the first row of a name search's results offers the all-text search for the same words */
-  .sresult.sallText{display:block; color:#ffe14d; font-weight:600; background:rgba(255,225,77,.08); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:11px 16px;}
-  .sresult.sallText:active{background:rgba(255,225,77,.18);}
+  /* v702: sticky results bar: count on the left, Name | All text toggle on the right */
+  .sresultsCount.sbar{position:sticky; top:0; z-index:5; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 10px 6px 14px;
+    background:#14224A; font-family:system-ui,-apple-system,'Segoe UI',sans-serif; font-size:15px; color:#fff;}
+  .sbarToggle{display:flex; flex:0 0 auto; padding:2px; border:1px solid var(--gold); border-radius:999px; background:#0C1735; cursor:pointer; -webkit-tap-highlight-color:transparent;}
+  .sbarSeg{padding:6px 13px; border-radius:999px; font:600 13.5px/1 system-ui,-apple-system,'Segoe UI',sans-serif; letter-spacing:.02em; color:rgba(255,236,170,.8);}
+  .sbarSeg.on{background:#ffe14d; color:#16203F;}
   .sdeepHint{border-bottom:none; line-height:1.4; font-size:15px; color:#fff; font-family:system-ui,-apple-system,'Segoe UI',sans-serif;}
   .sdeepHint b{color:#ffe14d;}
   #tlSearch:focus{outline:none; box-shadow:0 0 0 2px rgba(201,165,66,.35);}
@@ -5637,7 +5754,7 @@ const DB_KEY = 'catholic-timeline-db';
 // Bumped by hand each time a new build is produced — matches the HTML comment at the very
 // top of the file. Shown in the Manage top bar so it's easy to confirm which build a given
 // site is actually running, without having to view source.
-const APP_VERSION = 'v701';
+const APP_VERSION = 'v702';
 const LL_ICON = 'data:image/png;base64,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';
 
 document.getElementById('mgmtVersion').textContent = APP_VERSION;
@@ -7621,36 +7738,27 @@ function runSearch(){
   // past it (harmless before the SEARCH_HARD_CAP change above, since 8 rows never got that
   // tall) — an explicit pixel value tied to the real viewport can't have that ambiguity.
   box.style.maxHeight = Math.max(160, Math.round(window.innerHeight * 0.5)) + 'px';
-  const countEl = document.createElement('div');
-  countEl.className = 'sresultsCount';
-  countEl.textContent = fuzzyUsed ? ('No exact match. ' + total + (total === 1 ? ' close match' : ' close matches')) : (total + (total === 1 ? ' entry found' : ' entries found') + (isDeep ? ' · all article text' : ''));
-  box.appendChild(countEl);
-  if(!isDeep){
-    // v699: the way into all-text search. One tap re-runs these same words over every article, quote and fact.
-    const more = document.createElement('div');
-    more.className = 'sresult sallText';
-    more.textContent = 'Search all text for \u201C' + trimmed + '\u201D \u2192';
-    more.addEventListener('click', () => {
-      const input = document.getElementById('tlSearch');
-      input.value = '=' + trimmed;
-      runSearch();
-      try{ input.focus(); }catch(e){}
-    });
-    box.appendChild(more);
-  }
-  else if(queryText){
-    // v700: the same switch from the other side, back to the default name-only search
-    const back = document.createElement('div');
-    back.className = 'sresult sallText';
-    back.textContent = '\u2190 Search by name only for \u201C' + queryText + '\u201D';
-    back.addEventListener('click', () => {
-      const input = document.getElementById('tlSearch');
-      input.value = queryText;
-      runSearch();
-      try{ input.focus(); }catch(e){}
-    });
-    box.appendChild(back);
-  }
+  // v702: ONE sticky bar: "N found" on the left, a two-part Name | All text toggle on the right. It replaces the count line
+  // and the v699/v700 switch rows, and stays at the top of the dropdown while the results scroll under it.
+  const bar = document.createElement('div');
+  bar.className = 'sresultsCount sbar';
+  const cnt = document.createElement('span');
+  cnt.className = 'sbarCount';
+  cnt.textContent = total + ' found';
+  const tog = document.createElement('button');
+  tog.type = 'button';
+  tog.className = 'sbarToggle' + (isDeep ? ' allOn' : '');
+  tog.setAttribute('aria-label', isDeep ? 'Searching all text. Tap to search by name only.' : 'Searching by name. Tap to search all text.');
+  tog.innerHTML = '<span class="sbarSeg' + (isDeep ? '' : ' on') + '">Name</span><span class="sbarSeg' + (isDeep ? ' on' : '') + '">All text</span>';
+  ['mousedown','pointerdown'].forEach(ev => tog.addEventListener(ev, e => e.preventDefault()));   // keep the keyboard up
+  tog.addEventListener('click', () => {
+    const input = document.getElementById('tlSearch');
+    input.value = isDeep ? queryText : ('=' + trimmed);
+    runSearch();
+    try{ input.focus(); }catch(e){}
+  });
+  bar.appendChild(cnt); bar.appendChild(tog);
+  box.appendChild(bar);
   if(!shown.length){
     const empty = document.createElement('div');
     empty.className = 'sresult sempty';
