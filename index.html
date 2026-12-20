@@ -23,6 +23,10 @@ touches nothing else in this file. Each sentinel must stay alone on its own line
 job finds them, and why this paragraph can describe them without matching itself). Keep the
 `## vNNN — YYYY-MM-DD` heading shape; it is what both the job and CHANGELOG.md key off.
 CHANGELOG:BEGIN
+## v725 — 2026-12-20
+Ask: a visible way to turn off Hands-free Pronunciation Check without digging back into the menu, plus a double-tap to undo the most recent mark only — useful while driving, if a press-and-hold catches a word near the one actually meant rather than the right one, so it can be erased and re-approached.
+Implementation: the overlay's top label gained a small X (#pronCheckExitBtn, pointer-events:auto against the label's own pointer-events:none) that calls setPronCheckMode(false); pronCheckOverlayDown/Up both skip it so tapping it never also registers as a rewind-tap or a hold-to-mark. A quick tap no longer acts immediately — pronCheckOverlayUp now holds it in pronTapPending for PRON_DOUBLE_TAP_MS (300ms) to see whether a second quick tap follows; if one does, pronCheckUndo() runs instead of two single taps. pronCheckMark() now stamps pronLastMarkedFlag {entryId, ts} on every new mark (addPronFlag() returns the flag it created); pronCheckUndo() removes exactly that flag, rewinds 5s, and plays a distinct descending two-tone sound — but only while still on the same story the mark was made in, so swiping or auto-advancing away first leaves it alone (a stray double-tap after that gets a flat "nothing to undo" clunk instead).
+
 ## v724 — 2026-12-20
 Ask: a hands-free way to flag mispronunciations while driving and listening (no looking at the screen, no hunting for a small button), then review and fix them once parked — and keep a separate record of spots already fixed, so they can be found again and replayed to confirm the fix landed, since "which story, which spot" is easy to forget by the time the recording changes.
 Implementation: Review Mode only (Menu toggle + overlay — see .pronCheckRow/.review-on gating). #pronCheckOverlay covers the top half of the screen while a recorded story plays: a quick tap calls mediaSeekBackward(3s) and resumes; a 550ms press-and-hold calls pronCheckMark(), which guesses the word(s) at that moment via cueIndexForTime()/cueWords() (a small window around the time's proportional position in the matching sentence cue), reads the guess back with speechSynthesis so a wrong guess is caught by ear, and saves {t, text} under localStorage pron-flags-v1, keyed by entry id. Menu → Flagged Pronunciations opens a two-tab panel (To Fix / Fixed); "Review All, in Order" and single-flag taps both call openPronReviewFlag(), which seeks (via the new shared seekAndPlayEntryAt(), reusing the pendingMediaAutoplay hand-off pattern for an entry that isn't already open) and plays from just before the flagged moment. Pressing Fixed moves the flag from pron-flags-v1 to pron-fixed-v1 (addPronFixed) rather than deleting it, then pronReviewAdvance() moves on to the next later flag in the SAME story if one remains, else the first flag of the next story in the queue (time-based lookup against the live, post-delete list, not a snapshot index) — not plain Next, which only skips.
@@ -3587,15 +3591,25 @@ CHANGELOG:END
   body.pron-check-active #pronCheckOverlay{display:block;}
   #pronCheckOverlay .pcLabel{
     position:absolute; top:calc(14px + env(safe-area-inset-top, 0px)); left:50%; transform:translateX(-50%);
-    display:flex; align-items:center; gap:7px; white-space:nowrap;
+    display:flex; align-items:center; gap:8px; max-width:92vw;
     background:rgba(10,20,48,.72); color:rgba(255,255,255,.85);
     border:1px solid rgba(201,165,66,.35);
     font:600 12px/1.3 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; letter-spacing:.01em;
-    padding:7px 14px; border-radius:20px; pointer-events:none;
+    padding:7px 8px 7px 14px; border-radius:20px; pointer-events:none;
     -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
   }
   #pronCheckOverlay .pcLabel svg{width:14px; height:14px; flex:none; color:var(--gold);}
+  #pronCheckOverlay .pcLabel span{flex:1 1 auto; min-width:0;}
   #pronCheckOverlay.pcHold .pcLabel{background:rgba(142,32,24,.82); border-color:rgba(255,120,100,.5);}
+  /* The one interactive bit of an otherwise pointer-events:none label — a visible way out of
+     the mode (a banner "up there" with an X in the corner, per Tom) without hunting through the
+     menu again. pronCheckOverlayDown/Up both skip straight past it, so tapping it never also
+     registers as a rewind-tap or a hold-to-mark on the overlay underneath. */
+  #pronCheckExitBtn{
+    flex:none; width:22px; height:22px; border-radius:50%; pointer-events:auto;
+    background:rgba(255,255,255,.12); border:none; color:rgba(255,255,255,.85);
+    font-size:16px; line-height:1; padding:0; cursor:pointer;
+  }
   #pronReviewStrip{
     position:fixed; left:50%; top:calc(10px + env(safe-area-inset-top, 0px)); transform:translateX(-50%);
     z-index:152; display:none; align-items:center; gap:8px;
@@ -4840,7 +4854,7 @@ CHANGELOG:END
      driving and can't look at the screen or hunt for a small button, so the whole top half is
      one giant target he can reach for by feel. -->
 <div id="pronCheckOverlay" aria-hidden="true">
-  <div class="pcLabel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v18"/><path d="M6 4h12l-3 4 3 4H6"/></svg><span>Tap = back up &amp; replay &middot; Hold = flag</span></div>
+  <div class="pcLabel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v18"/><path d="M6 4h12l-3 4 3 4H6"/></svg><span>Tap = replay &middot; Hold = flag &middot; 2x tap = undo last</span><button type="button" id="pronCheckExitBtn" aria-label="Turn off hands-free pronunciation check">&times;</button></div>
 </div>
 <!-- The guided walk through flagged spots (Menu \u2192 Flagged Pronunciations \u2192 Review All, or
      tapping a single flag in that list). Shows which spot is playing and lets the parked
@@ -6000,7 +6014,7 @@ const DB_KEY = 'catholic-timeline-db';
 // Bumped by hand each time a new build is produced — matches the HTML comment at the very
 // top of the file. Shown in the Manage top bar so it's easy to confirm which build a given
 // site is actually running, without having to view source.
-const APP_VERSION = 'v724';
+const APP_VERSION = 'v725';
 const LL_ICON = 'data:image/png;base64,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';
 
 document.getElementById('mgmtVersion').textContent = APP_VERSION;
@@ -16059,10 +16073,12 @@ function pronFlagCount(){
 function addPronFlag(entryId, t, text){
   const all = loadPronFlags();
   if(!all[entryId]) all[entryId] = [];
-  all[entryId].push({ t: Math.round(t * 10) / 10, text: text || '', ts: Date.now() });
+  const flag = { t: Math.round(t * 10) / 10, text: text || '', ts: Date.now() };
+  all[entryId].push(flag);
   all[entryId].sort((a, b) => a.t - b.t);
   savePronFlags(all);
   updatePronFlagCountUi();
+  return flag;   // v725: so pronCheckMark() can remember it for a double-tap undo
 }
 function removePronFlag(entryId, ts){
   const all = loadPronFlags();
@@ -16149,11 +16165,20 @@ function syncPronCheckOverlay(articleShowing){
   document.body.classList.toggle('pron-check-active', show);
 }
 
-// ---- Tap (rewind + replay) / hold (flag) on the top-half overlay ----
+// ---- Tap (rewind + replay) / hold (flag) / double-tap (undo the last mark) on the top-half
+// overlay ----
 const PRON_TAP_HOLD_MS = 550;
 const PRON_REWIND_STEP_SEC = 3;
 const PRON_MARK_LEAD_SEC = 1.5;   // flags land a bit BEFORE the tap — reaction time, not the tap itself
+const PRON_DOUBLE_TAP_MS = 300;   // a second quick tap within this window is "undo", not two single taps
+const PRON_UNDO_REWIND_SEC = 5;
 let pronHoldTimer = null, pronHoldFired = false;
+let pronTapPending = null;    // timer for a single tap waiting to see if a second one follows (v725)
+// The most recent mark made in THIS story, for a double-tap to undo — see pronCheckUndo(). Not
+// an index into the flag list: pronCheckMark() stamps this the moment it adds the flag, and it
+// naturally stops applying once the entry changes (a swipe or an auto-advance), since
+// pronCheckUndo() checks entryId against currentEntry before touching anything. v725.
+let pronLastMarkedFlag = null;
 let pronAudioCtx = null;
 function pronBeep(freq, ms){
   try{
@@ -16170,6 +16195,7 @@ function pronBeep(freq, ms){
   }catch(e){}
 }
 function pronCheckOverlayDown(e){
+  if(e.target.closest('#pronCheckExitBtn')) return;   // v725: its own click handles this, not a mark
   if(!pronCheckMode || !audioEl) return;
   e.preventDefault();
   pronHoldFired = false;
@@ -16178,12 +16204,23 @@ function pronCheckOverlayDown(e){
   if(overlay) overlay.classList.add('pcHold');
   pronHoldTimer = setTimeout(() => { pronHoldFired = true; pronCheckMark(); }, PRON_TAP_HOLD_MS);
 }
-function pronCheckOverlayUp(){
+function pronCheckOverlayUp(e){
+  if(e.target.closest('#pronCheckExitBtn')) return;   // v725
   clearTimeout(pronHoldTimer);
   const overlay = document.getElementById('pronCheckOverlay');
   if(overlay) overlay.classList.remove('pcHold');
   if(!pronCheckMode || !audioEl) return;
-  if(!pronHoldFired) pronCheckTap();
+  if(pronHoldFired) return;
+  // A quick tap doesn't act right away — it waits PRON_DOUBLE_TAP_MS to see whether a second
+  // one follows. If one does (this branch), that's the double-tap-undo gesture, and NEITHER tap
+  // gets treated as a rewind. If not, the pending timeout below fires the normal single tap.
+  if(pronTapPending){
+    clearTimeout(pronTapPending);
+    pronTapPending = null;
+    pronCheckUndo();
+    return;
+  }
+  pronTapPending = setTimeout(() => { pronTapPending = null; pronCheckTap(); }, PRON_DOUBLE_TAP_MS);
 }
 function pronCheckOverlayCancel(){
   clearTimeout(pronHoldTimer);
@@ -16191,10 +16228,34 @@ function pronCheckOverlayCancel(){
   if(overlay) overlay.classList.remove('pcHold');
 }
 function pronCheckTap(){
+  if(!pronCheckMode || !audioEl) return;
   pronBeep(560, 70);
   try{ navigator.vibrate && navigator.vibrate(12); }catch(e){}
   mediaSeekBackward(PRON_REWIND_STEP_SEC);
   if(audioEl.paused) startAudioPlayback();
+}
+// Undoes ONLY the most recent mark, and only while still on the same story it was made in —
+// an older mark, or one from a story since swiped/advanced away from, is left alone (see
+// pronLastMarkedFlag's own comment). Backs playback up 5s past wherever it is now, so a mark
+// caught on the wrong word can be re-approached and re-tapped at the right spot. Plays a
+// distinct two-tone sound (and a longer buzz) so it reads as "undone", not another tap or mark.
+function pronCheckUndo(){
+  if(!pronCheckMode || !audioEl || !currentEntry) return;
+  if(!pronLastMarkedFlag || pronLastMarkedFlag.entryId !== currentEntry.id){
+    pronBeep(220, 90);   // a flat "nothing to undo" clunk — a stray double-tap shouldn't be silent
+    try{ navigator.vibrate && navigator.vibrate(10); }catch(e){}
+    return;
+  }
+  removePronFlag(pronLastMarkedFlag.entryId, pronLastMarkedFlag.ts);
+  pronLastMarkedFlag = null;
+  const backTo = Math.max(0, (audioEl.currentTime || 0) - PRON_UNDO_REWIND_SEC);
+  audioEl.currentTime = backTo;
+  setActiveCue(cueIndexForTime(backTo));
+  driveAudioFollow(cueIndexForTime(backTo), true);
+  if(audioEl.paused) startAudioPlayback();
+  try{ navigator.vibrate && navigator.vibrate([10, 30, 10, 30, 10]); }catch(e){}
+  pronBeep(520, 80);
+  setTimeout(() => pronBeep(300, 120), 100);
 }
 // Best-effort guess at the word(s) being said at time `t`: the matching sentence cue, split
 // into words (reusing cueWords(), the same tokenizer applyCueMarkup() already uses), picking
@@ -16237,7 +16298,8 @@ function pronCheckMark(){
   if(!audioEl || !currentEntry) return;
   const flagTime = Math.max(0, (audioEl.currentTime || 0) - PRON_MARK_LEAD_SEC);
   const guess = pronGuessWords(flagTime);
-  addPronFlag(currentEntry.id, flagTime, guess);
+  const flag = addPronFlag(currentEntry.id, flagTime, guess);
+  pronLastMarkedFlag = { entryId: currentEntry.id, ts: flag.ts };   // v725: what a double-tap would undo
   try{ navigator.vibrate && navigator.vibrate([18, 45, 18]); }catch(e){}
   pronBeep(780, 110);
   const wasPlaying = !audioEl.paused;
@@ -16457,6 +16519,7 @@ document.getElementById('pronReviewReplay').addEventListener('click', pronReview
 document.getElementById('pronReviewResolveBtn').addEventListener('click', pronReviewResolveCurrent);
 document.getElementById('pronReviewNextBtn').addEventListener('click', pronReviewGoNext);
 document.getElementById('pronReviewExitBtn').addEventListener('click', endPronReview);
+document.getElementById('pronCheckExitBtn').addEventListener('click', () => setPronCheckMode(false));   // v725
 (() => {
   const overlay = document.getElementById('pronCheckOverlay');
   if(!overlay) return;
