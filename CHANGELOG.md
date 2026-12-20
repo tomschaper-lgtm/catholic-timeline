@@ -19,6 +19,99 @@ the time.
 
 ---
 
+## v701 — 2026-12-20
+Ask: find close matches for misspelled names; tell people they need not type Saint, St. or Eucharistic Miracle.
+Implementation: when a name search finds nothing exactly, entries whose name words are within 1 edit (2 for words of 8+ letters; a swapped pair counts as one) of every typed word are listed as "close matches", best first. A name search ignores "eucharistic" and "miracle(s)" (those entries are named for their place). While 1 or 2 letters are typed, where no results show yet, the dropdown shows a one-line tip. All-text search is unchanged.
+
+## v700 — 2026-12-20
+Ask: search by name is always the default and matches names only; alternate names (and everything else) belong to all-text search. A switch row at the top flips between the two.
+Implementation: a plain search now matches only the entry's own name (nameOnlyFields); the old alternate-name match and the tag/description fallback pass are gone from it, and all-text search still covers alternate names, tags, facts and articles. All-text results start with a "← Search by name only" row, the mirror of the "Search all text" row. The mode is not remembered: every new search starts as a name search.
+
+## v699 — 2026-12-20
+Ask: a cleaner way into all-text search than a mode switch.
+Implementation: no mode and no pill. A name search's results now start with a yellow row, Search all text for "word" →, right under the count. One tap re-runs the same words as an all-text ("=") search. Typing "=" by hand still works; the yellow ring shows while a "=" search is on. Removes the v697/v698 chevron, pill and mode setting.
+
+## v698 — 2026-12-19
+Ask: drop the chevron; show the mode pill as soon as the search box is touched, and hide it when the box loses focus.
+Implementation: the pill ("SEARCH BY NAME" / "SEARCH ALL TEXT") shows while #tlSearch has focus (class `focused` on .searchwrap), with or without text. It is pressed without taking focus from the box. When unfocused the mode still shows through the yellow ring and the placeholder.
+
+## v697 — 2026-12-19
+Ask: replace the hidden space-bar / "=" way into global search with a visible switch.
+Implementation: a gold chevron in front of the empty box toggles "Search by name" / "Search all text" (placeholder changes, ring turns yellow, chevron flips up). Once typing starts the chevron is replaced by a tappable pill on the box's top edge ("SEARCH BY NAME" / "SEARCH ALL TEXT") that switches the mode and re-runs the search. A hand-typed leading "=" still works; the v694 space-bar shortcut is removed. v696's page-reset change is kept (jitter confirmed gone).
+
+## v696 — 2026-12-19
+Ask: flicker on every letter typed in the search box (it was already present in v683, so not caused by the v684-v695 search changes).
+Implementation: EXPERIMENT. The v620 "keep the page at the top while the search box has focus" code now looks only at the page's real scroll, not visualViewport.offsetTop, so it stops firing scrollTo()/scrollTop writes on every keystroke. If the flicker remains, revert this entry only.
+
+## v695 — 2026-12-19
+Ask: show that global search is on when the box starts with "=" (or space).
+Implementation: .searchwrap gets class deepOn while the text starts with "="; the box gets a yellow ring and a small "GLOBAL SEARCH" tag on its top edge. A lone "=" shows a hint row instead of nothing, and the result count reads "N entries found · all article text".
+
+## v694 — 2026-12-19
+Ask: make a global ("=") search easy to start: space in an empty search box types "=", otherwise a normal space.
+Implementation: beforeinput (plus a keydown fallback) on #tlSearch; when the box is empty a space is replaced by "=" and the search runs as if "=" had been typed.
+
+## v693 — 2026-12-19
+Ask: the "=" search underline should look like the in-story find's.
+Implementation: `.searchHit` now draws the same 5px #fff07a bar just below the letters, with a soft glow beneath, instead of the thinner 3px bar.
+
+## v692 — 2026-12-19
+Ask: fit more entries in the search list: year first in gold bold without "AD"; one-line snippet with the word in bold yellow underline, no glow.
+Implementation: rows are now `icon | year + name` with the "=" snippet on a single ellipsised line below; every searched word in the snippet is a <mark class="sMark"> (bold #FFE14D, 2px underline). The right-hand year column is gone. Row padding 10px -> 8px.
+
+## v691 — 2026-12-19
+Ask: the search dropdown shook the whole page on iPhone after the font-size change.
+Implementation: best-guess hardening, not a confirmed fix. The dropdown keeps its own touch scrolling (overscroll contained, vertical pan only) so a finger on the list can't pan or zoom the page, and its height is capped to the space above the keyboard.
+
+## v690 — 2026-12-19
+Ask: the "=" search jump to the first word should glide as slowly as the end-of-story rise, not pop.
+Implementation: the jump now uses the same duration formula and morphEase curve as the end-of-story rise, driven frame by frame; it stops if the reader touches the page.
+
+## v689 — 2026-12-19
+Ask: a "=" search popped up the small teaser, then expanded, and never reached the word.
+Implementation: "=" results open the full article directly (skipping the teaser and any saved reading position), then jump once to the first hit after the sheet has landed.
+
+## v688 — 2026-12-19
+Ask: v687 made the screen vibrate on a "=" search open.
+Implementation: the jump to the first hit now waits for the sheet's expand animation to finish and then scrolls once, instantly (no smooth scroll fighting the animation).
+
+## v687 — 2026-12-19
+Ask: "=" search opened the article but showed no highlight and didn't go to the first hit.
+Implementation: keep the parsed query for the open article and re-apply the yellow underline after the audio sentence markup rebuilds the text; a "=" open now expands the peek sheet to full and scrolls the first hit into view (clamped to the visible screen).
+
+## v686 — 2026-12-19
+
+**Ask:**
+- The recent searches text under the main search box is too small. Use a clean sans-serif, like the Feast Day panel.
+
+**Implementation:**
+- Search results are now 17px (was 14px), snippet and year 15px. Sizes were chosen as "bigger, not too big".
+- The whole main search dropdown (`.sresults`) now uses the system sans-serif stack, so recent searches, results and the count line all match the Feast Day panel instead of the serif.
+- Recent searches: rows 14px -> 18px white; "Recent searches" heading 11.5px -> 13.5px bold and lighter; clock icon 13px -> 16px; the remove button 26px -> 34px with a bigger X; row padding 8px -> 11px.
+- Only the main search box dropdown changed. The Feast Day panel, Manage and the other recent-search lists keep their own styles.
+
+## v685 — 2026-12-19
+
+**Ask:**
+- The "=" search also finds words in At a Glance, but they weren't underlined. Underline them too.
+
+**Implementation:**
+- `applySearchHighlight` now runs over each At a Glance label and value (`#artFactBox .factlabel, .factval`) as well as the story text, each as its own root so a phrase cannot match across two cells. The first hit in the story is still scrolled to; if the words matched only in At a Glance, it scrolls to that instead.
+- Search itself is unchanged: `fieldsDeep` already included `d.facts`. Only the painting was missing.
+- Not changed: the title, the Memorable Quote and the Sources list are searched but still not underlined, and the hold-the-year find (`artFind`) still covers only the title and story.
+
+## v684 — 2026-12-19
+
+**Ask:**
+- Make the "=" search highlight words in yellow underline, like the search inside an article (hold the year), instead of the grey wash.
+- Make the text in the search dropdown bigger and easier to read, in white.
+
+**Implementation:**
+- `.searchHit` (the "=" highlight in the opened article) is now the same glowing yellow underline as `.artFindBox`: a 3px #ffe14d bar under the word plus a soft glow, with `box-decoration-break: clone` so a word wrapping across lines keeps it.
+- Search dropdown (`.sresult`): names 14px -> 16px white; match snippet 12.5px muted italic -> 14.5px near-white upright; year 12.5px -> 14px; count line 12px -> 14px; row padding 7px -> 10px.
+- "=" results get a `deepHit` class so the snippet wraps under the name (up to 3 lines) instead of one clipped line. Normal name searches keep their one-line layout.
+- Not verified on a device: the glow under the word and the 3-line snippet wrap were checked only as CSS, not seen on screen.
+
 ## v683 — 2026-12-18
 
 **Ask:**
