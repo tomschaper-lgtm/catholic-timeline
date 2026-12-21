@@ -73,6 +73,8 @@ variety and contrast.
 - Holy surprises ahead.
 - God is bigger than you think.
 - Heaven drops the mic.
+- 2,000 years of amazing. *(close cousin of "Two thousand years of plot twists," above —
+  he said he had a second one coming too, not yet given)*
 
 ### Reverent / scripture
 
