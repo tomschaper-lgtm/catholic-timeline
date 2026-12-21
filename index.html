@@ -23,6 +23,10 @@ touches nothing else in this file. Each sentinel must stay alone on its own line
 job finds them, and why this paragraph can describe them without matching itself). Keep the
 `## vNNN — YYYY-MM-DD` heading shape; it is what both the job and CHANGELOG.md key off.
 CHANGELOG:BEGIN
+## v727 — 2026-12-21
+Ask: a string of mid-drive refinements to Hands-free Pronunciation Check: block the phone's native long-press "Look Up" menu, which was firing instead of the hold-to-mark gesture; redesign the tap/hold target area to be the masthead itself (title + Vatican icon) rather than a fixed top-half band, so the search box and the menu button stay fully normal/live no matter where they sit on screen; add a swipe, either direction, that backs up to the start of whatever sentence is playing, with its own "bing" sound; and highlight the flagged word itself, right in the article text, like a yellow highlighter, so a marked spot is visible at a glance later.
+Implementation: #pronCheckOverlay gained -webkit-touch-callout:none/user-select:none so a hold registers only as pronCheckMark(), never the browser's own text-selection menu. The overlay's rect is now computed live (layoutPronCheckTarget(), called whenever the overlay shows, on resize, and on orientationchange) from header's own bounding box unioned with #hamBtn's (since the mobile breakpoint floats the hamburger button past header's own edge) — then clipped with clip-path:polygon() (a hairline-bridge cutout rather than clip-path:path(), for older Safari/WebKit support) to exclude #hamBtn and .controls, each padded 12px, so taps there fall straight through to the real control underneath (clip-path excludes the clipped area from hit-testing, not just paint) — two dashed #pronExcludeRing outlines mark those two cutouts visually. pronCheckOverlayDown/Move/Up track the drag distance (PRON_SWIPE_MIN_PX=60, capped to a vertical ratio of 0.6 so a mostly-vertical drag doesn't count) and call the new pronCheckSwipeBack() — seeks to cueIndexForTime's current cue start via the existing sentence-sync machinery and plays a two-tone ascending "bing" (pronBeep 900Hz then 1300Hz) distinct from the tap's single tick and the undo's descending tone — instead of starting the hold timer or the tap/double-tap arbitration. For the highlight: pronGuessWords(t) now also returns which cue and which word-index window it guessed (cueIdx/w0/wc), addPronFlag() stores them on the flag, and the new pronHighlightFlagInDom()/pronHighlightWordsInEls() locate those words inside cueEls[cueIdx] (the same per-sentence elements the narration highlight already uses) via a TreeWalker and wrap them in <mark class="pronMarkedWord" data-ts="...">, styled as a yellow reverse-video block; pronHighlightAllFlagsInDom() re-applies every still-open flag's mark right after applyCueMarkup() runs, so marks from an earlier visit reappear on reopening the story, and removePronFlag() (undo, moved-to-Fixed, or deleted from the panel) unwraps the matching <mark> by its data-ts so only that one flag's highlight disappears. Still open from this same conversation, for a later version: the end-of-story "next unlistened story" banner/store.
+
 ## v726 — 2026-12-20
 Ask: hitting Play then tapping the pronunciation-check overlay closed the whole story instead of backing up or flagging — and separately, the only visible sign of the tap area was the small instruction pill, so it wasn't clear how far the real target area actually extended; wants a thick red ring drawn right on its edges.
 Implementation: the document-level "tap outside the open card closes it" click listener (the #article exclusion list a few hundred lines up) didn't know about #pronCheckOverlay/#pronReviewStrip/.pronFlagsPanel/#pfScrim — all body-level siblings of #article, not descendants — so every rewind-tap, hold-to-mark, or review-strip button press also read as "outside the card" and called closeArticle() mid-playback. Added them to that same exclusion list, next to #audioBottomBar/#imgLightbox/etc. Separately, #pronCheckOverlay now draws a 4px solid red border on all four of its own edges (box-sizing:border-box, same rect the tap/hold/double-tap gestures already use) so the real top-half target area is visible at a glance rather than inferred from the small pill alone.
@@ -3592,6 +3596,9 @@ CHANGELOG:END
     position:fixed; left:0; right:0; top:0; height:50vh; z-index:150;
     display:none; touch-action:none; -webkit-tap-highlight-color:transparent;
     box-sizing:border-box;
+    /* v727: a hold on this overlay means "flag this word," not the phone's own text-selection /
+       "Look Up" menu — block the native long-press handling Tom ran into so it never fires here. */
+    -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
     /* v726: the instruction pill alone didn't show where the tap area actually ends — a thick
        ring drawn right on the overlay's own edges (top/left/right flush against the screen
        edge, bottom at the 50vh line) makes the real target area visible at a glance, per Tom's
@@ -3599,6 +3606,11 @@ CHANGELOG:END
     border:4px solid rgba(220,38,38,.9);
   }
   body.pron-check-active #pronCheckOverlay{display:block;}
+  .pronExcludeRing{
+    position:fixed; z-index:151; display:none; pointer-events:none; box-sizing:border-box;
+    border:2px dashed rgba(255,255,255,.5); border-radius:10px;
+  }
+  body.pron-check-active .pronExcludeRing.show{display:block;}
   #pronCheckOverlay .pcLabel{
     position:absolute; top:calc(14px + env(safe-area-inset-top, 0px)); left:50%; transform:translateX(-50%);
     display:flex; align-items:center; gap:8px; max-width:92vw;
@@ -3619,6 +3631,13 @@ CHANGELOG:END
     flex:none; width:22px; height:22px; border-radius:50%; pointer-events:auto;
     background:rgba(255,255,255,.12); border:none; color:rgba(255,255,255,.85);
     font-size:16px; line-height:1; padding:0; cursor:pointer;
+  }
+  /* v727: the yellow "highlighter" look on a word just flagged for a pronunciation fix — a
+     reverse-video block (dark text on bright yellow) right over the word itself in the article
+     text, per Tom's own description, so a flagged spot is visible at a glance while reading. */
+  mark.pronMarkedWord{
+    background:#fde047; color:#1a1208; border-radius:2px; padding:0 .1em; margin:0 -.1em;
+    box-decoration-break:clone; -webkit-box-decoration-break:clone;
   }
   #pronReviewStrip{
     position:fixed; left:50%; top:calc(10px + env(safe-area-inset-top, 0px)); transform:translateX(-50%);
@@ -4864,8 +4883,14 @@ CHANGELOG:END
      driving and can't look at the screen or hunt for a small button, so the whole top half is
      one giant target he can reach for by feel. -->
 <div id="pronCheckOverlay" aria-hidden="true">
-  <div class="pcLabel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v18"/><path d="M6 4h12l-3 4 3 4H6"/></svg><span>Tap = replay &middot; Hold = flag &middot; 2x tap = undo last</span><button type="button" id="pronCheckExitBtn" aria-label="Turn off hands-free pronunciation check">&times;</button></div>
+  <div class="pcLabel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v18"/><path d="M6 4h12l-3 4 3 4H6"/></svg><span>Tap = replay &middot; Hold = flag &middot; 2x tap = undo last &middot; Swipe = sentence start</span><button type="button" id="pronCheckExitBtn" aria-label="Turn off hands-free pronunciation check">&times;</button></div>
 </div>
+<!-- v727: dashed outlines drawn over the hamburger menu and the search controls whenever they
+     fall inside the target-area overlay's own box, so the two patches cut out of it (still
+     normal/live, per Tom's own spec) read as deliberately excluded rather than as a visual
+     glitch. Purely decorative — pointer-events:none — positioned by layoutPronCheckTarget(). -->
+<div class="pronExcludeRing" id="pronExcludeHam" aria-hidden="true"></div>
+<div class="pronExcludeRing" id="pronExcludeSearch" aria-hidden="true"></div>
 <!-- The guided walk through flagged spots (Menu \u2192 Flagged Pronunciations \u2192 Review All, or
      tapping a single flag in that list). Shows which spot is playing and lets the parked
      listener move on without reopening the list each time — see openPronReviewFlag()/
@@ -6024,7 +6049,7 @@ const DB_KEY = 'catholic-timeline-db';
 // Bumped by hand each time a new build is produced — matches the HTML comment at the very
 // top of the file. Shown in the Manage top bar so it's easy to confirm which build a given
 // site is actually running, without having to view source.
-const APP_VERSION = 'v726';
+const APP_VERSION = 'v727';
 const LL_ICON = 'data:image/png;base64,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';
 
 document.getElementById('mgmtVersion').textContent = APP_VERSION;
@@ -16085,10 +16110,13 @@ function pronFlagCount(){
   Object.keys(all).forEach(k => { n += (all[k] || []).length; });
   return n;
 }
-function addPronFlag(entryId, t, text){
+function addPronFlag(entryId, t, text, cueIdx, w0, wc){
   const all = loadPronFlags();
   if(!all[entryId]) all[entryId] = [];
-  const flag = { t: Math.round(t * 10) / 10, text: text || '', ts: Date.now() };
+  // cueIdx/w0/wc (v727) locate the guessed word(s) inside the matched sentence cue, so the
+  // flag's word(s) can be re-found and highlighted in the article text itself later — see
+  // pronHighlightFlagInDom(). Undefined/-1 (no cue match) just means no highlight, nothing else.
+  const flag = { t: Math.round(t * 10) / 10, text: text || '', ts: Date.now(), cueIdx: cueIdx != null ? cueIdx : -1, w0: w0 || 0, wc: wc || 0 };
   all[entryId].push(flag);
   all[entryId].sort((a, b) => a.t - b.t);
   savePronFlags(all);
@@ -16103,6 +16131,7 @@ function removePronFlag(entryId, ts){
   savePronFlags(all);
   updatePronFlagCountUi();
   renderPronFlagsPanel();
+  pronUnhighlightFlagInDom(ts);   // v727: undone/fixed/deleted — the word stops looking flagged
 }
 function updatePronFlagCountUi(){
   const el = document.getElementById('pronFlagCountMeta');
@@ -16178,17 +16207,92 @@ function syncPronCheckOverlay(articleShowing){
   }
   const show = pronCheckMode && reviewMode && articleShowing && !!audioEl && audioEl.isTts !== true;
   document.body.classList.toggle('pron-check-active', show);
+  if(show) layoutPronCheckTarget();   // v727: the masthead can have moved/resized since the overlay last showed
 }
+// ---- v727: the tap/hold/swipe target area IS the masthead (title + Vatican icon), not a fixed
+// top-half-of-screen band — per Tom's resolved spec: "control of the whole app where it says
+// Catholic Timeline and has the Vatican icon... the search box and everything below... is still
+// active and live... my menu button, I need access to that as well." Computed from live element
+// rects (not a fixed CSS region) because header/hamburger/search float differently once the
+// narrow/mobile breakpoint kicks in (see the @media block right above #pronCheckOverlay's own
+// CSS). clip-path:polygon() with a hairline bridge into each excluded control's rectangle, rather
+// than clip-path:path(), for the widest browser support — notably older Safari/WebKit, which is
+// what this runs on in the car.
+const PRON_TARGET_PAD = 12;   // generous breathing room around each excluded control
+function layoutPronCheckTarget(){
+  const overlay = document.getElementById('pronCheckOverlay');
+  const header = document.querySelector('header');
+  if(!overlay || !header) return;
+  const hamBtn = document.getElementById('hamBtn');
+  const controls = document.querySelector('.controls');
+  const hr = header.getBoundingClientRect();
+  const hbr = hamBtn ? hamBtn.getBoundingClientRect() : null;
+  const top = Math.max(0, Math.min(hr.top, hbr ? hbr.top : hr.top));
+  const bottom = Math.max(hr.bottom, hbr ? hbr.bottom : hr.bottom);
+  const W = window.innerWidth;
+  const H = Math.max(0, bottom - top);
+  overlay.style.top = top + 'px';
+  overlay.style.height = H + 'px';
+  const ringHam = document.getElementById('pronExcludeHam');
+  const ringSearch = document.getElementById('pronExcludeSearch');
+  if(H <= 0){
+    overlay.style.clipPath = '';
+    if(ringHam) ringHam.classList.remove('show');
+    if(ringSearch) ringSearch.classList.remove('show');
+    return;
+  }
+  const toLocal = (r) => ({
+    left: Math.max(0, Math.min(W, r.left - PRON_TARGET_PAD)),
+    right: Math.max(0, Math.min(W, r.right + PRON_TARGET_PAD)),
+    top: Math.max(0, Math.min(H, r.top - top - PRON_TARGET_PAD)),
+    bottom: Math.max(0, Math.min(H, r.bottom - top + PRON_TARGET_PAD))
+  });
+  const showRing = (ring, elm) => {
+    if(!ring) return null;
+    if(!elm){ ring.classList.remove('show'); return null; }
+    const r = elm.getBoundingClientRect();
+    if(r.width <= 0 || r.height <= 0){ ring.classList.remove('show'); return null; }
+    const h = toLocal(r);
+    if(h.right <= h.left || h.bottom <= h.top){ ring.classList.remove('show'); return null; }
+    ring.style.left = h.left + 'px'; ring.style.top = (h.top + top) + 'px';
+    ring.style.width = (h.right - h.left) + 'px'; ring.style.height = (h.bottom - h.top) + 'px';
+    ring.classList.add('show');
+    return h;
+  };
+  const holes = [showRing(ringHam, hamBtn), showRing(ringSearch, controls)].filter(Boolean);
+  if(!holes.length){ overlay.style.clipPath = ''; return; }
+  // Rightmost hole first, matching the walk below (outer rect, then right-to-left along the
+  // bottom edge, detouring up into each hole via a thin slit and back out the same way).
+  holes.sort((a, b) => ((b.left + b.right) / 2) - ((a.left + a.right) / 2));
+  const px = (n) => n + 'px';
+  const pts = [`${px(0)} ${px(0)}`, `${px(W)} ${px(0)}`, `${px(W)} ${px(H)}`];
+  holes.forEach(h => {
+    const slitX = (h.left + h.right) / 2, ew = 1;
+    pts.push(
+      `${px(slitX + ew)} ${px(H)}`, `${px(slitX + ew)} ${px(h.bottom)}`,
+      `${px(h.right)} ${px(h.bottom)}`, `${px(h.right)} ${px(h.top)}`,
+      `${px(h.left)} ${px(h.top)}`, `${px(h.left)} ${px(h.bottom)}`,
+      `${px(slitX - ew)} ${px(h.bottom)}`, `${px(slitX - ew)} ${px(H)}`
+    );
+  });
+  pts.push(`${px(0)} ${px(H)}`);
+  overlay.style.clipPath = `polygon(${pts.join(',')})`;
+}
+window.addEventListener('resize', () => { if(document.body.classList.contains('pron-check-active')) layoutPronCheckTarget(); });
+window.addEventListener('orientationchange', () => { setTimeout(() => { if(document.body.classList.contains('pron-check-active')) layoutPronCheckTarget(); }, 200); });
 
-// ---- Tap (rewind + replay) / hold (flag) / double-tap (undo the last mark) on the top-half
-// overlay ----
+// ---- Tap (rewind + replay) / hold (flag) / double-tap (undo the last mark) / swipe, either
+// direction (back to the start of the current sentence) on the target-area overlay ----
 const PRON_TAP_HOLD_MS = 550;
 const PRON_REWIND_STEP_SEC = 3;
 const PRON_MARK_LEAD_SEC = 1.5;   // flags land a bit BEFORE the tap — reaction time, not the tap itself
 const PRON_DOUBLE_TAP_MS = 300;   // a second quick tap within this window is "undo", not two single taps
 const PRON_UNDO_REWIND_SEC = 5;
+const PRON_SWIPE_MIN_PX = 60;              // how far a drag has to travel before it counts as a swipe at all
+const PRON_SWIPE_MAX_VERTICAL_RATIO = 0.6; // keeps a diagonal drag from reading as a horizontal swipe
 let pronHoldTimer = null, pronHoldFired = false;
 let pronTapPending = null;    // timer for a single tap waiting to see if a second one follows (v725)
+let pronGestureStartX = 0, pronGestureStartY = 0, pronSwiped = false;   // v727
 // The most recent mark made in THIS story, for a double-tap to undo — see pronCheckUndo(). Not
 // an index into the flag list: pronCheckMark() stamps this the moment it adds the flag, and it
 // naturally stops applying once the entry changes (a swipe or an auto-advance), since
@@ -16214,10 +16318,30 @@ function pronCheckOverlayDown(e){
   if(!pronCheckMode || !audioEl) return;
   e.preventDefault();
   pronHoldFired = false;
+  pronSwiped = false;   // v727
+  pronGestureStartX = e.clientX; pronGestureStartY = e.clientY;
+  try{ e.target.setPointerCapture(e.pointerId); }catch(err){}   // keeps pointermove reporting even if the finger drifts past the overlay's own edge mid-swipe
   clearTimeout(pronHoldTimer);
   const overlay = document.getElementById('pronCheckOverlay');
   if(overlay) overlay.classList.add('pcHold');
   pronHoldTimer = setTimeout(() => { pronHoldFired = true; pronCheckMark(); }, PRON_TAP_HOLD_MS);
+}
+// A drag past the threshold, either direction, cancels the hold/tap gestures in favor of the
+// swipe-back-to-sentence-start gesture — checked on every pointermove rather than waiting for
+// pointerup, so it also cuts the hold timer short (no mark should land mid-swipe).
+function pronCheckOverlayMove(e){
+  if(!pronCheckMode || !audioEl || pronSwiped) return;
+  if(e.target.closest('#pronCheckExitBtn')) return;
+  const dx = e.clientX - pronGestureStartX;
+  const dy = e.clientY - pronGestureStartY;
+  if(Math.abs(dx) < PRON_SWIPE_MIN_PX) return;
+  if(Math.abs(dy) > Math.abs(dx) * PRON_SWIPE_MAX_VERTICAL_RATIO) return;
+  pronSwiped = true;
+  clearTimeout(pronHoldTimer);
+  if(pronTapPending){ clearTimeout(pronTapPending); pronTapPending = null; }
+  const overlay = document.getElementById('pronCheckOverlay');
+  if(overlay) overlay.classList.remove('pcHold');
+  pronCheckSwipeBack();
 }
 function pronCheckOverlayUp(e){
   if(e.target.closest('#pronCheckExitBtn')) return;   // v725
@@ -16225,7 +16349,7 @@ function pronCheckOverlayUp(e){
   const overlay = document.getElementById('pronCheckOverlay');
   if(overlay) overlay.classList.remove('pcHold');
   if(!pronCheckMode || !audioEl) return;
-  if(pronHoldFired) return;
+  if(pronHoldFired || pronSwiped) return;   // v727: a swipe already did its own thing in pronCheckOverlayMove
   // A quick tap doesn't act right away — it waits PRON_DOUBLE_TAP_MS to see whether a second
   // one follows. If one does (this branch), that's the double-tap-undo gesture, and NEITHER tap
   // gets treated as a rewind. If not, the pending timeout below fires the normal single tap.
@@ -16247,6 +16371,22 @@ function pronCheckTap(){
   pronBeep(560, 70);
   try{ navigator.vibrate && navigator.vibrate(12); }catch(e){}
   mediaSeekBackward(PRON_REWIND_STEP_SEC);
+  if(audioEl.paused) startAudioPlayback();
+}
+// Swipe, either direction: back to the START of whichever sentence is playing right now (not a
+// fixed number of seconds, so it lands cleanly at the sentence boundary regardless of how far
+// into it the swipe happened) — a distinct two-tone "bing" tells it apart from the plain tap's
+// single tick and the undo's descending two-tone.
+function pronCheckSwipeBack(){
+  if(!pronCheckMode || !audioEl) return;
+  const idx = cueIndexForTime(audioEl.currentTime || 0);
+  const backTo = idx >= 0 ? Number(currentCues[idx].start) : Math.max(0, (audioEl.currentTime || 0) - PRON_REWIND_STEP_SEC);
+  audioEl.currentTime = Math.max(0, backTo);
+  setActiveCue(cueIndexForTime(audioEl.currentTime));
+  driveAudioFollow(cueIndexForTime(audioEl.currentTime), true);
+  pronBeep(900, 60);
+  setTimeout(() => pronBeep(1300, 90), 80);
+  try{ navigator.vibrate && navigator.vibrate(16); }catch(e){}
   if(audioEl.paused) startAudioPlayback();
 }
 // Undoes ONLY the most recent mark, and only while still on the same story it was made in —
@@ -16278,7 +16418,7 @@ function pronCheckUndo(){
 // each side — a narrow 1-3 word window rather than a single word, since a linear estimate
 // within a sentence can land a word or two off.
 function pronGuessWords(t){
-  if(!currentCues.length) return '';
+  if(!currentCues.length) return { text: '', cueIdx: -1, w0: 0, wc: 0 };
   let idx = cueIndexForTime(t);
   if(idx === -1){
     for(let i = currentCues.length - 1; i >= 0; i--){ if(t >= Number(currentCues[i].start)){ idx = i; break; } }
@@ -16286,11 +16426,13 @@ function pronGuessWords(t){
   if(idx === -1) idx = 0;
   const cue = currentCues[idx];
   const words = cueWords(cue.text);
-  if(!words.length) return '';
+  if(!words.length) return { text: '', cueIdx: idx, w0: 0, wc: 0 };
   const span = Math.max(0.1, Number(cue.end) - Number(cue.start));
   const frac = Math.min(1, Math.max(0, (t - Number(cue.start)) / span));
   const center = Math.round(frac * (words.length - 1));
-  return words.slice(Math.max(0, center - 1), Math.min(words.length, center + 2)).join(' ');
+  const w0 = Math.max(0, center - 1);
+  const w1 = Math.min(words.length, center + 2);
+  return { text: words.slice(w0, w1).join(' '), cueIdx: idx, w0, wc: w1 - w0 };
 }
 // Speaks the guessed word(s) back so a wrong guess is obvious right away, by ear, without
 // looking — independent of ttsAvailable()/the reviewer-only narration fallback: this is a short
@@ -16309,17 +16451,84 @@ function pronSpeakConfirm(text, after){
     speechSynthesis.speak(u);
   }catch(e){ setTimeout(after, 900); }
 }
+// ---- v727: a yellow highlighter mark on the flagged word(s) themselves, right in the article
+// text, so a flag is visible at a glance while reading/reviewing it later — not only inside the
+// Flagged Pronunciations panel. Rides on cueEls, the same per-sentence elements applyCueMarkup()
+// already wraps for the narration sentence-highlight, so this never has to re-parse the article.
+function pronWordMatchesIn(el){
+  const re = /[A-Za-z0-9]+(?:['\u2019][A-Za-z0-9]+)*/g;
+  const out = [];
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+  let node;
+  while((node = walker.nextNode())){
+    if(node.parentElement && node.parentElement.closest('mark.pronMarkedWord')) continue;   // already marked — don't nest
+    const s = node.nodeValue;
+    re.lastIndex = 0;
+    let m;
+    while((m = re.exec(s))) out.push({ node, start: m.index, end: m.index + m[0].length });
+  }
+  return out;
+}
+function pronHighlightWordsInEls(els, w0, wc){
+  if(!els || !els.length || !wc) return;
+  let matches = [];
+  els.forEach(el => { if(el && el.nodeType === 1) matches = matches.concat(pronWordMatchesIn(el)); });
+  const target = matches.slice(Math.max(0, w0), Math.max(0, w0) + Math.max(1, wc));
+  // Wrap highest offset first: inserting a <mark> splits its text node but never touches an
+  // earlier offset in the same node, so working back-to-front keeps every other offset valid.
+  target.slice().reverse().forEach(({ node, start, end }) => {
+    if(!node.parentNode) return;
+    try{
+      const range = document.createRange();
+      range.setStart(node, start);
+      range.setEnd(node, end);
+      const mark = document.createElement('mark');
+      mark.className = 'pronMarkedWord';
+      range.surroundContents(mark);
+    }catch(e){}
+  });
+}
+// Highlights one flag's word(s), tagged with its ts so it can be found and removed precisely
+// later (pronUnhighlightFlagInDom). A no-op if this flag's entry isn't the one on screen, or its
+// cue never matched the DOM (applyCueMarkup can skip a cue whose text moved since the audio was
+// generated — same as the sentence-highlight it rides on simply not lighting up either).
+function pronHighlightFlagInDom(entryId, flag){
+  if(!currentEntry || currentEntry.id !== entryId) return;
+  if(!flag || flag.cueIdx == null || flag.cueIdx < 0 || !flag.wc) return;
+  pronHighlightWordsInEls(cueEls[flag.cueIdx], flag.w0, flag.wc);
+  document.querySelectorAll('mark.pronMarkedWord:not([data-ts])').forEach(m => { m.dataset.ts = String(flag.ts); });
+}
+// Re-applies every still-open ("To Fix") flag's highlight right after the article's cues get
+// (re)matched to the DOM — e.g. opening the story fresh — so marks made in an earlier visit
+// reappear, not just the moment a flag is created.
+function pronHighlightAllFlagsInDom(entryId){
+  if(!entryId) return;
+  const all = loadPronFlags();
+  (all[entryId] || []).forEach(flag => pronHighlightFlagInDom(entryId, flag));
+}
+// Undoes one flag's highlight (undo / resolved-to-fixed / deleted from the panel) without
+// touching any other flag's mark, via the data-ts tag pronHighlightFlagInDom left on it.
+function pronUnhighlightFlagInDom(ts){
+  document.querySelectorAll('mark.pronMarkedWord[data-ts="' + ts + '"]').forEach(mark => {
+    const parent = mark.parentNode;
+    if(!parent) return;
+    while(mark.firstChild) parent.insertBefore(mark.firstChild, mark);
+    parent.removeChild(mark);
+    parent.normalize();
+  });
+}
 function pronCheckMark(){
   if(!audioEl || !currentEntry) return;
   const flagTime = Math.max(0, (audioEl.currentTime || 0) - PRON_MARK_LEAD_SEC);
   const guess = pronGuessWords(flagTime);
-  const flag = addPronFlag(currentEntry.id, flagTime, guess);
+  const flag = addPronFlag(currentEntry.id, flagTime, guess.text, guess.cueIdx, guess.w0, guess.wc);
   pronLastMarkedFlag = { entryId: currentEntry.id, ts: flag.ts };   // v725: what a double-tap would undo
   try{ navigator.vibrate && navigator.vibrate([18, 45, 18]); }catch(e){}
   pronBeep(780, 110);
+  pronHighlightFlagInDom(currentEntry.id, flag);   // v727: yellow highlighter mark on the word itself
   const wasPlaying = !audioEl.paused;
   audioEl.pause();
-  pronSpeakConfirm(guess, () => { if(wasPlaying && audioEl) startAudioPlayback(); });
+  pronSpeakConfirm(guess.text, () => { if(wasPlaying && audioEl) startAudioPlayback(); });
 }
 
 // ---- The guided review walk (Menu -> Flagged Pronunciations -> Review All, or a single flag
@@ -16539,6 +16748,7 @@ document.getElementById('pronCheckExitBtn').addEventListener('click', () => setP
   const overlay = document.getElementById('pronCheckOverlay');
   if(!overlay) return;
   overlay.addEventListener('pointerdown', pronCheckOverlayDown);
+  overlay.addEventListener('pointermove', pronCheckOverlayMove);
   overlay.addEventListener('pointerup', pronCheckOverlayUp);
   overlay.addEventListener('pointercancel', pronCheckOverlayCancel);
   overlay.addEventListener('pointerleave', pronCheckOverlayCancel);
@@ -16994,6 +17204,7 @@ function initTts(d, host){
   cueEls = cues.map(() => []);
   try{
     applyCueMarkup(cues);
+    if(currentEntry) pronHighlightAllFlagsInDom(currentEntry.id);   // v727: re-show any still-open pronunciation flags
     computeCueSectionHeadings();
     if(artFindQuery) artFindRun();   // v583: the markup replaced the text pieces the highlights pointed at
     reapplySearchHighlight(null);    // v687: same for the "=" search highlight
@@ -17800,6 +18011,7 @@ async function wireSentenceCues(d, host){
   cueEls = cues.map(() => []);
   try{
     applyCueMarkup(cues);
+    if(currentEntry) pronHighlightAllFlagsInDom(currentEntry.id);   // v727: re-show any still-open pronunciation flags
     computeCueSectionHeadings();
     if(artFindQuery) artFindRun();   // v583: the markup replaced the text pieces the highlights pointed at
     reapplySearchHighlight(null);    // v687: same for the "=" search highlight
