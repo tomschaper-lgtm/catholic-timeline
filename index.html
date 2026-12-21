@@ -1,6 +1,6 @@
 <!--
-VERSION: 722
-DATE: 2026-12-20T16:45:00-06:00
+VERSION: 723
+DATE: 2026-12-20T17:00:00-06:00
 NOTE: Full changelog moved to CHANGELOG.md (repo root) as of v418 — see it for history and the
 current entry format (a short "Ask" separated from technical "Implementation" notes). Kept in
 this VERSION/DATE/CHANGES shape rather than trimmed further, because the GitHub Action that
@@ -23,6 +23,38 @@ touches nothing else in this file. Each sentinel must stay alone on its own line
 job finds them, and why this paragraph can describe them without matching itself). Keep the
 `## vNNN — YYYY-MM-DD` heading shape; it is what both the job and CHANGELOG.md key off.
 CHANGELOG:BEGIN
+## v730 — 2026-12-21
+Ask: URGENT, immediately following v729 — "Red box and dashed lines should never show. Nor the pill. Hide all that until further notice."
+Implementation: three forced CSS overrides right after the existing rules — #pronCheckOverlay's border goes transparent, .pronExcludeRing is display:none, and #pronReviewStrip (the instruction pill) is display:none — regardless of pron-check-active/show/on state. Tap/hold/swipe gestures and the masthead unlock counter underneath are untouched; only the visuals are suppressed. A single clearly-marked block, easy to delete to bring them back later.
+
+## v729 — 2026-12-21
+Ask: URGENT — with Hands-free Pronunciation Check on, the masthead 5-tap owner unlock no longer works, so there's no way back into the menu to turn it off (the overlay's own small exit X is the only other way out, and it's currently hard to find/tap reliably — see the next entry).
+Implementation: #pronCheckOverlay sits on top of the masthead and its pointerdown handler calls e.preventDefault() for its own tap/hold/swipe gestures — which, per the Pointer Events spec, suppresses the synthetic click a touch pointer would otherwise fire, so the h1's own click listener (the 5-tap counter) never ran while the overlay was active. The tap-counting logic was factored out into countTitleTap() and is now also called unconditionally at the top of pronCheckOverlayDown(), before anything else runs — so every tap on the masthead counts toward the 5-tap unlock whether or not Hands-free Pronunciation Check is on, restoring the only way back to the menu toggle that turns it off.
+
+## v728 — 2026-12-21
+Ask: when a story's narration ends while Hands-free Pronunciation Check is on, offer to go to the next story that hasn't had a full listening pass yet (5s auto-advance, "Go Now", or "Cancel" to leave hands-free mode entirely) instead of the plain silent auto-advance — and a way to see/start a pass directly from the menu, not only by landing on one via that banner.
+Implementation: a new store, pron-listened-v1 ({entryId: timestamp}), tracks which narrated entries have had a complete pass — separate from the flagged/fixed pronunciation-spot stores. pronNarratedPool() walks the whole dataset chronologically (not filtered() — a listening pass is tracked project-wide, regardless of which region/type filters happen to be active) for every entry with audio; pronNextUnlistenedEntry(afterEntry) finds the next one after it that isn't marked listened, wrapping around the pool once. The recorded-audio 'ended' listener now branches: in hands-free mode it calls markPronListened() on the story that just finished and pronShowNextBanner() (the new #pronNextBanner pill, same shell as the review strip) instead of the plain v721 mediaNextStory({force:true}) — the banner counts down 5s then advances on its own (reusing seekAndPlayEntryAt, the same open-then-seek-and-play hand-off the review walk already uses for a jump to a non-adjacent entry), "Go Now" skips the wait, and "Cancel" calls setPronCheckMode(false) and does not advance. Every other case (hands-free mode off) keeps the exact v721 behavior. #pronNextBanner was added to the same outside-click exclusion list #pronCheckOverlay/#pronReviewStrip/etc. already needed in v726. A new "Next Unlistened Story" hamMenu row (pronGoToNextUnlistened) turns hands-free mode on if needed and jumps straight to the next unlistened entry from wherever the menu was opened; its remaining-count badge refreshes whenever the menu opens.
+
+## v727 — 2026-12-21
+Ask: a string of mid-drive refinements to Hands-free Pronunciation Check: block the phone's native long-press "Look Up" menu, which was firing instead of the hold-to-mark gesture; redesign the tap/hold target area to be the masthead itself (title + Vatican icon) rather than a fixed top-half band, so the search box and the menu button stay fully normal/live no matter where they sit on screen; add a swipe, either direction, that backs up to the start of whatever sentence is playing, with its own "bing" sound; and highlight the flagged word itself, right in the article text, like a yellow highlighter, so a marked spot is visible at a glance later.
+Implementation: #pronCheckOverlay gained -webkit-touch-callout:none/user-select:none so a hold registers only as pronCheckMark(), never the browser's own text-selection menu. The overlay's rect is now computed live (layoutPronCheckTarget(), called whenever the overlay shows, on resize, and on orientationchange) from header's own bounding box unioned with #hamBtn's (since the mobile breakpoint floats the hamburger button past header's own edge) — then clipped with clip-path:polygon() (a hairline-bridge cutout rather than clip-path:path(), for older Safari/WebKit support) to exclude #hamBtn and .controls, each padded 12px, so taps there fall straight through to the real control underneath (clip-path excludes the clipped area from hit-testing, not just paint) — two dashed #pronExcludeRing outlines mark those two cutouts visually. pronCheckOverlayDown/Move/Up track the drag distance (PRON_SWIPE_MIN_PX=60, capped to a vertical ratio of 0.6 so a mostly-vertical drag doesn't count) and call the new pronCheckSwipeBack() — seeks to cueIndexForTime's current cue start via the existing sentence-sync machinery and plays a two-tone ascending "bing" (pronBeep 900Hz then 1300Hz) distinct from the tap's single tick and the undo's descending tone — instead of starting the hold timer or the tap/double-tap arbitration. For the highlight: pronGuessWords(t) now also returns which cue and which word-index window it guessed (cueIdx/w0/wc), addPronFlag() stores them on the flag, and the new pronHighlightFlagInDom()/pronHighlightWordsInEls() locate those words inside cueEls[cueIdx] (the same per-sentence elements the narration highlight already uses) via a TreeWalker and wrap them in <mark class="pronMarkedWord" data-ts="...">, styled as a yellow reverse-video block; pronHighlightAllFlagsInDom() re-applies every still-open flag's mark right after applyCueMarkup() runs, so marks from an earlier visit reappear on reopening the story, and removePronFlag() (undo, moved-to-Fixed, or deleted from the panel) unwraps the matching <mark> by its data-ts so only that one flag's highlight disappears.
+
+## v726 — 2026-12-20
+Ask: hitting Play then tapping the pronunciation-check overlay closed the whole story instead of backing up or flagging — and separately, the only visible sign of the tap area was the small instruction pill, so it wasn't clear how far the real target area actually extended; wants a thick red ring drawn right on its edges.
+Implementation: the document-level "tap outside the open card closes it" click listener (the #article exclusion list a few hundred lines up) didn't know about #pronCheckOverlay/#pronReviewStrip/.pronFlagsPanel/#pfScrim — all body-level siblings of #article, not descendants — so every rewind-tap, hold-to-mark, or review-strip button press also read as "outside the card" and called closeArticle() mid-playback. Added them to that same exclusion list, next to #audioBottomBar/#imgLightbox/etc. Separately, #pronCheckOverlay now draws a 4px solid red border on all four of its own edges (box-sizing:border-box, same rect the tap/hold/double-tap gestures already use) so the real top-half target area is visible at a glance rather than inferred from the small pill alone.
+
+## v725 — 2026-12-20
+Ask: a visible way to turn off Hands-free Pronunciation Check without digging back into the menu, plus a double-tap to undo the most recent mark only — useful while driving, if a press-and-hold catches a word near the one actually meant rather than the right one, so it can be erased and re-approached.
+Implementation: the overlay's top label gained a small X (#pronCheckExitBtn, pointer-events:auto against the label's own pointer-events:none) that calls setPronCheckMode(false); pronCheckOverlayDown/Up both skip it so tapping it never also registers as a rewind-tap or a hold-to-mark. A quick tap no longer acts immediately — pronCheckOverlayUp now holds it in pronTapPending for PRON_DOUBLE_TAP_MS (300ms) to see whether a second quick tap follows; if one does, pronCheckUndo() runs instead of two single taps. pronCheckMark() now stamps pronLastMarkedFlag {entryId, ts} on every new mark (addPronFlag() returns the flag it created); pronCheckUndo() removes exactly that flag, rewinds 5s, and plays a distinct descending two-tone sound — but only while still on the same story the mark was made in, so swiping or auto-advancing away first leaves it alone (a stray double-tap after that gets a flat "nothing to undo" clunk instead).
+
+## v724 — 2026-12-20
+Ask: a hands-free way to flag mispronunciations while driving and listening (no looking at the screen, no hunting for a small button), then review and fix them once parked — and keep a separate record of spots already fixed, so they can be found again and replayed to confirm the fix landed, since "which story, which spot" is easy to forget by the time the recording changes.
+Implementation: Review Mode only (Menu toggle + overlay — see .pronCheckRow/.review-on gating). #pronCheckOverlay covers the top half of the screen while a recorded story plays: a quick tap calls mediaSeekBackward(3s) and resumes; a 550ms press-and-hold calls pronCheckMark(), which guesses the word(s) at that moment via cueIndexForTime()/cueWords() (a small window around the time's proportional position in the matching sentence cue), reads the guess back with speechSynthesis so a wrong guess is caught by ear, and saves {t, text} under localStorage pron-flags-v1, keyed by entry id. Menu → Flagged Pronunciations opens a two-tab panel (To Fix / Fixed); "Review All, in Order" and single-flag taps both call openPronReviewFlag(), which seeks (via the new shared seekAndPlayEntryAt(), reusing the pendingMediaAutoplay hand-off pattern for an entry that isn't already open) and plays from just before the flagged moment. Pressing Fixed moves the flag from pron-flags-v1 to pron-fixed-v1 (addPronFixed) rather than deleting it, then pronReviewAdvance() moves on to the next later flag in the SAME story if one remains, else the first flag of the next story in the queue (time-based lookup against the live, post-delete list, not a snapshot index) — not plain Next, which only skips.
+
+## v723 — 2026-12-20
+Ask: the steering-wheel "next" button works, but "previous" does nothing.
+Implementation: no `previoustrack` action handler had ever been registered — only play/pause/seekbackward/nexttrack. Added one (mediaPrevStory), sharing the same next/prev navigation (mediaGoToNeighborStory, factored out of mediaNextStory) categoryNeighbor/navigateStory already use. Follows the same convention as the in-app section-skip buttons (audJumpSection): more than 3s into the current story restarts it; only near the very start does "previous" actually move to the previous entry.
+
 ## v722 — 2026-12-20
 Ask: tall photos show up narrow on CarPlay's square artwork tile (same shape as the photo, just small); crop a square on the photo's focal point instead, since a square fills the tile the way an album cover does.
 Implementation: squareArtworkDataUrl(d) reuses focalGet(d) — the same focal point set in Manage for the hero image, falling back to its 50%/38% default — to center a square crop (the shorter side) on an offscreen 512x512 canvas, cached per image+focal-point so it's only decoded once. updateMediaSessionMetadata() shows the plain photo immediately, then swaps in the cropped square once it's ready (token-guarded against a quick next/previous in between). A cross-origin photo host without CORS headers taints the canvas read — caught, and it falls back to the plain photo exactly as before.
@@ -230,6 +262,9 @@ Implementation: keep the parsed query for the open article and re-apply the yell
 - The picture starts loading when QR Code is tapped, and the card waits for it (at most 1.5 s in total). If it is still loading when the card opens, the arch is empty rather than showing the cross. The cross now appears only for a story with no picture and no facts, or when the picture fails.
 CHANGELOG:END
 -->
+<!-- DRAFT IDEA, not implemented: the splash-screen concept and tagline pool moved to
+     splash-screen-taglines.md (repo root) on 2026-12-21, so they're easier to find/edit than a
+     comment buried in this file. -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -842,6 +877,60 @@ CHANGELOG:END
   @media (prefers-reduced-motion: reduce){
     .browsePanel, .brScrim{transition:none;}
   }
+  /* Flagged Pronunciations list — same left-slide shell/timing as .browsePanel above, own small
+     rule set since it carries none of Browse's search/chip/sort styling. v724. */
+  .pronFlagsPanel{
+    position:fixed; top:calc(46px + env(safe-area-inset-top)); left:0; z-index:145;
+    width:min(410px, 95vw);
+    max-height:calc(100vh - 78px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow:hidden auto; display:flex; flex-direction:column;
+    background:#fff; border-radius:0 26px 26px 0;
+    box-shadow:16px 0 46px rgba(7,15,34,.28);
+    padding:22px 18px 18px;
+    transform:translateX(-100%);
+    transition:transform .48s cubic-bezier(.32,.72,.28,1), visibility 0s linear .48s;
+    visibility:hidden;
+  }
+  .pronFlagsPanel.open{
+    transform:translateX(0); visibility:visible;
+    transition:transform .48s cubic-bezier(.32,.72,.28,1), visibility 0s linear 0s;
+  }
+  .pfScrim{
+    position:fixed; inset:0; z-index:144;
+    background:rgba(9,16,34,.38); opacity:0; pointer-events:none;
+    transition:opacity .48s cubic-bezier(.32,.72,.28,1);
+  }
+  .pfScrim.open{opacity:1; pointer-events:auto;}
+  @media (prefers-reduced-motion: reduce){
+    .pronFlagsPanel, .pfScrim{transition:none;}
+  }
+  .pfTabs{display:flex; gap:6px; margin-top:16px;}
+  .pfTab{
+    flex:1 1 0; padding:9px 6px; border-radius:10px; border:1.5px solid #E9EAEE; background:#fff;
+    color:#6B7280; font:700 13px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; cursor:pointer;
+  }
+  .pfTab.active{background:#0B1630; border-color:#0B1630; color:var(--gold, #C9A542);}
+  #pronReviewAllBtn{
+    margin:14px 0 6px; padding:11px; border-radius:12px; border:none;
+    background:var(--navy, #0B1630); color:var(--gold); font:700 14px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    cursor:pointer;
+  }
+  .pronFlagsEmpty{color:#6B7280; font-size:14px; line-height:1.5; margin:8px 0;}
+  .pronFlagGroup{margin:14px 0;}
+  .pronFlagGroupHead{font:700 13px/1.3 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; color:#111827; margin-bottom:4px;}
+  .pronFlagGroupHead em{font-style:normal; color:#8A90A0; font-weight:600; margin-left:4px;}
+  .pronFlagRow{display:flex; align-items:center; gap:10px; padding:7px 0; border-top:1px solid #EEF0F4;}
+  .pronFlagPlay{background:none; border:none; color:#0B1630; padding:2px; flex:none; display:flex; cursor:pointer;}
+  .pronFlagPlay svg{width:18px; height:18px;}
+  .pronFlagTime{flex:none; font:600 12px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; color:#8A90A0; font-variant-numeric:tabular-nums;}
+  .pronFlagText{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:14px; color:#111827;}
+  .pronFlagDel{background:none; border:none; color:#B0313A; font-size:18px; line-height:1; padding:2px 4px; flex:none; cursor:pointer;}
+  /* Review Mode owner tools — hidden entirely for visitors, same gate ttsAvailable()/the
+     diagnostic sentence-sync line use elsewhere (see the JS: pron-check is a content-authoring
+     aid, not something a random visitor to the site should ever see a flag button for).
+     .pRow is always display:flex (see its own rule), so this only needs to flip that off. */
+  .pronCheckRow{display:none;}
+  body.review-on .pronCheckRow{display:flex;}
   /* Row cells reuse Saints' .spFeast (short left column, 64px) and .spName (flexible, ellipsis)
      styling verbatim — a bare year fits the same width a "Aug 27" date did. The right-hand
      column varies by type (Region/Country) and needs more room than Saints' plain Year number,
@@ -3517,6 +3606,106 @@ CHANGELOG:END
   /* Comfortable clearance so the fixed bar (above) never sits over the last lines of the story
      or Sources & Further Reading — see fillArticleBody's audioBottomSpacer. */
   .audioBottomSpacer{height:130px;}   /* v569: the play button sits higher */
+  /* ---- Hands-free Pronunciation Check — v724 ---- */
+  #pronCheckOverlay{
+    position:fixed; left:0; right:0; top:0; height:50vh; z-index:150;
+    display:none; touch-action:none; -webkit-tap-highlight-color:transparent;
+    box-sizing:border-box;
+    /* v727: a hold on this overlay means "flag this word," not the phone's own text-selection /
+       "Look Up" menu — block the native long-press handling Tom ran into so it never fires here. */
+    -webkit-touch-callout:none; -webkit-user-select:none; user-select:none;
+    /* v726: the instruction pill alone didn't show where the tap area actually ends — a thick
+       ring drawn right on the overlay's own edges (top/left/right flush against the screen
+       edge, bottom at the 50vh line) makes the real target area visible at a glance, per Tom's
+       explicit ask for "a thick border red ring all the way around" it. */
+    border:4px solid rgba(220,38,38,.9);
+  }
+  body.pron-check-active #pronCheckOverlay{display:block;}
+  .pronExcludeRing{
+    position:fixed; z-index:151; display:none; pointer-events:none; box-sizing:border-box;
+    border:2px dashed rgba(255,255,255,.5); border-radius:10px;
+  }
+  body.pron-check-active .pronExcludeRing.show{display:block;}
+  /* v730 — URGENT, Tom: "Red box and dashed lines should never show. Nor the pill. Hide all
+     that until further notice." Force all three off regardless of state; gestures/unlock still
+     work underneath, only these visuals are suppressed. Remove this block to restore them. */
+  #pronCheckOverlay{ border-color:transparent !important; }
+  .pronExcludeRing{ display:none !important; }
+  #pronReviewStrip{ display:none !important; }
+  #pronCheckOverlay .pcLabel{
+    position:absolute; top:calc(14px + env(safe-area-inset-top, 0px)); left:50%; transform:translateX(-50%);
+    display:flex; align-items:center; gap:8px; max-width:92vw;
+    background:rgba(10,20,48,.72); color:rgba(255,255,255,.85);
+    border:1px solid rgba(201,165,66,.35);
+    font:600 12px/1.3 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; letter-spacing:.01em;
+    padding:7px 8px 7px 14px; border-radius:20px; pointer-events:none;
+    -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px);
+  }
+  #pronCheckOverlay .pcLabel svg{width:14px; height:14px; flex:none; color:var(--gold);}
+  #pronCheckOverlay .pcLabel span{flex:1 1 auto; min-width:0;}
+  #pronCheckOverlay.pcHold .pcLabel{background:rgba(142,32,24,.82); border-color:rgba(255,120,100,.5);}
+  /* The one interactive bit of an otherwise pointer-events:none label — a visible way out of
+     the mode (a banner "up there" with an X in the corner, per Tom) without hunting through the
+     menu again. pronCheckOverlayDown/Up both skip straight past it, so tapping it never also
+     registers as a rewind-tap or a hold-to-mark on the overlay underneath. */
+  #pronCheckExitBtn{
+    flex:none; width:22px; height:22px; border-radius:50%; pointer-events:auto;
+    background:rgba(255,255,255,.12); border:none; color:rgba(255,255,255,.85);
+    font-size:16px; line-height:1; padding:0; cursor:pointer;
+  }
+  /* v727: the yellow "highlighter" look on a word just flagged for a pronunciation fix — a
+     reverse-video block (dark text on bright yellow) right over the word itself in the article
+     text, per Tom's own description, so a flagged spot is visible at a glance while reading. */
+  mark.pronMarkedWord{
+    background:#fde047; color:#1a1208; border-radius:2px; padding:0 .1em; margin:0 -.1em;
+    box-decoration-break:clone; -webkit-box-decoration-break:clone;
+  }
+  #pronReviewStrip{
+    position:fixed; left:50%; top:calc(10px + env(safe-area-inset-top, 0px)); transform:translateX(-50%);
+    z-index:152; display:none; align-items:center; gap:8px;
+    max-width:min(560px, 94vw);
+    background:rgba(10,20,48,.92); border:1px solid rgba(201,165,66,.4);
+    border-radius:999px; padding:7px 8px 7px 14px;
+    box-shadow:0 6px 24px rgba(0,0,0,.5);
+    -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+  }
+  #pronReviewStrip.on{display:flex;}
+  /* v727: same pill shell as #pronReviewStrip, for the end-of-story "next unlistened story?" offer */
+  #pronNextBanner{
+    position:fixed; left:50%; top:calc(10px + env(safe-area-inset-top, 0px)); transform:translateX(-50%);
+    z-index:152; display:none; align-items:center; gap:10px;
+    max-width:min(560px, 94vw);
+    background:rgba(10,20,48,.92); border:1px solid rgba(201,165,66,.4);
+    border-radius:999px; padding:9px 10px 9px 16px;
+    box-shadow:0 6px 24px rgba(0,0,0,.5);
+    -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+    font:600 13px/1.3 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; color:rgba(255,255,255,.9);
+  }
+  #pronNextBanner.on{display:flex;}
+  #pronNextBanner .pnbText{white-space:nowrap;}
+  #pronNextGoBtn, #pronNextCancelBtn{
+    flex:none; border-radius:999px; border:none; cursor:pointer; font:600 13px/1 inherit;
+    padding:8px 14px;
+  }
+  #pronNextGoBtn{background:var(--gold-bright, #e8cd7e); color:#1a1208;}
+  #pronNextCancelBtn{background:rgba(255,255,255,.12); color:rgba(255,255,255,.85);}
+  #pronReviewStripText{
+    color:rgba(255,255,255,.88); font-size:13px; overflow:hidden; text-overflow:ellipsis;
+    white-space:nowrap; flex:1 1 auto; min-width:0;
+  }
+  #pronReviewReplay{
+    background:none; border:none; color:var(--gold); padding:4px; flex:none;
+    display:flex; align-items:center; cursor:pointer;
+  }
+  #pronReviewResolveBtn, #pronReviewNextBtn{
+    background:var(--gold); color:var(--navy, #0B1630); border:none; flex:none;
+    font:700 12px/1 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    padding:8px 12px; border-radius:999px; cursor:pointer;
+  }
+  #pronReviewExitBtn{
+    background:none; border:none; color:rgba(255,255,255,.6); font-size:19px; line-height:1;
+    padding:4px 2px; flex:none; cursor:pointer;
+  }
   /* position:fixed (not absolute) so it centres on the VISIBLE card rather than on the full
      scroll height of the article — #article carries a transform, which makes fixed children
      anchor to the card's own box. The old absolute/top:50% put it halfway down the entire
@@ -4310,6 +4499,31 @@ CHANGELOG:END
         <span class="pVoiceVal"><span id="ttsVoiceVal">Automatic</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
         <select id="ttsVoiceSel" class="pVoiceSel" aria-label="Browser voice for read-aloud (used for entries with no recording)"></select>
       </div>
+      <!-- Hands-free Pronunciation Check (v724): Review Mode only, same "owner tool, not a
+           visitor feature" gating as the rows above — shown/hidden purely by the .review-on
+           body class (see CSS), so no extra JS visibility sync is needed beyond what
+           setReviewMode() already does. -->
+      <div class="pRow pSwitch pronCheckRow" id="pronCheckRow">
+        <span class="pTile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><path d="M4 15a2 2 0 0 0 2 2h1v-6H6a2 2 0 0 0-2 2v2Z"/><path d="M20 15a2 2 0 0 1-2 2h-1v-6h1a2 2 0 0 1 2 2v2Z"/><path d="M15 19a2 2 0 0 1-2 2h-1"/></svg></span>
+        <span class="pName">Hands-free Pronunciation Check</span>
+        <label class="pSwitchHit" for="pronCheckToggle">
+          <input type="checkbox" id="pronCheckToggle" autocomplete="off"><i class="sw"></i>
+        </label>
+      </div>
+      <button class="pRow pronCheckRow" id="pronFlagsBtn">
+        <span class="pTile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v18"/><path d="M6 4h12l-3 4 3 4H6"/></svg></span>
+        <span class="pName">Flagged Pronunciations <span id="pronFlagCountMeta"></span></span>
+        <span class="pChev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span>
+      </button>
+      <!-- v727: a way to pick up a listening pass directly, rather than only ever landing on an
+           unlistened story via the end-of-story banner — turns on Hands-free Pronunciation Check
+           if it isn't already on, and jumps straight to the next (chronologically) story that
+           hasn't had a complete pass yet. -->
+      <button class="pRow pronCheckRow" id="pronNextUnlistenedBtn">
+        <span class="pTile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span>
+        <span class="pName">Next Unlistened Story <span id="pronUnlistenedCountMeta"></span></span>
+        <span class="pChev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span>
+      </button>
       <button class="pRow" id="manageBtn">
         <span class="pTile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="8" cy="17" r="2" fill="currentColor" stroke="none"/></svg></span>
         <span class="pName">Manage</span>
@@ -4709,6 +4923,67 @@ CHANGELOG:END
   <button class="audBarBtn audBarSide" id="audPrevBtn" aria-label="Previous section"></button>
   <button class="audBarBtn audBarPlay" id="audPlayBtn" aria-label="Play"></button>
   <button class="audBarBtn audBarSide" id="audNextBtn" aria-label="Next section"></button>
+</div>
+<!-- Hands-free Pronunciation Check (v724): a borderless capture area over the top half of the
+     screen, live only while the mode is on AND a recorded story is open (see
+     syncPronCheckOverlay(), driven off the same updateAudioBarPresence() hook as everything
+     else audio-state-dependent). A quick tap backs playback up a few seconds and replays it; a
+     press-and-hold drops a flag at that spot. See the JS block below for why: Tom listens while
+     driving and can't look at the screen or hunt for a small button, so the whole top half is
+     one giant target he can reach for by feel. -->
+<div id="pronCheckOverlay" aria-hidden="true">
+  <div class="pcLabel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3v18"/><path d="M6 4h12l-3 4 3 4H6"/></svg><span>Tap = replay &middot; Hold = flag &middot; 2x tap = undo last &middot; Swipe = sentence start</span><button type="button" id="pronCheckExitBtn" aria-label="Turn off hands-free pronunciation check">&times;</button></div>
+</div>
+<!-- v727: dashed outlines drawn over the hamburger menu and the search controls whenever they
+     fall inside the target-area overlay's own box, so the two patches cut out of it (still
+     normal/live, per Tom's own spec) read as deliberately excluded rather than as a visual
+     glitch. Purely decorative — pointer-events:none — positioned by layoutPronCheckTarget(). -->
+<div class="pronExcludeRing" id="pronExcludeHam" aria-hidden="true"></div>
+<div class="pronExcludeRing" id="pronExcludeSearch" aria-hidden="true"></div>
+<!-- The guided walk through flagged spots (Menu \u2192 Flagged Pronunciations \u2192 Review All, or
+     tapping a single flag in that list). Shows which spot is playing and lets the parked
+     listener move on without reopening the list each time — see openPronReviewFlag()/
+     pronReviewAdvance() for the "next flag in this story, else the next story" rule. -->
+<div id="pronReviewStrip">
+  <button type="button" id="pronReviewReplay" aria-label="Replay this spot"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z"/></svg></button>
+  <span id="pronReviewStripText"></span>
+  <button type="button" id="pronReviewResolveBtn">Fixed</button>
+  <button type="button" id="pronReviewNextBtn">Next</button>
+  <button type="button" id="pronReviewExitBtn" aria-label="Stop reviewing">&times;</button>
+</div>
+<!-- v727: shown when a story's narration ends while Hands-free Pronunciation Check is on —
+     offers the next (chronologically) story that hasn't had a full listening pass yet, with a
+     5s default auto-advance so a hands-free drive never needs a touch, "Go Now" to skip the
+     wait, and "Cancel" to leave hands-free mode entirely instead of moving on. -->
+<div id="pronNextBanner">
+  <span class="pnbText">Next unlistened story in <span id="pronNextCountdown">5</span>s&hellip;</span>
+  <button type="button" id="pronNextGoBtn">Go Now</button>
+  <button type="button" id="pronNextCancelBtn">Cancel</button>
+</div>
+<!-- The full list of flagged spots, grouped by story — opened from Menu → Flagged
+     Pronunciations. Same left-slide shell/behavior as .browsePanel (see its own comment), kept
+     as its own small pair of elements rather than reusing .listPanel/.browsePanel directly:
+     this has no search bar, chips, or sort header, so there's nothing in that shared styling
+     this actually needs. -->
+<div class="pfScrim" id="pfScrim"></div>
+<div class="pronFlagsPanel" id="pronFlagsPanel" role="dialog" aria-label="Flagged Pronunciations">
+  <div class="panelHead">
+    <span class="panelTitle">Flagged Pronunciations</span>
+    <button class="panelClose" id="pfClose" aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg>
+    </button>
+  </div>
+  <!-- Two tabs: spots still needing a fix, and ones already fixed — kept separate so a fixed
+       spot can be found and replayed on its own later without it getting lost among the ones
+       still waiting (see pronReviewResolveCurrent(): "Fixed" moves a flag here rather than
+       discarding it). -->
+  <div class="pfTabs" id="pfTabs">
+    <button type="button" class="pfTab active" id="pfTabToFix" data-tab="tofix">To Fix <span id="pronFlagCountTab"></span></button>
+    <button type="button" class="pfTab" id="pfTabFixed" data-tab="fixed">Fixed <span id="pronFixedCountTab"></span></button>
+  </div>
+  <button type="button" id="pronReviewAllBtn">Review All, in Order</button>
+  <div id="pronFlagsList"></div>
+  <div id="pronFixedList" style="display:none"></div>
 </div>
 <!-- The photo that flies from its big inline position up into the corner of the story
      header. It lives at body level, outside the article sheet, because the sheet clips
@@ -5832,7 +6107,7 @@ const DB_KEY = 'catholic-timeline-db';
 // Bumped by hand each time a new build is produced — matches the HTML comment at the very
 // top of the file. Shown in the Manage top bar so it's easy to confirm which build a given
 // site is actually running, without having to view source.
-const APP_VERSION = 'v722';
+const APP_VERSION = 'v730';
 const LL_ICON = 'data:image/png;base64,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';
 
 document.getElementById('mgmtVersion').textContent = APP_VERSION;
@@ -7186,7 +7461,12 @@ document.addEventListener('click', (e) => {
                      !!(e.target.isConnected && e.target.closest && e.target.closest(sel));
   // The floating audio bar is a no-close zone: a tap on it (or near it) is always a transport
   // control, never a "you clicked outside the card" dismissal.
-  if(hit('#imgLightbox, #photoView, #flyPortrait, #focalUi, #focalNext, #manage, #jsonView, #aboutPanel, .sresults, #hamMenu, .ev, .audioBottomBar, #linkPicker, #saintsPanel, #spScrim, #browsePanel, #brScrim')) return;
+  // v726: #pronCheckOverlay/#pronReviewStrip live at body level (siblings of #article, not
+  // descendants — same reason #flyPortrait does, see its own comment), so every rewind-tap,
+  // hold-to-mark or review-strip button tap was ALSO reading as "tapped outside the card" and
+  // closing the whole article out from under active playback. .pronFlagsPanel/#pfScrim added
+  // for the same reason the other list panels above are.
+  if(hit('#imgLightbox, #photoView, #flyPortrait, #focalUi, #focalNext, #manage, #jsonView, #aboutPanel, .sresults, #hamMenu, .ev, .audioBottomBar, #linkPicker, #saintsPanel, #spScrim, #browsePanel, #brScrim, #pronCheckOverlay, #pronReviewStrip, .pronFlagsPanel, #pfScrim, #pronNextBanner')) return;
   if(article.classList.contains('open')){
     if(!hit('#article')) closeArticle();
     return;
@@ -15435,6 +15715,7 @@ function updateAudioBarPresence(){
                !article.classList.contains('peek') &&
                !article.classList.contains('expanding') &&
                audioBarScrollRevealed;
+  syncPronCheckOverlay(articleShow);   // v724: Hands-free Pronunciation Check overlay on/off
   const aboutPanelEl = document.getElementById('aboutPanel');
   const aboutShow = entryNarrated(currentAboutEntry, 'about') &&
                !!aboutPanelEl && aboutPanelEl.classList.contains('open');
@@ -15661,6 +15942,14 @@ function initAudio(url, resumeTime){
     // the listener is already actively listening, so the new story picks up right away instead
     // of landing on a silent Play button. v720
     if(pendingMediaAutoplay && a === audioEl){ pendingMediaAutoplay = false; startAudioPlayback(); }
+    // A pronunciation-check review jump (see seekAndPlayEntryAt, v724) that had to open a
+    // DIFFERENT entry first: its seek/play couldn't happen until this new audio actually has a
+    // duration to seek within, so it's parked here rather than fired immediately on open.
+    // audioHost==='article' guards against a coincidental match while an About panel's own
+    // (unrelated) audio happens to load through this same shared listener.
+    if(pronReviewPendingSeek && audioHost === 'article' && currentEntry && pronReviewPendingSeek.entryId === currentEntry.id && a === audioEl){
+      const fn = pronReviewPendingSeek.apply; pronReviewPendingSeek = null; fn();
+    }
   });
   a.addEventListener('timeupdate', () => {
     // Sentence highlight: reads live off currentCues/cueEls, not a snapshot taken when this
@@ -15673,12 +15962,22 @@ function initAudio(url, resumeTime){
     apPlayBtn.innerHTML = ICON_PLAY; apPlayBtn.setAttribute('aria-label','Play');
     setActiveCue(-1);
     document.getElementById('article').classList.remove('audio-playing');
+    if(a !== audioEl) return;
+    // v727: hands-free mode marks the finished story listened and offers the next unlistened
+    // one with a 5s auto-advance, instead of the plain v721 silent auto-advance below — Tom
+    // wants to see that moment (and be able to cancel out of hands-free mode there) rather than
+    // just be carried along without any sign anything happened.
+    if(pronCheckMode && reviewMode && currentEntry){
+      markPronListened(currentEntry.id);
+      pronShowNextBanner(currentEntry);
+      return;
+    }
     // v721: a finished narration moves on to the next story on its own, the way a playlist
     // or podcast app continues to the next track — otherwise a drive is interrupted by a
     // silent Play button at the end of every entry, with no way to reach for the phone.
     // Reuses mediaNextStory (the same "next" the CarPlay/steering-wheel button calls) so both
     // paths land on the same neighbor and the same autoplay-once-loaded behavior.
-    if(a === audioEl) mediaNextStory({ force: true });
+    mediaNextStory({ force: true });
   });
   // v542: a fresh recording reaches the site a minute or two after GitHub has it, so a failed
   // load isn't final: try the file straight from GitHub, then the site again after 20 s and 60 s.
@@ -15820,13 +16119,31 @@ function mediaSeekBackward(sec){
 // keeps listening into it once its audio is ready (see the pendingMediaAutoplay check in
 // initAudio's loadedmetadata listener above).
 let pendingMediaAutoplay = false;
-function mediaNextStory(opts){
+function mediaGoToNeighborStory(direction, opts){
   if(audioHost !== 'article' || !currentEntry) return;
-  const next = categoryNeighbor(currentEntry, 1);
-  if(!next) return;
+  const neighbor = categoryNeighbor(currentEntry, direction);
+  if(!neighbor) return;
   const wasPlaying = (opts && opts.force) || !!(audioEl && !audioEl.paused);
-  pendingMediaAutoplay = wasPlaying && !!next.audio;
-  navigateStory(1);
+  pendingMediaAutoplay = wasPlaying && !!neighbor.audio;
+  navigateStory(direction);
+}
+function mediaNextStory(opts){ mediaGoToNeighborStory(1, opts); }
+// "Previous" follows the same media-player convention the in-app section-skip buttons already
+// use (see audJumpSection): more than a few seconds into the current story restarts IT, since
+// that's almost always what was actually wanted from a "back" press mid-story — only close to
+// the very start does it move to the previous entry.
+const MEDIA_PREV_RESTART_THRESHOLD_SEC = 3;
+function mediaPrevStory(){
+  if(audioHost !== 'article' || !currentEntry) return;
+  if(audioEl && !audioEl.isTts && (audioEl.currentTime || 0) > MEDIA_PREV_RESTART_THRESHOLD_SEC){
+    audioEl.currentTime = 0;
+    setActiveCue(cueIndexForTime(0));
+    audioFollowLastHeading = null;
+    driveAudioFollow(cueIndexForTime(0), true);
+    syncMediaSessionPlaybackState();
+    return;
+  }
+  mediaGoToNeighborStory(-1);
 }
 if(mediaSessionAvailable()){
   try{
@@ -15834,8 +16151,774 @@ if(mediaSessionAvailable()){
     navigator.mediaSession.setActionHandler('pause', stopAudioPlaybackInPlace);
     navigator.mediaSession.setActionHandler('seekbackward', (details) => mediaSeekBackward((details && details.seekOffset) || MEDIA_SEEK_BACK_SEC));
     navigator.mediaSession.setActionHandler('nexttrack', mediaNextStory);
+    navigator.mediaSession.setActionHandler('previoustrack', mediaPrevStory);
   }catch(e){}
 }
+
+// ---- Hands-free Pronunciation Check — v724 ----
+// Tom listens to narration while driving and, months into doing this by ear, needed a way to
+// mark a mispronunciation the instant he hears it without looking at the screen or finding a
+// small button: a quick tap on the top-half overlay (see #pronCheckOverlay) backs playback up
+// a few seconds and replays it — tap again to back up further — and a press-and-hold drops a
+// flag right there, reads back its best guess at the word/phrase being said (so a wrong guess
+// is caught by ear immediately), and resumes on its own a moment later. Flags collect in
+// localStorage (per browser/device — there's no server to share them from) for a later,
+// parked review pass (Menu -> Flagged Pronunciations). Review Mode only: this is a
+// content-authoring aid, not something a visitor to the site should ever see.
+const PRON_FLAG_KEY = 'pron-flags-v1';
+function loadPronFlags(){
+  try{ return JSON.parse(localStorage.getItem(PRON_FLAG_KEY) || '{}'); }catch(e){ return {}; }
+}
+function savePronFlags(obj){
+  try{ localStorage.setItem(PRON_FLAG_KEY, JSON.stringify(obj)); }catch(e){}
+}
+function pronFlagCount(){
+  const all = loadPronFlags();
+  let n = 0;
+  Object.keys(all).forEach(k => { n += (all[k] || []).length; });
+  return n;
+}
+function addPronFlag(entryId, t, text, cueIdx, w0, wc){
+  const all = loadPronFlags();
+  if(!all[entryId]) all[entryId] = [];
+  // cueIdx/w0/wc (v727) locate the guessed word(s) inside the matched sentence cue, so the
+  // flag's word(s) can be re-found and highlighted in the article text itself later — see
+  // pronHighlightFlagInDom(). Undefined/-1 (no cue match) just means no highlight, nothing else.
+  const flag = { t: Math.round(t * 10) / 10, text: text || '', ts: Date.now(), cueIdx: cueIdx != null ? cueIdx : -1, w0: w0 || 0, wc: wc || 0 };
+  all[entryId].push(flag);
+  all[entryId].sort((a, b) => a.t - b.t);
+  savePronFlags(all);
+  updatePronFlagCountUi();
+  return flag;   // v725: so pronCheckMark() can remember it for a double-tap undo
+}
+function removePronFlag(entryId, ts){
+  const all = loadPronFlags();
+  if(!all[entryId]) return;
+  all[entryId] = all[entryId].filter(f => f.ts !== ts);
+  if(!all[entryId].length) delete all[entryId];
+  savePronFlags(all);
+  updatePronFlagCountUi();
+  renderPronFlagsPanel();
+  pronUnhighlightFlagInDom(ts);   // v727: undone/fixed/deleted — the word stops looking flagged
+}
+function updatePronFlagCountUi(){
+  const el = document.getElementById('pronFlagCountMeta');
+  if(el){ const n = pronFlagCount(); el.textContent = n ? '(' + n + ')' : ''; }
+  const tabEl = document.getElementById('pronFlagCountTab');
+  if(tabEl){ const n = pronFlagCount(); tabEl.textContent = n ? '(' + n + ')' : ''; }
+}
+// Spots already fixed — kept on their own (separate localStorage key, separate tab) rather than
+// just deleted off the to-fix list: after the recording changes, Tom goes back to these
+// specifically to confirm the fix actually landed, and without a durable list he'd have no way
+// to find that exact moment again — "I forget what was wrong" is the whole reason this exists.
+const PRON_FIXED_KEY = 'pron-fixed-v1';
+function loadPronFixed(){
+  try{ return JSON.parse(localStorage.getItem(PRON_FIXED_KEY) || '{}'); }catch(e){ return {}; }
+}
+function savePronFixed(obj){
+  try{ localStorage.setItem(PRON_FIXED_KEY, JSON.stringify(obj)); }catch(e){}
+}
+function pronFixedCount(){
+  const all = loadPronFixed();
+  let n = 0;
+  Object.keys(all).forEach(k => { n += (all[k] || []).length; });
+  return n;
+}
+function addPronFixed(entryId, t, text){
+  const all = loadPronFixed();
+  if(!all[entryId]) all[entryId] = [];
+  all[entryId].push({ t: Math.round(t * 10) / 10, text: text || '', ts: Date.now() });
+  all[entryId].sort((a, b) => a.t - b.t);
+  savePronFixed(all);
+  updatePronFixedCountUi();
+}
+function removePronFixed(entryId, ts){
+  const all = loadPronFixed();
+  if(!all[entryId]) return;
+  all[entryId] = all[entryId].filter(f => f.ts !== ts);
+  if(!all[entryId].length) delete all[entryId];
+  savePronFixed(all);
+  updatePronFixedCountUi();
+  renderPronFixedPanel();
+}
+function updatePronFixedCountUi(){
+  const el = document.getElementById('pronFixedCountTab');
+  if(el){ const n = pronFixedCount(); el.textContent = n ? '(' + n + ')' : ''; }
+}
+function fmtMmSs(t){
+  t = Math.max(0, Math.round(t || 0));
+  return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+}
+
+// ---- v727: which stories have had a complete hands-free listening pass — a separate idea from
+// the flagged/fixed pronunciation spots above. {entryId: timestamp}, so "listened" just means
+// "present as a key" (the timestamp itself isn't shown anywhere yet, but costs nothing to keep).
+const PRON_LISTENED_KEY = 'pron-listened-v1';
+function loadPronListened(){
+  try{ return JSON.parse(localStorage.getItem(PRON_LISTENED_KEY) || '{}'); }catch(e){ return {}; }
+}
+function savePronListened(obj){
+  try{ localStorage.setItem(PRON_LISTENED_KEY, JSON.stringify(obj)); }catch(e){}
+}
+function isPronListened(entryId){ return !!loadPronListened()[entryId]; }
+function markPronListened(entryId){
+  const all = loadPronListened();
+  all[entryId] = Date.now();
+  savePronListened(all);
+  updatePronUnlistenedCountUi();
+}
+// Every narrated entry, chronologically — the pool "Next Unlistened Story" and the end-of-story
+// banner both walk. Uses the full dataset rather than filtered() on purpose: a listening pass is
+// tracked across the whole project, not just whatever region/type filters happen to be active.
+function pronNarratedPool(){
+  if(!db || !db.entries) return [];   // the initial top-level count refresh can run before data.json has loaded
+  return db.entries.filter(d => d.audio && (reviewMode || !isReview(d))).slice().sort((a, b) => a.y - b.y);
+}
+function pronUnlistenedCount(){
+  const all = loadPronListened();
+  return pronNarratedPool().filter(d => !all[d.id]).length;
+}
+function updatePronUnlistenedCountUi(){
+  const el = document.getElementById('pronUnlistenedCountMeta');
+  if(el){ const n = pronUnlistenedCount(); el.textContent = n ? '(' + n + ')' : ''; }
+}
+// The next entry after `afterEntry`, in chronological order, that hasn't had a complete
+// listening pass yet — wraps around the whole narrated pool once, so a pass that's reached the
+// chronologically-last story still finds something to come back to. null only once every
+// narrated entry is marked listened.
+function pronNextUnlistenedEntry(afterEntry){
+  const pool = pronNarratedPool();
+  if(!pool.length) return null;
+  const all = loadPronListened();
+  const startIdx = afterEntry ? pool.findIndex(x => x.id === afterEntry.id) : -1;
+  for(let i = 1; i <= pool.length; i++){
+    const cand = pool[(startIdx + i + pool.length) % pool.length];
+    if(!all[cand.id]) return cand;
+  }
+  return null;
+}
+// ---- v727: the end-of-story "go to the next unlistened story?" banner — shown instead of the
+// plain v721 silent auto-advance whenever hands-free mode is on, since Tom wants to see (and be
+// able to back out of hands-free mode entirely from) that moment, not just be carried along.
+let pronNextBannerTimer = null, pronNextTarget = null;
+function clearPronNextBanner(){
+  clearTimeout(pronNextBannerTimer); pronNextBannerTimer = null; pronNextTarget = null;
+  const banner = document.getElementById('pronNextBanner');
+  if(banner) banner.classList.remove('on');
+}
+function pronShowNextBanner(justFinishedEntry){
+  const next = pronNextUnlistenedEntry(justFinishedEntry);
+  const banner = document.getElementById('pronNextBanner');
+  if(!next || !banner) return;   // nothing left unlistened — nothing to offer, just stays stopped
+  pronNextTarget = next;
+  banner.classList.add('on');
+  let secsLeft = 5;
+  const cd = document.getElementById('pronNextCountdown');
+  if(cd) cd.textContent = String(secsLeft);
+  const tick = () => {
+    secsLeft--;
+    if(secsLeft <= 0){ pronNextGo(); return; }
+    if(cd) cd.textContent = String(secsLeft);
+    pronNextBannerTimer = setTimeout(tick, 1000);
+  };
+  pronNextBannerTimer = setTimeout(tick, 1000);
+}
+function pronNextGo(){
+  const next = pronNextTarget;
+  clearPronNextBanner();
+  if(next) seekAndPlayEntryAt(next.id, 0);
+}
+function pronNextCancel(){
+  clearPronNextBanner();
+  setPronCheckMode(false);   // leaves hands-free mode entirely, per Tom's own "or hit cancel and get out of the whole listening mode" spec
+}
+// Turns hands-free mode on if it wasn't already, then jumps straight to the next unlistened
+// story — the menu's own entry point, for starting/resuming a pass without waiting to land on
+// one via the end-of-story banner.
+function pronGoToNextUnlistened(){
+  if(!pronCheckMode) setPronCheckMode(true);
+  const next = pronNextUnlistenedEntry(currentEntry || null);
+  if(next) seekAndPlayEntryAt(next.id, 0);
+}
+
+// On/off switch (Menu -> Hands-free Pronunciation Check). Persisted so it survives a
+// navigation or relaunch mid-drive — Tom shouldn't have to dig back into the menu every time
+// he opens a new story.
+let pronCheckMode = false;
+try{ pronCheckMode = localStorage.getItem('pron-check-mode') === '1'; }catch(e){}
+function setPronCheckMode(on){
+  pronCheckMode = !!on;
+  try{ localStorage.setItem('pron-check-mode', pronCheckMode ? '1' : '0'); }catch(e){}
+  const box = document.getElementById('pronCheckToggle');
+  if(box) box.checked = pronCheckMode;
+  syncPronCheckOverlay();
+}
+// Called from updateAudioBarPresence() (see its own v724 line) — "already runs on every
+// card-state change" is exactly the set of moments the overlay needs to show/hide at: a story
+// opening or closing, playback starting or stopping, a swipe to the next entry. Recorded audio
+// only, same reasoning Media Session already uses (isTts narration is a reviewer tool, not
+// something to pronunciation-check against the real rule set).
+function syncPronCheckOverlay(articleShowing){
+  if(articleShowing === undefined){
+    articleShowing = entryNarrated(currentEntry, 'article') &&
+      document.getElementById('article').classList.contains('open') &&
+      !document.getElementById('article').classList.contains('peek');
+  }
+  const show = pronCheckMode && reviewMode && articleShowing && !!audioEl && audioEl.isTts !== true;
+  document.body.classList.toggle('pron-check-active', show);
+  if(show) layoutPronCheckTarget();   // v727: the masthead can have moved/resized since the overlay last showed
+}
+// ---- v727: the tap/hold/swipe target area IS the masthead (title + Vatican icon), not a fixed
+// top-half-of-screen band — per Tom's resolved spec: "control of the whole app where it says
+// Catholic Timeline and has the Vatican icon... the search box and everything below... is still
+// active and live... my menu button, I need access to that as well." Computed from live element
+// rects (not a fixed CSS region) because header/hamburger/search float differently once the
+// narrow/mobile breakpoint kicks in (see the @media block right above #pronCheckOverlay's own
+// CSS). clip-path:polygon() with a hairline bridge into each excluded control's rectangle, rather
+// than clip-path:path(), for the widest browser support — notably older Safari/WebKit, which is
+// what this runs on in the car.
+const PRON_TARGET_PAD = 12;   // generous breathing room around each excluded control
+function layoutPronCheckTarget(){
+  const overlay = document.getElementById('pronCheckOverlay');
+  const header = document.querySelector('header');
+  if(!overlay || !header) return;
+  const hamBtn = document.getElementById('hamBtn');
+  const controls = document.querySelector('.controls');
+  const hr = header.getBoundingClientRect();
+  const hbr = hamBtn ? hamBtn.getBoundingClientRect() : null;
+  const top = Math.max(0, Math.min(hr.top, hbr ? hbr.top : hr.top));
+  const bottom = Math.max(hr.bottom, hbr ? hbr.bottom : hr.bottom);
+  const W = window.innerWidth;
+  const H = Math.max(0, bottom - top);
+  overlay.style.top = top + 'px';
+  overlay.style.height = H + 'px';
+  const ringHam = document.getElementById('pronExcludeHam');
+  const ringSearch = document.getElementById('pronExcludeSearch');
+  if(H <= 0){
+    overlay.style.clipPath = '';
+    if(ringHam) ringHam.classList.remove('show');
+    if(ringSearch) ringSearch.classList.remove('show');
+    return;
+  }
+  const toLocal = (r) => ({
+    left: Math.max(0, Math.min(W, r.left - PRON_TARGET_PAD)),
+    right: Math.max(0, Math.min(W, r.right + PRON_TARGET_PAD)),
+    top: Math.max(0, Math.min(H, r.top - top - PRON_TARGET_PAD)),
+    bottom: Math.max(0, Math.min(H, r.bottom - top + PRON_TARGET_PAD))
+  });
+  const showRing = (ring, elm) => {
+    if(!ring) return null;
+    if(!elm){ ring.classList.remove('show'); return null; }
+    const r = elm.getBoundingClientRect();
+    if(r.width <= 0 || r.height <= 0){ ring.classList.remove('show'); return null; }
+    const h = toLocal(r);
+    if(h.right <= h.left || h.bottom <= h.top){ ring.classList.remove('show'); return null; }
+    ring.style.left = h.left + 'px'; ring.style.top = (h.top + top) + 'px';
+    ring.style.width = (h.right - h.left) + 'px'; ring.style.height = (h.bottom - h.top) + 'px';
+    ring.classList.add('show');
+    return h;
+  };
+  const holes = [showRing(ringHam, hamBtn), showRing(ringSearch, controls)].filter(Boolean);
+  if(!holes.length){ overlay.style.clipPath = ''; return; }
+  // Rightmost hole first, matching the walk below (outer rect, then right-to-left along the
+  // bottom edge, detouring up into each hole via a thin slit and back out the same way).
+  holes.sort((a, b) => ((b.left + b.right) / 2) - ((a.left + a.right) / 2));
+  const px = (n) => n + 'px';
+  const pts = [`${px(0)} ${px(0)}`, `${px(W)} ${px(0)}`, `${px(W)} ${px(H)}`];
+  holes.forEach(h => {
+    const slitX = (h.left + h.right) / 2, ew = 1;
+    pts.push(
+      `${px(slitX + ew)} ${px(H)}`, `${px(slitX + ew)} ${px(h.bottom)}`,
+      `${px(h.right)} ${px(h.bottom)}`, `${px(h.right)} ${px(h.top)}`,
+      `${px(h.left)} ${px(h.top)}`, `${px(h.left)} ${px(h.bottom)}`,
+      `${px(slitX - ew)} ${px(h.bottom)}`, `${px(slitX - ew)} ${px(H)}`
+    );
+  });
+  pts.push(`${px(0)} ${px(H)}`);
+  overlay.style.clipPath = `polygon(${pts.join(',')})`;
+}
+window.addEventListener('resize', () => { if(document.body.classList.contains('pron-check-active')) layoutPronCheckTarget(); });
+window.addEventListener('orientationchange', () => { setTimeout(() => { if(document.body.classList.contains('pron-check-active')) layoutPronCheckTarget(); }, 200); });
+
+// ---- Tap (rewind + replay) / hold (flag) / double-tap (undo the last mark) / swipe, either
+// direction (back to the start of the current sentence) on the target-area overlay ----
+const PRON_TAP_HOLD_MS = 550;
+const PRON_REWIND_STEP_SEC = 3;
+const PRON_MARK_LEAD_SEC = 1.5;   // flags land a bit BEFORE the tap — reaction time, not the tap itself
+const PRON_DOUBLE_TAP_MS = 300;   // a second quick tap within this window is "undo", not two single taps
+const PRON_UNDO_REWIND_SEC = 5;
+const PRON_SWIPE_MIN_PX = 60;              // how far a drag has to travel before it counts as a swipe at all
+const PRON_SWIPE_MAX_VERTICAL_RATIO = 0.6; // keeps a diagonal drag from reading as a horizontal swipe
+let pronHoldTimer = null, pronHoldFired = false;
+let pronTapPending = null;    // timer for a single tap waiting to see if a second one follows (v725)
+let pronGestureStartX = 0, pronGestureStartY = 0, pronSwiped = false;   // v727
+// The most recent mark made in THIS story, for a double-tap to undo — see pronCheckUndo(). Not
+// an index into the flag list: pronCheckMark() stamps this the moment it adds the flag, and it
+// naturally stops applying once the entry changes (a swipe or an auto-advance), since
+// pronCheckUndo() checks entryId against currentEntry before touching anything. v725.
+let pronLastMarkedFlag = null;
+let pronAudioCtx = null;
+function pronBeep(freq, ms){
+  try{
+    if(!pronAudioCtx) pronAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if(pronAudioCtx.state === 'suspended') pronAudioCtx.resume();
+    const osc = pronAudioCtx.createOscillator(), gain = pronAudioCtx.createGain();
+    osc.type = 'sine'; osc.frequency.value = freq;
+    const now = pronAudioCtx.currentTime;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.2, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + ms / 1000);
+    osc.connect(gain); gain.connect(pronAudioCtx.destination);
+    osc.start(now); osc.stop(now + ms / 1000 + 0.02);
+  }catch(e){}
+}
+function pronCheckOverlayDown(e){
+  if(e.target.closest('#pronCheckExitBtn')) return;   // v725: its own click handles this, not a mark
+  if(typeof countTitleTap === 'function') countTitleTap();   // v728: the overlay sits on top of the masthead and swallows its click, so feed the same 5-tap owner-unlock counter directly — otherwise there's no way back to the menu that turns this overlay off
+  if(!pronCheckMode || !audioEl) return;
+  e.preventDefault();
+  pronHoldFired = false;
+  pronSwiped = false;   // v727
+  pronGestureStartX = e.clientX; pronGestureStartY = e.clientY;
+  try{ e.target.setPointerCapture(e.pointerId); }catch(err){}   // keeps pointermove reporting even if the finger drifts past the overlay's own edge mid-swipe
+  clearTimeout(pronHoldTimer);
+  const overlay = document.getElementById('pronCheckOverlay');
+  if(overlay) overlay.classList.add('pcHold');
+  pronHoldTimer = setTimeout(() => { pronHoldFired = true; pronCheckMark(); }, PRON_TAP_HOLD_MS);
+}
+// A drag past the threshold, either direction, cancels the hold/tap gestures in favor of the
+// swipe-back-to-sentence-start gesture — checked on every pointermove rather than waiting for
+// pointerup, so it also cuts the hold timer short (no mark should land mid-swipe).
+function pronCheckOverlayMove(e){
+  if(!pronCheckMode || !audioEl || pronSwiped) return;
+  if(e.target.closest('#pronCheckExitBtn')) return;
+  const dx = e.clientX - pronGestureStartX;
+  const dy = e.clientY - pronGestureStartY;
+  if(Math.abs(dx) < PRON_SWIPE_MIN_PX) return;
+  if(Math.abs(dy) > Math.abs(dx) * PRON_SWIPE_MAX_VERTICAL_RATIO) return;
+  pronSwiped = true;
+  clearTimeout(pronHoldTimer);
+  if(pronTapPending){ clearTimeout(pronTapPending); pronTapPending = null; }
+  const overlay = document.getElementById('pronCheckOverlay');
+  if(overlay) overlay.classList.remove('pcHold');
+  pronCheckSwipeBack();
+}
+function pronCheckOverlayUp(e){
+  if(e.target.closest('#pronCheckExitBtn')) return;   // v725
+  clearTimeout(pronHoldTimer);
+  const overlay = document.getElementById('pronCheckOverlay');
+  if(overlay) overlay.classList.remove('pcHold');
+  if(!pronCheckMode || !audioEl) return;
+  if(pronHoldFired || pronSwiped) return;   // v727: a swipe already did its own thing in pronCheckOverlayMove
+  // A quick tap doesn't act right away — it waits PRON_DOUBLE_TAP_MS to see whether a second
+  // one follows. If one does (this branch), that's the double-tap-undo gesture, and NEITHER tap
+  // gets treated as a rewind. If not, the pending timeout below fires the normal single tap.
+  if(pronTapPending){
+    clearTimeout(pronTapPending);
+    pronTapPending = null;
+    pronCheckUndo();
+    return;
+  }
+  pronTapPending = setTimeout(() => { pronTapPending = null; pronCheckTap(); }, PRON_DOUBLE_TAP_MS);
+}
+function pronCheckOverlayCancel(){
+  clearTimeout(pronHoldTimer);
+  const overlay = document.getElementById('pronCheckOverlay');
+  if(overlay) overlay.classList.remove('pcHold');
+}
+function pronCheckTap(){
+  if(!pronCheckMode || !audioEl) return;
+  pronBeep(560, 70);
+  try{ navigator.vibrate && navigator.vibrate(12); }catch(e){}
+  mediaSeekBackward(PRON_REWIND_STEP_SEC);
+  if(audioEl.paused) startAudioPlayback();
+}
+// Swipe, either direction: back to the START of whichever sentence is playing right now (not a
+// fixed number of seconds, so it lands cleanly at the sentence boundary regardless of how far
+// into it the swipe happened) — a distinct two-tone "bing" tells it apart from the plain tap's
+// single tick and the undo's descending two-tone.
+function pronCheckSwipeBack(){
+  if(!pronCheckMode || !audioEl) return;
+  const idx = cueIndexForTime(audioEl.currentTime || 0);
+  const backTo = idx >= 0 ? Number(currentCues[idx].start) : Math.max(0, (audioEl.currentTime || 0) - PRON_REWIND_STEP_SEC);
+  audioEl.currentTime = Math.max(0, backTo);
+  setActiveCue(cueIndexForTime(audioEl.currentTime));
+  driveAudioFollow(cueIndexForTime(audioEl.currentTime), true);
+  pronBeep(900, 60);
+  setTimeout(() => pronBeep(1300, 90), 80);
+  try{ navigator.vibrate && navigator.vibrate(16); }catch(e){}
+  if(audioEl.paused) startAudioPlayback();
+}
+// Undoes ONLY the most recent mark, and only while still on the same story it was made in —
+// an older mark, or one from a story since swiped/advanced away from, is left alone (see
+// pronLastMarkedFlag's own comment). Backs playback up 5s past wherever it is now, so a mark
+// caught on the wrong word can be re-approached and re-tapped at the right spot. Plays a
+// distinct two-tone sound (and a longer buzz) so it reads as "undone", not another tap or mark.
+function pronCheckUndo(){
+  if(!pronCheckMode || !audioEl || !currentEntry) return;
+  if(!pronLastMarkedFlag || pronLastMarkedFlag.entryId !== currentEntry.id){
+    pronBeep(220, 90);   // a flat "nothing to undo" clunk — a stray double-tap shouldn't be silent
+    try{ navigator.vibrate && navigator.vibrate(10); }catch(e){}
+    return;
+  }
+  removePronFlag(pronLastMarkedFlag.entryId, pronLastMarkedFlag.ts);
+  pronLastMarkedFlag = null;
+  const backTo = Math.max(0, (audioEl.currentTime || 0) - PRON_UNDO_REWIND_SEC);
+  audioEl.currentTime = backTo;
+  setActiveCue(cueIndexForTime(backTo));
+  driveAudioFollow(cueIndexForTime(backTo), true);
+  if(audioEl.paused) startAudioPlayback();
+  try{ navigator.vibrate && navigator.vibrate([10, 30, 10, 30, 10]); }catch(e){}
+  pronBeep(520, 80);
+  setTimeout(() => pronBeep(300, 120), 100);
+}
+// Best-effort guess at the word(s) being said at time `t`: the matching sentence cue, split
+// into words (reusing cueWords(), the same tokenizer applyCueMarkup() already uses), picking
+// the one at `t`'s proportional position within the cue's start/end span plus a neighbor on
+// each side — a narrow 1-3 word window rather than a single word, since a linear estimate
+// within a sentence can land a word or two off.
+function pronGuessWords(t){
+  if(!currentCues.length) return { text: '', cueIdx: -1, w0: 0, wc: 0 };
+  let idx = cueIndexForTime(t);
+  if(idx === -1){
+    for(let i = currentCues.length - 1; i >= 0; i--){ if(t >= Number(currentCues[i].start)){ idx = i; break; } }
+  }
+  if(idx === -1) idx = 0;
+  const cue = currentCues[idx];
+  const words = cueWords(cue.text);
+  if(!words.length) return { text: '', cueIdx: idx, w0: 0, wc: 0 };
+  const span = Math.max(0.1, Number(cue.end) - Number(cue.start));
+  const frac = Math.min(1, Math.max(0, (t - Number(cue.start)) / span));
+  const center = Math.round(frac * (words.length - 1));
+  const w0 = Math.max(0, center - 1);
+  const w1 = Math.min(words.length, center + 2);
+  return { text: words.slice(w0, w1).join(' '), cueIdx: idx, w0, wc: w1 - w0 };
+}
+// Speaks the guessed word(s) back so a wrong guess is obvious right away, by ear, without
+// looking — independent of ttsAvailable()/the reviewer-only narration fallback: this is a short
+// confirmation chirp, not a substitute for a recording, so it has no reason to be gated the
+// same way.
+function pronSpeakConfirm(text, after){
+  if(!TTS_API || !text){ setTimeout(after, 900); return; }
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.rate = 0.95;
+    let done = false;
+    const finish = () => { if(done) return; done = true; setTimeout(after, 500); };
+    u.onend = finish; u.onerror = finish;
+    setTimeout(finish, 4000);
+    speechSynthesis.speak(u);
+  }catch(e){ setTimeout(after, 900); }
+}
+// ---- v727: a yellow highlighter mark on the flagged word(s) themselves, right in the article
+// text, so a flag is visible at a glance while reading/reviewing it later — not only inside the
+// Flagged Pronunciations panel. Rides on cueEls, the same per-sentence elements applyCueMarkup()
+// already wraps for the narration sentence-highlight, so this never has to re-parse the article.
+function pronWordMatchesIn(el){
+  const re = /[A-Za-z0-9]+(?:['\u2019][A-Za-z0-9]+)*/g;
+  const out = [];
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+  let node;
+  while((node = walker.nextNode())){
+    if(node.parentElement && node.parentElement.closest('mark.pronMarkedWord')) continue;   // already marked — don't nest
+    const s = node.nodeValue;
+    re.lastIndex = 0;
+    let m;
+    while((m = re.exec(s))) out.push({ node, start: m.index, end: m.index + m[0].length });
+  }
+  return out;
+}
+function pronHighlightWordsInEls(els, w0, wc){
+  if(!els || !els.length || !wc) return;
+  let matches = [];
+  els.forEach(el => { if(el && el.nodeType === 1) matches = matches.concat(pronWordMatchesIn(el)); });
+  const target = matches.slice(Math.max(0, w0), Math.max(0, w0) + Math.max(1, wc));
+  // Wrap highest offset first: inserting a <mark> splits its text node but never touches an
+  // earlier offset in the same node, so working back-to-front keeps every other offset valid.
+  target.slice().reverse().forEach(({ node, start, end }) => {
+    if(!node.parentNode) return;
+    try{
+      const range = document.createRange();
+      range.setStart(node, start);
+      range.setEnd(node, end);
+      const mark = document.createElement('mark');
+      mark.className = 'pronMarkedWord';
+      range.surroundContents(mark);
+    }catch(e){}
+  });
+}
+// Highlights one flag's word(s), tagged with its ts so it can be found and removed precisely
+// later (pronUnhighlightFlagInDom). A no-op if this flag's entry isn't the one on screen, or its
+// cue never matched the DOM (applyCueMarkup can skip a cue whose text moved since the audio was
+// generated — same as the sentence-highlight it rides on simply not lighting up either).
+function pronHighlightFlagInDom(entryId, flag){
+  if(!currentEntry || currentEntry.id !== entryId) return;
+  if(!flag || flag.cueIdx == null || flag.cueIdx < 0 || !flag.wc) return;
+  pronHighlightWordsInEls(cueEls[flag.cueIdx], flag.w0, flag.wc);
+  document.querySelectorAll('mark.pronMarkedWord:not([data-ts])').forEach(m => { m.dataset.ts = String(flag.ts); });
+}
+// Re-applies every still-open ("To Fix") flag's highlight right after the article's cues get
+// (re)matched to the DOM — e.g. opening the story fresh — so marks made in an earlier visit
+// reappear, not just the moment a flag is created.
+function pronHighlightAllFlagsInDom(entryId){
+  if(!entryId) return;
+  const all = loadPronFlags();
+  (all[entryId] || []).forEach(flag => pronHighlightFlagInDom(entryId, flag));
+}
+// Undoes one flag's highlight (undo / resolved-to-fixed / deleted from the panel) without
+// touching any other flag's mark, via the data-ts tag pronHighlightFlagInDom left on it.
+function pronUnhighlightFlagInDom(ts){
+  document.querySelectorAll('mark.pronMarkedWord[data-ts="' + ts + '"]').forEach(mark => {
+    const parent = mark.parentNode;
+    if(!parent) return;
+    while(mark.firstChild) parent.insertBefore(mark.firstChild, mark);
+    parent.removeChild(mark);
+    parent.normalize();
+  });
+}
+function pronCheckMark(){
+  if(!audioEl || !currentEntry) return;
+  const flagTime = Math.max(0, (audioEl.currentTime || 0) - PRON_MARK_LEAD_SEC);
+  const guess = pronGuessWords(flagTime);
+  const flag = addPronFlag(currentEntry.id, flagTime, guess.text, guess.cueIdx, guess.w0, guess.wc);
+  pronLastMarkedFlag = { entryId: currentEntry.id, ts: flag.ts };   // v725: what a double-tap would undo
+  try{ navigator.vibrate && navigator.vibrate([18, 45, 18]); }catch(e){}
+  pronBeep(780, 110);
+  pronHighlightFlagInDom(currentEntry.id, flag);   // v727: yellow highlighter mark on the word itself
+  const wasPlaying = !audioEl.paused;
+  audioEl.pause();
+  pronSpeakConfirm(guess.text, () => { if(wasPlaying && audioEl) startAudioPlayback(); });
+}
+
+// ---- The guided review walk (Menu -> Flagged Pronunciations -> Review All, or a single flag
+// tapped from that list) ----
+let pronReviewCurrent = null;   // {entryId, flagTs, flagT, flagText} or null — which flag the strip is showing
+let pronReviewEntryOrder = [];  // set only by "Review All" — the stories still to come after this one
+let pronReviewPendingSeek = null;   // {entryId, apply} — consumed by initAudio's loadedmetadata listener once the newly-opened entry's audio is ready
+const PRON_REVIEW_LEAD_SEC = 2;   // land a touch before the flagged moment, for context
+// Shared by the review walk, a single row tapped from either list tab, and "Fixed" playback:
+// opens the entry (if it isn't already the one on screen) and seeks to just before time `t`
+// once its audio is actually ready — see pronReviewPendingSeek and initAudio's loadedmetadata
+// listener, the same hand-off pendingMediaAutoplay (v720) already uses for this. Returns false
+// only if the entry no longer exists (e.g. content was removed after the flag was saved).
+function seekAndPlayEntryAt(entryId, t){
+  const entry = getEntry(entryId);
+  if(!entry) return false;
+  const seekTo = Math.max(0, t - PRON_REVIEW_LEAD_SEC);
+  const applySeek = () => {
+    if(!audioEl || !currentEntry || currentEntry.id !== entryId) return;
+    audioEl.currentTime = seekTo;
+    setActiveCue(cueIndexForTime(seekTo));
+    driveAudioFollow(cueIndexForTime(seekTo), true);
+    startAudioPlayback();
+  };
+  if(currentEntry && currentEntry.id === entryId && audioEl){
+    applySeek();
+  }else{
+    pronReviewPendingSeek = { entryId, apply: applySeek };
+    openArticle(entry, { peek: false, fromSearch: true });
+  }
+  return true;
+}
+function openPronReviewFlag(entryId, flag){
+  pronReviewCurrent = { entryId, flagTs: flag.ts, flagT: flag.t, flagText: flag.text };
+  if(!seekAndPlayEntryAt(entryId, flag.t)){ pronReviewAdvance(-Infinity, entryId); return; }
+  updatePronReviewStrip();
+}
+// A straight listen to an already-fixed spot (the Fixed tab) — not part of the to-fix queue, so
+// it carries no Next/Fixed strip of its own; the normal bottom play bar is enough once it's
+// playing. Tapping it again later (or after the review walk above moves on) is how Tom confirms
+// a fix actually landed, without having to remember what the old mistake even was.
+function playFixedSpot(entryId, flag){
+  closePronFlagsPanel();
+  seekAndPlayEntryAt(entryId, flag.t);
+}
+// The next flag AFTER `afterTime` in `keepEntryId`'s own (live, possibly just-shortened-by-a-
+// resolve) list if one remains; otherwise the first flag of the next story that still has any,
+// walking pronReviewEntryOrder (empty outside "Review All" — a single flag opened from the list
+// has nothing queued after it). This is deliberately time-based rather than an index into a
+// snapshot: pronReviewResolveCurrent() deletes the current flag first, which would otherwise
+// invalidate any array position taken before the delete.
+function pronReviewAdvance(afterTime, keepEntryId){
+  const all = loadPronFlags();
+  const curList = (all[keepEntryId] || []).slice().sort((a, b) => a.t - b.t);
+  const nextInStory = curList.find(f => f.t > afterTime + 0.001);
+  if(nextInStory){ openPronReviewFlag(keepEntryId, nextInStory); return; }
+  const order = pronReviewEntryOrder;
+  const pos = order.indexOf(keepEntryId);
+  for(let i = pos + 1; i < order.length; i++){
+    const list = (all[order[i]] || []).slice().sort((a, b) => a.t - b.t);
+    if(list.length){ openPronReviewFlag(order[i], list[0]); return; }
+  }
+  endPronReview();
+}
+function pronReviewGoNext(){
+  if(!pronReviewCurrent) return;
+  pronReviewAdvance(pronReviewCurrent.flagT, pronReviewCurrent.entryId);
+}
+// "Fixed" doesn't just discard the flag — it MOVES it to the Fixed list/tab (own storage key),
+// at the same timestamp, so the exact moment can be found and replayed later to confirm the fix
+// actually landed. See playFixedSpot() and the pfTabFixed wiring below.
+function pronReviewResolveCurrent(){
+  if(!pronReviewCurrent) return;
+  const { entryId, flagTs, flagT, flagText } = pronReviewCurrent;
+  removePronFlag(entryId, flagTs);
+  addPronFixed(entryId, flagT, flagText);
+  pronReviewAdvance(flagT, entryId);
+}
+function pronReviewReplayCurrent(){
+  if(!pronReviewCurrent || !audioEl || !currentEntry || currentEntry.id !== pronReviewCurrent.entryId) return;
+  const seekTo = Math.max(0, pronReviewCurrent.flagT - PRON_REVIEW_LEAD_SEC);
+  audioEl.currentTime = seekTo;
+  setActiveCue(cueIndexForTime(seekTo));
+  driveAudioFollow(cueIndexForTime(seekTo), true);
+  startAudioPlayback();
+}
+function endPronReview(){
+  pronReviewCurrent = null;
+  pronReviewEntryOrder = [];
+  updatePronReviewStrip();
+}
+function updatePronReviewStrip(){
+  const strip = document.getElementById('pronReviewStrip');
+  if(!strip) return;
+  if(!pronReviewCurrent){ strip.classList.remove('on'); return; }
+  const entry = getEntry(pronReviewCurrent.entryId);
+  const remaining = pronFlagCount();
+  const textEl = document.getElementById('pronReviewStripText');
+  if(textEl){
+    textEl.textContent = (entry ? entry.n + ' \u2014 ' : '') + '\u201C' + (pronReviewCurrent.flagText || '\u2026') + '\u201D' +
+      (remaining > 1 ? ' \u00B7 ' + remaining + ' left' : '');
+  }
+  strip.classList.add('on');
+}
+function startPronReview(){
+  const all = loadPronFlags();
+  const ids = Object.keys(all).filter(id => (all[id] || []).length);
+  if(!ids.length) return;
+  pronReviewEntryOrder = db.entries.filter(e => ids.includes(e.id)).sort((a, b) => (a.y || 0) - (b.y || 0)).map(e => e.id);
+  const firstId = pronReviewEntryOrder[0];
+  const firstFlag = (all[firstId] || []).slice().sort((a, b) => a.t - b.t)[0];
+  closePronFlagsPanel();
+  openPronReviewFlag(firstId, firstFlag);
+}
+
+// ---- The flags list panel (Menu -> Flagged Pronunciations), two tabs over one row layout ----
+// Shared by both tabs: `all` is whichever store (loadPronFlags/loadPronFixed) this tab shows,
+// `emptyMsg` its placeholder, `delLabel` what the trailing button does (remove a to-fix flag
+// outright vs. forget an already-confirmed fixed one) — the row markup itself is identical.
+function renderPronRowList(body, all, emptyMsg, delLabel){
+  const ids = Object.keys(all).filter(id => (all[id] || []).length);
+  if(!ids.length){ body.innerHTML = '<p class="pronFlagsEmpty">' + emptyMsg + '</p>'; return; }
+  const order = db.entries.filter(e => ids.includes(e.id)).sort((a, b) => (a.y || 0) - (b.y || 0));
+  body.innerHTML = order.map(e => {
+    const list = (all[e.id] || []).slice().sort((a, b) => a.t - b.t);
+    const rows = list.map(f =>
+      '<div class="pronFlagRow" data-entry="' + esc(e.id) + '" data-ts="' + f.ts + '">' +
+        '<button type="button" class="pronFlagPlay" aria-label="Play this spot"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5l12 7-12 7V5z"/></svg></button>' +
+        '<span class="pronFlagTime">' + fmtMmSs(f.t) + '</span>' +
+        '<span class="pronFlagText">' + esc(f.text || '(no guess)') + '</span>' +
+        '<button type="button" class="pronFlagDel" aria-label="' + esc(delLabel) + '">\u00D7</button>' +
+      '</div>'
+    ).join('');
+    return '<div class="pronFlagGroup"><div class="pronFlagGroupHead">' + esc(e.n) +
+      (fmtYear(e.y) ? ' <em>' + esc(fmtYear(e.y)) + '</em>' : '') + '</div>' + rows + '</div>';
+  }).join('');
+}
+function renderPronFlagsPanel(){
+  const body = document.getElementById('pronFlagsList');
+  const allBtn = document.getElementById('pronReviewAllBtn');
+  if(!body) return;
+  const all = loadPronFlags();
+  const any = Object.keys(all).some(id => (all[id] || []).length);
+  if(allBtn) allBtn.style.display = any ? '' : 'none';
+  renderPronRowList(body, all,
+    'No flagged spots yet. Turn on Hands-free Pronunciation Check, then press and hold anywhere on the top half of the screen the moment you hear one.',
+    'Remove flag');
+}
+function renderPronFixedPanel(){
+  const body = document.getElementById('pronFixedList');
+  if(!body) return;
+  renderPronRowList(body, loadPronFixed(),
+    'Nothing fixed yet. Spots move here once you press Fixed during a review walk.',
+    'Forget this fix');
+}
+function setPronTab(tab){
+  const toFixOn = tab === 'tofix';
+  document.getElementById('pfTabToFix').classList.toggle('active', toFixOn);
+  document.getElementById('pfTabFixed').classList.toggle('active', !toFixOn);
+  document.getElementById('pronFlagsList').style.display = toFixOn ? '' : 'none';
+  document.getElementById('pronFixedList').style.display = toFixOn ? 'none' : '';
+  document.getElementById('pronReviewAllBtn').style.display = toFixOn ? '' : 'none';
+  if(toFixOn) renderPronFlagsPanel(); else renderPronFixedPanel();
+  // "Review All" only makes sense for the to-fix queue — re-check its own empty-state hiding
+  // after a tab switch so it doesn't linger visible over an empty to-fix list.
+  if(toFixOn){ const all = loadPronFlags(); if(!Object.keys(all).some(id => (all[id] || []).length)) document.getElementById('pronReviewAllBtn').style.display = 'none'; }
+}
+function openPronFlagsPanel(){
+  closeHamMenu();
+  setPronTab('tofix');
+  document.getElementById('pronFlagsPanel').classList.add('open');
+  document.getElementById('pfScrim').classList.add('open');
+}
+function closePronFlagsPanel(){
+  document.getElementById('pronFlagsPanel').classList.remove('open');
+  document.getElementById('pfScrim').classList.remove('open');
+}
+
+// ---- Wiring ----
+document.getElementById('pronCheckToggle').addEventListener('change', (e) => setPronCheckMode(e.target.checked));
+document.getElementById('pronFlagsBtn').addEventListener('click', openPronFlagsPanel);
+document.getElementById('pronNextUnlistenedBtn').addEventListener('click', () => { closeHamMenu(); pronGoToNextUnlistened(); });
+document.getElementById('pronNextGoBtn').addEventListener('click', pronNextGo);
+document.getElementById('pronNextCancelBtn').addEventListener('click', pronNextCancel);
+document.getElementById('pfClose').addEventListener('click', closePronFlagsPanel);
+document.getElementById('pfScrim').addEventListener('click', closePronFlagsPanel);
+document.getElementById('pronReviewAllBtn').addEventListener('click', startPronReview);
+document.getElementById('pfTabs').addEventListener('click', (e) => {
+  const btn = e.target.closest('.pfTab');
+  if(btn) setPronTab(btn.dataset.tab);
+});
+document.getElementById('pronFlagsList').addEventListener('click', (e) => {
+  const row = e.target.closest('.pronFlagRow');
+  if(!row) return;
+  const entryId = row.getAttribute('data-entry');
+  const ts = Number(row.getAttribute('data-ts'));
+  if(e.target.closest('.pronFlagDel')){ removePronFlag(entryId, ts); return; }
+  const flag = (loadPronFlags()[entryId] || []).find(f => f.ts === ts);
+  if(!flag) return;
+  pronReviewEntryOrder = [];
+  closePronFlagsPanel();
+  openPronReviewFlag(entryId, flag);
+});
+document.getElementById('pronFixedList').addEventListener('click', (e) => {
+  const row = e.target.closest('.pronFlagRow');
+  if(!row) return;
+  const entryId = row.getAttribute('data-entry');
+  const ts = Number(row.getAttribute('data-ts'));
+  if(e.target.closest('.pronFlagDel')){ removePronFixed(entryId, ts); return; }
+  const flag = (loadPronFixed()[entryId] || []).find(f => f.ts === ts);
+  if(!flag) return;
+  playFixedSpot(entryId, flag);
+});
+document.getElementById('pronReviewReplay').addEventListener('click', pronReviewReplayCurrent);
+document.getElementById('pronReviewResolveBtn').addEventListener('click', pronReviewResolveCurrent);
+document.getElementById('pronReviewNextBtn').addEventListener('click', pronReviewGoNext);
+document.getElementById('pronReviewExitBtn').addEventListener('click', endPronReview);
+document.getElementById('pronCheckExitBtn').addEventListener('click', () => setPronCheckMode(false));   // v725
+(() => {
+  const overlay = document.getElementById('pronCheckOverlay');
+  if(!overlay) return;
+  overlay.addEventListener('pointerdown', pronCheckOverlayDown);
+  overlay.addEventListener('pointermove', pronCheckOverlayMove);
+  overlay.addEventListener('pointerup', pronCheckOverlayUp);
+  overlay.addEventListener('pointercancel', pronCheckOverlayCancel);
+  overlay.addEventListener('pointerleave', pronCheckOverlayCancel);
+})();
+updatePronFlagCountUi();
+updatePronFixedCountUi();
+updatePronUnlistenedCountUi();
 
 // ---- Browser text-to-speech narration (v506) ----
 // Entries WITHOUT recorded audio can still be read aloud when the browser has a speech-synthesis
@@ -16285,6 +17368,7 @@ function initTts(d, host){
   cueEls = cues.map(() => []);
   try{
     applyCueMarkup(cues);
+    if(currentEntry) pronHighlightAllFlagsInDom(currentEntry.id);   // v727: re-show any still-open pronunciation flags
     computeCueSectionHeadings();
     if(artFindQuery) artFindRun();   // v583: the markup replaced the text pieces the highlights pointed at
     reapplySearchHighlight(null);    // v687: same for the "=" search highlight
@@ -17091,6 +18175,7 @@ async function wireSentenceCues(d, host){
   cueEls = cues.map(() => []);
   try{
     applyCueMarkup(cues);
+    if(currentEntry) pronHighlightAllFlagsInDom(currentEntry.id);   // v727: re-show any still-open pronunciation flags
     computeCueSectionHeadings();
     if(artFindQuery) artFindRun();   // v583: the markup replaced the text pieces the highlights pointed at
     reapplySearchHighlight(null);    // v687: same for the "=" search highlight
@@ -22539,7 +23624,13 @@ document.getElementById('cmsEnabled').addEventListener('change', (e) => {
   updateManageVisibility();
   render();
 });
-document.querySelector('h1').addEventListener('click', () => {
+// v728: factored out of the h1 click listener below so pronCheckOverlayDown (the hands-free
+// pronunciation overlay, which sits on top of the masthead and — being a touch pointerdown with
+// preventDefault() — suppresses the h1's own synthetic click entirely) can still feed this
+// counter. Without this, turning Hands-free Pronunciation Check on from a device that reaches
+// owner tools only through the 5-tap gesture locks the owner out of ever reaching the menu
+// toggle that turns it back off again.
+function countTitleTap(){
   const now = Date.now();
   titleTaps = titleTaps.filter(t => now - t < 3000);
   titleTaps.push(now);
@@ -22548,7 +23639,8 @@ document.querySelector('h1').addEventListener('click', () => {
     try{ sessionStorage.setItem('owner-session', '1'); }catch(e){}   // v522
     updateManageVisibility();
   }
-});
+}
+document.querySelector('h1').addEventListener('click', countTitleTap);
 
 // ---- Hamburger menu ----
 const hamBtn = document.getElementById('hamBtn');
@@ -22581,6 +23673,7 @@ function setHamMenu(open){
   if(open && typeof checkVersion === 'function' && !pendingReload && Date.now() - lastCheckAt > 60000){
     checkVersion(true);
   }
+  if(open && typeof updatePronUnlistenedCountUi === 'function') updatePronUnlistenedCountUi();   // v727: db may not have been loaded yet at the initial page-load count refresh
   // The hamburger only pulses once it's actually visible again — while the panel is open it's
   // hidden entirely, so the glow is queued for the moment the panel closes, not fired blindly.
   if(!open && hamPulseDue){
