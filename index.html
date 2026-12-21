@@ -23,9 +23,13 @@ touches nothing else in this file. Each sentinel must stay alone on its own line
 job finds them, and why this paragraph can describe them without matching itself). Keep the
 `## vNNN — YYYY-MM-DD` heading shape; it is what both the job and CHANGELOG.md key off.
 CHANGELOG:BEGIN
+## v728 — 2026-12-21
+Ask: when a story's narration ends while Hands-free Pronunciation Check is on, offer to go to the next story that hasn't had a full listening pass yet (5s auto-advance, "Go Now", or "Cancel" to leave hands-free mode entirely) instead of the plain silent auto-advance — and a way to see/start a pass directly from the menu, not only by landing on one via that banner.
+Implementation: a new store, pron-listened-v1 ({entryId: timestamp}), tracks which narrated entries have had a complete pass — separate from the flagged/fixed pronunciation-spot stores. pronNarratedPool() walks the whole dataset chronologically (not filtered() — a listening pass is tracked project-wide, regardless of which region/type filters happen to be active) for every entry with audio; pronNextUnlistenedEntry(afterEntry) finds the next one after it that isn't marked listened, wrapping around the pool once. The recorded-audio 'ended' listener now branches: in hands-free mode it calls markPronListened() on the story that just finished and pronShowNextBanner() (the new #pronNextBanner pill, same shell as the review strip) instead of the plain v721 mediaNextStory({force:true}) — the banner counts down 5s then advances on its own (reusing seekAndPlayEntryAt, the same open-then-seek-and-play hand-off the review walk already uses for a jump to a non-adjacent entry), "Go Now" skips the wait, and "Cancel" calls setPronCheckMode(false) and does not advance. Every other case (hands-free mode off) keeps the exact v721 behavior. #pronNextBanner was added to the same outside-click exclusion list #pronCheckOverlay/#pronReviewStrip/etc. already needed in v726. A new "Next Unlistened Story" hamMenu row (pronGoToNextUnlistened) turns hands-free mode on if needed and jumps straight to the next unlistened entry from wherever the menu was opened; its remaining-count badge refreshes whenever the menu opens.
+
 ## v727 — 2026-12-21
 Ask: a string of mid-drive refinements to Hands-free Pronunciation Check: block the phone's native long-press "Look Up" menu, which was firing instead of the hold-to-mark gesture; redesign the tap/hold target area to be the masthead itself (title + Vatican icon) rather than a fixed top-half band, so the search box and the menu button stay fully normal/live no matter where they sit on screen; add a swipe, either direction, that backs up to the start of whatever sentence is playing, with its own "bing" sound; and highlight the flagged word itself, right in the article text, like a yellow highlighter, so a marked spot is visible at a glance later.
-Implementation: #pronCheckOverlay gained -webkit-touch-callout:none/user-select:none so a hold registers only as pronCheckMark(), never the browser's own text-selection menu. The overlay's rect is now computed live (layoutPronCheckTarget(), called whenever the overlay shows, on resize, and on orientationchange) from header's own bounding box unioned with #hamBtn's (since the mobile breakpoint floats the hamburger button past header's own edge) — then clipped with clip-path:polygon() (a hairline-bridge cutout rather than clip-path:path(), for older Safari/WebKit support) to exclude #hamBtn and .controls, each padded 12px, so taps there fall straight through to the real control underneath (clip-path excludes the clipped area from hit-testing, not just paint) — two dashed #pronExcludeRing outlines mark those two cutouts visually. pronCheckOverlayDown/Move/Up track the drag distance (PRON_SWIPE_MIN_PX=60, capped to a vertical ratio of 0.6 so a mostly-vertical drag doesn't count) and call the new pronCheckSwipeBack() — seeks to cueIndexForTime's current cue start via the existing sentence-sync machinery and plays a two-tone ascending "bing" (pronBeep 900Hz then 1300Hz) distinct from the tap's single tick and the undo's descending tone — instead of starting the hold timer or the tap/double-tap arbitration. For the highlight: pronGuessWords(t) now also returns which cue and which word-index window it guessed (cueIdx/w0/wc), addPronFlag() stores them on the flag, and the new pronHighlightFlagInDom()/pronHighlightWordsInEls() locate those words inside cueEls[cueIdx] (the same per-sentence elements the narration highlight already uses) via a TreeWalker and wrap them in <mark class="pronMarkedWord" data-ts="...">, styled as a yellow reverse-video block; pronHighlightAllFlagsInDom() re-applies every still-open flag's mark right after applyCueMarkup() runs, so marks from an earlier visit reappear on reopening the story, and removePronFlag() (undo, moved-to-Fixed, or deleted from the panel) unwraps the matching <mark> by its data-ts so only that one flag's highlight disappears. Still open from this same conversation, for a later version: the end-of-story "next unlistened story" banner/store.
+Implementation: #pronCheckOverlay gained -webkit-touch-callout:none/user-select:none so a hold registers only as pronCheckMark(), never the browser's own text-selection menu. The overlay's rect is now computed live (layoutPronCheckTarget(), called whenever the overlay shows, on resize, and on orientationchange) from header's own bounding box unioned with #hamBtn's (since the mobile breakpoint floats the hamburger button past header's own edge) — then clipped with clip-path:polygon() (a hairline-bridge cutout rather than clip-path:path(), for older Safari/WebKit support) to exclude #hamBtn and .controls, each padded 12px, so taps there fall straight through to the real control underneath (clip-path excludes the clipped area from hit-testing, not just paint) — two dashed #pronExcludeRing outlines mark those two cutouts visually. pronCheckOverlayDown/Move/Up track the drag distance (PRON_SWIPE_MIN_PX=60, capped to a vertical ratio of 0.6 so a mostly-vertical drag doesn't count) and call the new pronCheckSwipeBack() — seeks to cueIndexForTime's current cue start via the existing sentence-sync machinery and plays a two-tone ascending "bing" (pronBeep 900Hz then 1300Hz) distinct from the tap's single tick and the undo's descending tone — instead of starting the hold timer or the tap/double-tap arbitration. For the highlight: pronGuessWords(t) now also returns which cue and which word-index window it guessed (cueIdx/w0/wc), addPronFlag() stores them on the flag, and the new pronHighlightFlagInDom()/pronHighlightWordsInEls() locate those words inside cueEls[cueIdx] (the same per-sentence elements the narration highlight already uses) via a TreeWalker and wrap them in <mark class="pronMarkedWord" data-ts="...">, styled as a yellow reverse-video block; pronHighlightAllFlagsInDom() re-applies every still-open flag's mark right after applyCueMarkup() runs, so marks from an earlier visit reappear on reopening the story, and removePronFlag() (undo, moved-to-Fixed, or deleted from the panel) unwraps the matching <mark> by its data-ts so only that one flag's highlight disappears.
 
 ## v726 — 2026-12-20
 Ask: hitting Play then tapping the pronunciation-check overlay closed the whole story instead of backing up or flagging — and separately, the only visible sign of the tap area was the small instruction pill, so it wasn't clear how far the real target area actually extended; wants a thick red ring drawn right on its edges.
@@ -3649,6 +3653,25 @@ CHANGELOG:END
     -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
   }
   #pronReviewStrip.on{display:flex;}
+  /* v727: same pill shell as #pronReviewStrip, for the end-of-story "next unlistened story?" offer */
+  #pronNextBanner{
+    position:fixed; left:50%; top:calc(10px + env(safe-area-inset-top, 0px)); transform:translateX(-50%);
+    z-index:152; display:none; align-items:center; gap:10px;
+    max-width:min(560px, 94vw);
+    background:rgba(10,20,48,.92); border:1px solid rgba(201,165,66,.4);
+    border-radius:999px; padding:9px 10px 9px 16px;
+    box-shadow:0 6px 24px rgba(0,0,0,.5);
+    -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+    font:600 13px/1.3 -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; color:rgba(255,255,255,.9);
+  }
+  #pronNextBanner.on{display:flex;}
+  #pronNextBanner .pnbText{white-space:nowrap;}
+  #pronNextGoBtn, #pronNextCancelBtn{
+    flex:none; border-radius:999px; border:none; cursor:pointer; font:600 13px/1 inherit;
+    padding:8px 14px;
+  }
+  #pronNextGoBtn{background:var(--gold-bright, #e8cd7e); color:#1a1208;}
+  #pronNextCancelBtn{background:rgba(255,255,255,.12); color:rgba(255,255,255,.85);}
   #pronReviewStripText{
     color:rgba(255,255,255,.88); font-size:13px; overflow:hidden; text-overflow:ellipsis;
     white-space:nowrap; flex:1 1 auto; min-width:0;
@@ -4475,6 +4498,15 @@ CHANGELOG:END
         <span class="pName">Flagged Pronunciations <span id="pronFlagCountMeta"></span></span>
         <span class="pChev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span>
       </button>
+      <!-- v727: a way to pick up a listening pass directly, rather than only ever landing on an
+           unlistened story via the end-of-story banner — turns on Hands-free Pronunciation Check
+           if it isn't already on, and jumps straight to the next (chronologically) story that
+           hasn't had a complete pass yet. -->
+      <button class="pRow pronCheckRow" id="pronNextUnlistenedBtn">
+        <span class="pTile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span>
+        <span class="pName">Next Unlistened Story <span id="pronUnlistenedCountMeta"></span></span>
+        <span class="pChev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span>
+      </button>
       <button class="pRow" id="manageBtn">
         <span class="pTile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="8" cy="17" r="2" fill="currentColor" stroke="none"/></svg></span>
         <span class="pName">Manage</span>
@@ -4901,6 +4933,15 @@ CHANGELOG:END
   <button type="button" id="pronReviewResolveBtn">Fixed</button>
   <button type="button" id="pronReviewNextBtn">Next</button>
   <button type="button" id="pronReviewExitBtn" aria-label="Stop reviewing">&times;</button>
+</div>
+<!-- v727: shown when a story's narration ends while Hands-free Pronunciation Check is on —
+     offers the next (chronologically) story that hasn't had a full listening pass yet, with a
+     5s default auto-advance so a hands-free drive never needs a touch, "Go Now" to skip the
+     wait, and "Cancel" to leave hands-free mode entirely instead of moving on. -->
+<div id="pronNextBanner">
+  <span class="pnbText">Next unlistened story in <span id="pronNextCountdown">5</span>s&hellip;</span>
+  <button type="button" id="pronNextGoBtn">Go Now</button>
+  <button type="button" id="pronNextCancelBtn">Cancel</button>
 </div>
 <!-- The full list of flagged spots, grouped by story — opened from Menu → Flagged
      Pronunciations. Same left-slide shell/behavior as .browsePanel (see its own comment), kept
@@ -6049,7 +6090,7 @@ const DB_KEY = 'catholic-timeline-db';
 // Bumped by hand each time a new build is produced — matches the HTML comment at the very
 // top of the file. Shown in the Manage top bar so it's easy to confirm which build a given
 // site is actually running, without having to view source.
-const APP_VERSION = 'v727';
+const APP_VERSION = 'v728';
 const LL_ICON = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABaCAYAAABHeVPzAAAdK0lEQVR42u1ceXyU1dU+5977vu/sk4WQsBhxQSWCG9SqRQGtn0pFoZpYq4hWhW5+KrWttcskWrVW1Go/rYpaldWM4k5dEIhWFBC0sonIkkACZJ195l3uPd8fM0HQAAETRJv7R+b3yzbvnOW5z3nOuRfhW7yIABdWjuAjK0cC57c6StEuP1+wYIQYNarG2elb2ux7xgwdVtb7eJvocMtWAw3BB+gGK9YYCzAGOhGYllRxx5bNliNrAWijR3dticXTdQuX1a264c6aTwHA2vU5QgIqQWFVFQHALg+B3zajh0LAKkeGGBtV5exqbsB7bzm9ZPId72yj6nKGFWGZ+7773VmXnFYY9F1eXOgZmkpbhwb9rgDjDBxHgpQEUhIooh3GQkTgHIBzBpwx4BwhkbTBcmSjS2eNsYRV39CcejXo05dcdeuLa5YsaY197oxqDlChELOOwG9PtIcYhFfjToaFp/7y/dKBpb1HD+gf/C4IPGrNmqbpZ/rhUawIy1B5mX7pladdm5dvTPDo/DucMbAdCZYtQRE5pAABCAEQEWHHC2XfjCjrXQIEQgRCQMYYMsERNM6BCQTbkhBLWCsk0aI1G1pm/+Hh595dtgxsAACqLudQHlb4zY/4EKusPBYRKyQAwG0/O/2Q8jEDx2icXZwfdJ3sSOUt6uOH+s2xqaUjH56oiODj5y8f27swcFvArw+2pYJU2naAABkDJEDE/QxMIiBEIiIkAiIgYB6XxjSNgWlLJ5YwVyVM+4mHHlk548EXlrZ80zMAicoZYjbi3519+eC+hZ7rA359tNvQ+iqpIJY0ldejUyRmvnHoWY+MDl13cuDKC4+f0ivffa3jEGRMRyICIiLr8odDACIARaQQQCkC7nEJ5JxBJuNsiKXtx6UFz+A3FW4QqxQAwIwp5x9zynF9b/a6xY/z/IaWSFngSLIJiCECIoA149kNhw8+1p133NElYb/fODaWsCQCIGPIiA7YUysilIbONcEZJC3nk0VL627+xjmAFoQEjqpyRpQV+R66a/RNvfK8v/H7dHc8aZFSpBCRIQJKRU5xoUes3xL5U1riPw8r9ixFgJJE0rYZQ+1APrMikoYmOCBBPGG/um5j2z3fv6Z6IQCQ+GZBTggRq5y5j5QPP+Howv8ryHcfH0uYEE2YDkMUnCGnHBa7dM4jscz6Jf9pnH/+iAH/VgpK0mnL4ZxpByrqEQGkIulxaTyRsrY3tiSvO/GH08KfZzJ1PfZ1F7UkIkCsUp+9fs2vTz2h+E2PRzu+LZZxKIs1AnYi2EQEmuC4rTG59TuDe9+t6/zQVNqSnDNx4CAna3yfR+fRWOb9D9a2nHriD6eFiYhRKMRydPbgzwAiQgAgRNQ+fe0nDxxS4p/UFs8oIJTthv/iYgwxlbGhIN/zPU0wjCZMJRjjnTW+IlJZVoT7BdEIAI4i5XVrvDWSXnz7Y8vGPDprWfOCBSMEIjq7POtBZ/Dqcr7rx65ERMS1c69+7JCSwKTWaMYBQkQEvrf/xRmgIxUxREZ7drJSRFIpIk0w8Ht05nFrSAS0n5ivDI1jxrSblq6oH//orGXNC0KhL1bdB1clTAQI4c8r1BEjRoiFC39BiBXy09euvqe0JDC5LZZxOMcugRHKFlOKgNDvMZihc0hmbCedthtbo5mNigiDfv1ol64V7sdnkYbOYX1dZOyw8mmvdCB57FgHBQRVV5fzLJ8Pyw+fnzCSgC5+cf4ntyBWxFa+cvWk0j7+yZFoxmIM9a9i/Cw0KMWQSV0TmtelcYcUtEXMJSnTWrp8zbbP+hf5jygIuo8N+PTBLkPkZcGo84GqiJw8v0vUbYs+Nqx82itE1Ryxwtnd74uDhNPLGXf+IH/4yf1+Hyz0TN7eELu+6u9LYi//bdzgojzjr7GEpQBB218morJCjpQKeNBvMMEZS2XkpxsbIi9/tqn5NUKe17+3/6xzTjtiEpE6xtAFmKYDtlT7hBFERLpgLJawNr85b/0fiUIMKiv2GDLs65QQiAgRq9TyZ8ePPuv00n+X9g38Kt6WWrNo8fqpAICDBxfe53WLgFREOSlmn6UBx1FScIb5AZdwG0K2tKZf3Lg5Oq7ywZpzSNGnQ0/of9Pwof3Dgwf2+ikAHWPZUsUSGWVJtc/ZRQDS0DXW0Bi77ZdTarZBeDViFai9/d3XAjkVWawXK1+6qqpPL88tBAC6zuW2ptTfjjrvsZuWzxk/4cjS/CeTadvZHdvZI74DSE1w4fNoEIll2kxbTX/z35sejESSVH5u2WiPV7vJ79P7SUUQi5sKEAgB2P44Ovee0uvReVs0/U7pmY+eRdXlCsrDO1TPgwaCcpgo5/x9bOFpJ/R5OuDTR8cSliIABTbikk8apt9//7lGcYHnd0oRsX0wSLvhdc6Fx6OJeMLcUlsfe/g3d8178ISjB4irLjn6D0G/flnAa/RqjWagLZaRkJMkvtqHymJdOm2nN9ZHbkAEG1aVMazYO4sSB55iVsgXHxxz3HeH9HkmP+A6pjWasRFB6JoQ6Yy17fIb5360fM74CflB99HRhOlw1jnWoxRJwRn3e3XREs00NjWk7j1m9BMPDB9S6nrqnrNv8Xtd1wV8uiuWMKGxNeUgIGeIHLpGarALgi5tQ13bHSPGVy+n6nKOFVWyM38rDrSGM/+fl5x17FEFT7sNrW9rNO1wxjRHkXQbnDe2mAsAQOtd4LvJtCUhwB7FslyprxAA8gIuHk+Z8Yam5IOHn/3obQCQ/vRfV/864NV/mx90FUTiJrVGM5Ijsn2FtD1u8JLsYMDQtjYlXxx0/pO35zK80xuIODCwU84Rq5wPw1eW9ylxTxOcG8m0vUMaQAAydA4ej/72vEcvOiU/YAyKJy2Fe4hQIiKlQHrcQkiH7Ja29PTln7b88YJJ4bql1Vdc3LfE+9eCgOuwZMqC1ljGQUQuclpRVxnfkcrxewytpTX90R2PLbsmGywV6ottx6+VBX3wyEQNMSw/nHPF5aX9fdMZY7plS8UQP5cGEIAxBGlBul+/4A8NnXPaQ+grIskYw6DfEBlLLW6KZM7qP+rhCZFYhtfOm/jqoCPzwx5dHBaJZ5xcJSwQALtQBiJHKifoc4lILLNy8eqmsY/OWtYMlSHc26Z7QDMgBzv2x3OuuLx/3+A0W0pFioh/WRrgzW1ptb4h2mfwEQUV0bgJjH05+ts32YBXF6Ylm+u3J+8aeO7UKQAAH78wfnKfIv+tbpfmjSdzen8XQc0X1U0AwqJ8j2hoSsyf9draCTf/tWYLhUIMq6rU/hSH3bfhVoTlB7MvH1taGgwjADqOYh0JXO0fLBY3N+YF3IcCkPbFh5REkjPGfR4NmlvTr7774fbJl970wqdP/WX0oLNOKZ2aH3B9L5myQYFyELrO8IgAirI0k4gw6HexjGln0hnnb5eFXquqqanN7ESr4aBwQPsDzX1o3CknDenzBmfoc6SCvamLmsbBtmVHDMfx+wyRTFmR+qb4708aN+0hAIB1/7rmF/lBV5XL4IXxlOUgAN9fHt9REZcVtkExQB7w6ZixlTRN+XpDc/T2k8ZNX9SuYe0r7HSrAygEDKtATfvLuf3/5/QjajSOh5u2oxgy1gkqSTs7SansRhDw6djUlnpn9YbWX46+9rmPX/m/0SVlR/d9oKSXrzyRskEqJTl+tQ2WcgsAFCIjzlHTBQfd4BCJpE1J9EptfWzq9y6b9fqOqYaKsEKAr7S1iC5XNKEa5xY8YZx44mHVHpc4PJ60pOCd0+Lbjd8OSUIwbmhcbW9N33XflAWVf3/tM3P+Pyu+V3Zk4VM+r35EJG5KhsDYXoyffW9qZyc7tv4sAQPGEUEIhrou0KVzZtsKYimzKZWRm9ZvTlSTha8OvXTamvZne+aZLLx2CcR1R7N81StX3ndE//wbWmNpRzAm9jVElFKOz2uIVMZq2FCXuO7US6fNAQBY8dKV1/Qp8t4rOPdnTNtmiBrtpUAlRcQFQ5fBQXAGHBlIqcC0JDhKSYZgAgGlTDsZT9jLDZdYTEptfG7eukW/vfvtdTtlCAOohPZhgK5aoquN/+7My8/sU+T9ZTSRcfj+GJ/IKQi6RUs082HNotrLLr157hoA0Da8efV9vfK8v0ibDtm2pTrT22UIwDSOGdOJpdL2apcuahlCKpqwmrY2JjdtaUpsTGfsul69tZaokUlcccWbyY6GvaC8jBBRQTcs0XXQA3Djjae4D+njncKRC1Mpxdi+YTAgKr9bF81tqdnz/1M7afzNr8Vm3PmD/BGn9n+id4FnbEs04yAAZ4ztsUImItI0jqmkHdmwtXUWSnpvw+a2tVNmf1S7cmXj9o6dhbmxQQBYuAorF4Lq6mjvNghqp5zL5oz/adnhvf4RiWccjtjp6FeKiHEkl8bZ5q3x2wdf+OSfAEDNmnLeUaeddMjM3gWeoZGYuU/jJLlKVUpJSc5QQwS0pUpKBbVel6hti5obV6xtfsNC9dGPb3i5Eb7iZvp1OgCJCAYMQOPdp366zOPWBlmWQ52dNiMihYho6Fx9uqnt5ydXTH8UAGDh7IrvDOpX+IzbrR2WTNudFuV2dQICQwCl2qttAF1w0DQOQASJtC2BVLotai11ubV/fby2cfH5P53zHkB2fvOgdgBlZylp/vxsv3PZc1dccGRp8Ll0RnaqYY4AoIAkZ4i6EHJjfdv4E8ZNewYAYFn4srMO6Rt4QQjhM01Hco58f1uRRDvGBAkg+wUx2yQhAsYZMk1w8LgFgCJoTdlvv/z6+suurXytHoAAEbs1M8R+yt87io+RIxdKAISAR7vA0IVIZRynMy1UqZTSBOecY2r9luaLT/rhzH8BAKx69arz+vf2V1u29JmWIxnbf+O3Q1HuFQFyX9o1MCQliRwNQCRTtplM2c/Xbovec23lv+oBsNuNv18OaK/8nr797MEDDys8FRGnPn/fhXket7ggnrCgM9EvlVK6xhlDiNRviVx00kUz5wMALH12/Og+hd4XTMvRFMFXLq72xrYMjQvBGYsnrbfWb43fecalM94CAIAfzz5ge4DYd8gKIYUA64dvfziVtpYBAGSkXWboIs92FHG2+7DBnYyvJKQ2NLSOPbliVg0AwIoXx5/fvyT4nO0oLiUpxrre+Jg1PBEBBXy6iMbN+u3NqT+eeNHTT+V+hJWVlVhV1f3sZ78cUF1dzhCr5OqXr/rjoEOKv7d82ZaXAQCOLC0Yrmlcc5RyaA//UyqlhOCMEUY3bW0bc3LFrHcAANa88pNRfXp7qy1balIqYoyx7tjsHEVSE4xrgmFTJD1zXs2GX19TNa8hO31XyXJc/4CyIbEvAtsll4Tlm49ddGJRoeemVCStvN7s0FJJb98gQ+eQzji0O/hXikhwBprA9OaG1Lhh5TPeAQBYHr78tOJC9wu2rdxKKdXVxs/JGgQAMs9vCNNy6jfXx381ZNyTz3zeJkUFAAq+htXpD1teXkZEAEcOKJiiazwAgKwg6C4GANA4+ogIAAl3VxhxgVI3hKzdGr10yNgnFgAALJpdcVK/PoG5CjDgSNUpwW5f6Z1UytE1jgGfIVrakrMWfrD51CHjnnyGKMRCIWifxPtaaoBOZ0B2cq1KfhAeX14YdJ+ZSFlWMODSLVsW5zY0t1I5gocdCGGIShOMf7apbcLQi6e9yBhC9b2jB5aW5D2nazyYNm3FGWNd2bGSihRjiPkBt4jEMhvr6uN/PPGip2bs/HngIFiiM5QTysvopUfO9/Qu9NysstNUPJWySTD2nWvGDemvFDi7gx4Ckl6Xxtdtav3t0IunTyMiVnnTab2+c1zfcMDnGpBM21Iw1mUbriJyEFAE/AZPp+1UXUP0H/fPXHHng9OWtmQn1QA6O7FwcGRAbuN9d+ZlowuCrpNiOXnZdqTsXegpGD3y0DIgSDDWfoYQd2la5/tdYtO22KNDL57+V6JqfuyxyF9/cOL0gqD7+GjCkuIrFFnt57CIQAIQIaLICxgik3HibZHMSxu2tNxxxvjw6p0GAw4aw3feAeVlBADQr8jzv4oIGEPI6maIliXp0L55/2va0q3k58deEQAcSTLP5xJNramF77+//noi4ogoNy+YOLMo33t2JJaxBcd9Pq3SfkwUAJUiRYjIfF6dIyHEUmZk6/bEzA1bWh7//k+eX77rudzwQWf8vUoR7SLbv6ddcnrZwKI3bEfpub/BXU4CKpKcsx2TDIpIuQ3B0qZcUz13w4gb/vJ6ExHB+nmTHjik2Htdc1va5nsR1trzSeW6VEBACEjIQAjBUOMcdB2hNWoCcjavtS39xqsL10/7zZSabTs6VqvKCA8gp+/6DCivJgCEoiLfRV6P5mqNZnaZ02yP3qxWs8P4xBmCacv4/MW146+/87UmAIDlc664vijPdV1zW9oR7MuNFGwXzYBkto8CDBGZSxeoa4wLwQEBoKktaXLOatti6frGltQcofF/nzjuqY920fAB4GCEm33LgOxUPN39q7O9P/rB4Z+5XaLEkdQBz/kS67H9Pk1bvyV69XFjnnwCAOD1qRVjhg0petZxiOeoL3ZwQoU4Y9zn1YEjQjxlAUdMxZNWUzxtLXYZ2ipNiG0frd2+6sKfzfkIAJI7tTLhrbfOECNH1siv0iA/qDKguqKcVUBYDj7KN9Lr1XpnTKkE2/1Rn3bcD/p1rbYh9vd247/8+Ljjvzuk+AnbUZpS9KXJCEQAj1tjLkNAS1s6HUtYb0pHrlz2SeNCF8F/+p0hIoMHh60vNk/kMxfz9j0KsYp2dwLlG+uA8uoyBAQYdFTRGLcumGVLh/ZQuEkC6fNqvDmS/s/1v5v7O0SEuQ+P7TP06JLnAaCX4yj5xWGrXOVAm7ZE313XEP2Hk7LXVz6wpK7IC4mxZ5eJ8Gsr5aKft3RENaGrmuIHJQRlW4wEiChq5098oyDoGplI2YrtpslCBMQ5SsEx9t7HW0edP3HOx8UlJZ73nv7BK70KvKNiCVMK0fFkhJTKSaadRYbOtisFhzAGpUToVaQsAGhDwjauQZOhaZFUxmxZvzn2n1hSrm2si66adNe86DfdAR1mQGVlCKuqUL31yNhSBByazjiEe9gviEj6vYZYs6H5ttHXPvcxAMD8x8/7a+9evlHRuOkIsfvzuUIw0a/YdwYigO0QOI4EpQgQARhjRYwhcI4gOAe3IeCQkiC0pe2P1vr5eCKIQWUID3ams+8ZkKOfq1+6asSh/QMLYwlLdjSr2T4o6/NovKUtPffQsyIXIIbl6ld/MvmwfoF7onHLxk6c7cpdaEHtszo7lXSUe1VKgfR6NKO5NT3r7UWf/vyqqprIV51KO+hpaCRp9jsUgACJEBG+GMU56MFUWkaXrNg+ecD3X5I1T17yP0X57imRuKkYgOhM13NnaMNdXxFyPePCPMOo2xa7a+A5j98MkD09395a/CYvtueqE4/ITo91PIBHBMrj0ljD9sTvK258ae0Dt5192DFHFkxlDAjbu+JfaSiWHE3jTNeYrG2I/mzgOY/fTEQsFAqxqqpvvvH3mgFugxfnjP8loZmIpMet85bW9KI7Zi+duuCfE1wDD/PM9Lr10njKknw/e7mYnYRWRKQKAm7RGk1v2bAxOmn4hFlzs3rOgW+afG0ZYHDmgdwRlo4sZdm2takh+utweLVVXMTvLQgap8SSprPL4Yt9mEYmIikVOV63xjy6JiKxTHj+4rrhwyfMmksLQiKn53xrjL/XDHB281mlIpkXMHjd1vgTI654ZtGHz0+4sm9v789iSdPhjIl9mUYmAMWRkRCo6brgSAhpy17UsD3+QPuYSnV1OcdRVQ58C9cejWXbKo6IO6vMQASgCcaisUxrzarttyyaXXFS/2Lvw5YjJRDwjrIld4FajukgAgAXnKNhMHTpgmVMCRnL2dzSmvpoa0ty6mk/mvU6AFjtTfKKiioJ39K1RwdYlr0t15KhdmpIQI7Po4u6reZfJt30SvOWBRPnaYIbqYyjRAcTEQQAgjP0eXUuGEIsZQGRMk3TSTS1Zpa4DH1pyrTXPfjU4nkPhVdv27ULh986yNk3NVSx2h19rWxoK0PjLBo3Nx593mN3186f+HivAu/xbbFMdnSw4woZM6bTmsk48xmDde+taHh/y+bo8vNG9o8NOn9GYudmeHV1Oc/2n8MHrX5/QB2QH9QasvwfERmCI6Uq8LrE8pXb/vDejEsvKin0/qQ1mnEY292ZLALOOGQsK76utnWtprOPBh3RuxEUh6NGz4i1X8i0cGElHzmySv63GH3vDliV7YI1RZzGvDzTZIi6UiS9Hl20RNLL1m+Orzz/zAFvxFOW3NNZXkREy3GU36uXDj+p3++RIRgah6BHUOv71y1av7nt5UmThv196tTlKaJv3y2++09DK6sIEeA3D9ZsTJvOCo9boCJFgjFavrbxoeHD+tyuCV5s2wo66g8oRUopcghA6RpnboOjVAqUItjWnEpJKZcxhJjP0PoP6+MroCwH/W+0f8cZgAiUO3Kfdht8neA4zKULUd+UWBZw60MK8zznR+PmDuhpH35CAAkAwusRzG1orLE1pUjAJ5G4tbWhKTnP7zcWp9vS9cMum7UJADJfyBbqccBOa2HlKgQAqN+e/NBt6Jc6kgiU8hzWL3BtOmMDQHYIlyg7g2PonLt0IUzLMbe3pJdyYb24ub51+Ygrwu8DQKqjW1Ng4SrEUVXfeqazfw7IsZOVnzXOPbSv/zYpSS8IegZJReDIbGdL5m4oCXp0Ho2ZdZF4pnr5iu1Plk9+eU07u8n2enNnrXZMWVRR+13P/+0L93gGAIBC5WX6tb84o85tiGLbkQoQGeauhwn6dZ5M2S2ticzflqyqf3z85Ne37nxNQbhpNVVUhNV/c4TvvwNyPYF3Z/7oB2VHFM0xbckRgBMRMYbK7RI8lZYvf7hq62/OnTTnk3ajVy6sUt8WpfLrhCCE8jKaOHSo1r848GtdY7ppO1IpIMYQNcHZxi2Rm4+78Om7Pr8Lv1p98VLSnrWfDqDPxxHPC/iMM2JJSyIC45wpw+CqriF69XEXPj1t11lL7LFmFzkAobxaASD2LXLfwhkiZsm+0gSyz+oiVw794dPTiRYIxFE9Ed/VhdiC0AiOiPRB9WWj8wLuU1IZRxIR+Tw631Qf+3PW+KEe43eXA0ZW1kgAgMJ8z2QhOFNKKa9bF62RzNs33F97a7ZAq+qhkN3hgOrqcs4QaP7j5SMCfuPMRMqUus6ZZTnJ5Z81/bympsYJh8PQQyu7cQ8gABxQmne9W+dgWtLxunVj45bI/RdOfG5VFnqqeqCnOxyQu+VKvfXkj8p8Hm10PGU5usb15rbk5tff3HB39iQh9kBPd0FQeS4B+hd7f+736oaUJN26wOaW1J9vvL8mAlDBvulDUAetA0IhYOySZ+Xdvzq1d8BnjEumbOV2Ca0tml455obp00KhEEMM91S33eWAyspqJCI4d+QxFwV9eh/TkrahC7a9JXHfli2Qrjx2NfZsvN20ByAAMFYhq8vLuc/FJ1iWBLdLiNZIal06Gg/nsL8n+rsrA/4Uyt7PbA5LH+/zuoalTMcxDMHbEtaTw695KQ4Q7sH+7nRAZWX2TNVpJ5Rc4XELjgAYjWcSi95b/8/sr1T0RH93OoCxW53QdScHhMbPTGdsCvp1nkw74Ul3vLM1exFfT/R3qwOICEaffsSxeT5jiGUpx3KUE42ZcwAAIHxsj8TZ3Q5AABBMOy97kwnT0hln40U3vT0PEQEreuCn+zMAAPoVe8/LWBIMXVBLa+bN2trajMqeQuyBn+52wB03jjiSAPrZjkOcA5qWmgM93ZUD54ALRh1+uksXfRhDaI2ktzU0N38CAFSZm47rWd1ciBHSECEYIAKallo65mevNmRvpOkpvg5IBuiCn5NIWUoTTBHR1izuV/Ie0xygDNA4Ez6PwRhDqG2I1AAAhMOre+DnQDlgw5bYNZrB7kkmreUPvLji2Rz89Oj+B2j9PxCNaAtwCwwMAAAAAElFTkSuQmCC';
 
 document.getElementById('mgmtVersion').textContent = APP_VERSION;
@@ -7408,7 +7449,7 @@ document.addEventListener('click', (e) => {
   // hold-to-mark or review-strip button tap was ALSO reading as "tapped outside the card" and
   // closing the whole article out from under active playback. .pronFlagsPanel/#pfScrim added
   // for the same reason the other list panels above are.
-  if(hit('#imgLightbox, #photoView, #flyPortrait, #focalUi, #focalNext, #manage, #jsonView, #aboutPanel, .sresults, #hamMenu, .ev, .audioBottomBar, #linkPicker, #saintsPanel, #spScrim, #browsePanel, #brScrim, #pronCheckOverlay, #pronReviewStrip, .pronFlagsPanel, #pfScrim')) return;
+  if(hit('#imgLightbox, #photoView, #flyPortrait, #focalUi, #focalNext, #manage, #jsonView, #aboutPanel, .sresults, #hamMenu, .ev, .audioBottomBar, #linkPicker, #saintsPanel, #spScrim, #browsePanel, #brScrim, #pronCheckOverlay, #pronReviewStrip, .pronFlagsPanel, #pfScrim, #pronNextBanner')) return;
   if(article.classList.contains('open')){
     if(!hit('#article')) closeArticle();
     return;
@@ -15904,12 +15945,22 @@ function initAudio(url, resumeTime){
     apPlayBtn.innerHTML = ICON_PLAY; apPlayBtn.setAttribute('aria-label','Play');
     setActiveCue(-1);
     document.getElementById('article').classList.remove('audio-playing');
+    if(a !== audioEl) return;
+    // v727: hands-free mode marks the finished story listened and offers the next unlistened
+    // one with a 5s auto-advance, instead of the plain v721 silent auto-advance below — Tom
+    // wants to see that moment (and be able to cancel out of hands-free mode there) rather than
+    // just be carried along without any sign anything happened.
+    if(pronCheckMode && reviewMode && currentEntry){
+      markPronListened(currentEntry.id);
+      pronShowNextBanner(currentEntry);
+      return;
+    }
     // v721: a finished narration moves on to the next story on its own, the way a playlist
     // or podcast app continues to the next track — otherwise a drive is interrupted by a
     // silent Play button at the end of every entry, with no way to reach for the phone.
     // Reuses mediaNextStory (the same "next" the CarPlay/steering-wheel button calls) so both
     // paths land on the same neighbor and the same autoplay-once-loaded behavior.
-    if(a === audioEl) mediaNextStory({ force: true });
+    mediaNextStory({ force: true });
   });
   // v542: a fresh recording reaches the site a minute or two after GitHub has it, so a failed
   // load isn't final: try the file straight from GitHub, then the site again after 20 s and 60 s.
@@ -16180,6 +16231,97 @@ function updatePronFixedCountUi(){
 function fmtMmSs(t){
   t = Math.max(0, Math.round(t || 0));
   return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+}
+
+// ---- v727: which stories have had a complete hands-free listening pass — a separate idea from
+// the flagged/fixed pronunciation spots above. {entryId: timestamp}, so "listened" just means
+// "present as a key" (the timestamp itself isn't shown anywhere yet, but costs nothing to keep).
+const PRON_LISTENED_KEY = 'pron-listened-v1';
+function loadPronListened(){
+  try{ return JSON.parse(localStorage.getItem(PRON_LISTENED_KEY) || '{}'); }catch(e){ return {}; }
+}
+function savePronListened(obj){
+  try{ localStorage.setItem(PRON_LISTENED_KEY, JSON.stringify(obj)); }catch(e){}
+}
+function isPronListened(entryId){ return !!loadPronListened()[entryId]; }
+function markPronListened(entryId){
+  const all = loadPronListened();
+  all[entryId] = Date.now();
+  savePronListened(all);
+  updatePronUnlistenedCountUi();
+}
+// Every narrated entry, chronologically — the pool "Next Unlistened Story" and the end-of-story
+// banner both walk. Uses the full dataset rather than filtered() on purpose: a listening pass is
+// tracked across the whole project, not just whatever region/type filters happen to be active.
+function pronNarratedPool(){
+  if(!db || !db.entries) return [];   // the initial top-level count refresh can run before data.json has loaded
+  return db.entries.filter(d => d.audio && (reviewMode || !isReview(d))).slice().sort((a, b) => a.y - b.y);
+}
+function pronUnlistenedCount(){
+  const all = loadPronListened();
+  return pronNarratedPool().filter(d => !all[d.id]).length;
+}
+function updatePronUnlistenedCountUi(){
+  const el = document.getElementById('pronUnlistenedCountMeta');
+  if(el){ const n = pronUnlistenedCount(); el.textContent = n ? '(' + n + ')' : ''; }
+}
+// The next entry after `afterEntry`, in chronological order, that hasn't had a complete
+// listening pass yet — wraps around the whole narrated pool once, so a pass that's reached the
+// chronologically-last story still finds something to come back to. null only once every
+// narrated entry is marked listened.
+function pronNextUnlistenedEntry(afterEntry){
+  const pool = pronNarratedPool();
+  if(!pool.length) return null;
+  const all = loadPronListened();
+  const startIdx = afterEntry ? pool.findIndex(x => x.id === afterEntry.id) : -1;
+  for(let i = 1; i <= pool.length; i++){
+    const cand = pool[(startIdx + i + pool.length) % pool.length];
+    if(!all[cand.id]) return cand;
+  }
+  return null;
+}
+// ---- v727: the end-of-story "go to the next unlistened story?" banner — shown instead of the
+// plain v721 silent auto-advance whenever hands-free mode is on, since Tom wants to see (and be
+// able to back out of hands-free mode entirely from) that moment, not just be carried along.
+let pronNextBannerTimer = null, pronNextTarget = null;
+function clearPronNextBanner(){
+  clearTimeout(pronNextBannerTimer); pronNextBannerTimer = null; pronNextTarget = null;
+  const banner = document.getElementById('pronNextBanner');
+  if(banner) banner.classList.remove('on');
+}
+function pronShowNextBanner(justFinishedEntry){
+  const next = pronNextUnlistenedEntry(justFinishedEntry);
+  const banner = document.getElementById('pronNextBanner');
+  if(!next || !banner) return;   // nothing left unlistened — nothing to offer, just stays stopped
+  pronNextTarget = next;
+  banner.classList.add('on');
+  let secsLeft = 5;
+  const cd = document.getElementById('pronNextCountdown');
+  if(cd) cd.textContent = String(secsLeft);
+  const tick = () => {
+    secsLeft--;
+    if(secsLeft <= 0){ pronNextGo(); return; }
+    if(cd) cd.textContent = String(secsLeft);
+    pronNextBannerTimer = setTimeout(tick, 1000);
+  };
+  pronNextBannerTimer = setTimeout(tick, 1000);
+}
+function pronNextGo(){
+  const next = pronNextTarget;
+  clearPronNextBanner();
+  if(next) seekAndPlayEntryAt(next.id, 0);
+}
+function pronNextCancel(){
+  clearPronNextBanner();
+  setPronCheckMode(false);   // leaves hands-free mode entirely, per Tom's own "or hit cancel and get out of the whole listening mode" spec
+}
+// Turns hands-free mode on if it wasn't already, then jumps straight to the next unlistened
+// story — the menu's own entry point, for starting/resuming a pass without waiting to land on
+// one via the end-of-story banner.
+function pronGoToNextUnlistened(){
+  if(!pronCheckMode) setPronCheckMode(true);
+  const next = pronNextUnlistenedEntry(currentEntry || null);
+  if(next) seekAndPlayEntryAt(next.id, 0);
 }
 
 // On/off switch (Menu -> Hands-free Pronunciation Check). Persisted so it survives a
@@ -16710,6 +16852,9 @@ function closePronFlagsPanel(){
 // ---- Wiring ----
 document.getElementById('pronCheckToggle').addEventListener('change', (e) => setPronCheckMode(e.target.checked));
 document.getElementById('pronFlagsBtn').addEventListener('click', openPronFlagsPanel);
+document.getElementById('pronNextUnlistenedBtn').addEventListener('click', () => { closeHamMenu(); pronGoToNextUnlistened(); });
+document.getElementById('pronNextGoBtn').addEventListener('click', pronNextGo);
+document.getElementById('pronNextCancelBtn').addEventListener('click', pronNextCancel);
 document.getElementById('pfClose').addEventListener('click', closePronFlagsPanel);
 document.getElementById('pfScrim').addEventListener('click', closePronFlagsPanel);
 document.getElementById('pronReviewAllBtn').addEventListener('click', startPronReview);
@@ -16755,6 +16900,7 @@ document.getElementById('pronCheckExitBtn').addEventListener('click', () => setP
 })();
 updatePronFlagCountUi();
 updatePronFixedCountUi();
+updatePronUnlistenedCountUi();
 
 // ---- Browser text-to-speech narration (v506) ----
 // Entries WITHOUT recorded audio can still be read aloud when the browser has a speech-synthesis
@@ -23502,6 +23648,7 @@ function setHamMenu(open){
   if(open && typeof checkVersion === 'function' && !pendingReload && Date.now() - lastCheckAt > 60000){
     checkVersion(true);
   }
+  if(open && typeof updatePronUnlistenedCountUi === 'function') updatePronUnlistenedCountUi();   // v727: db may not have been loaded yet at the initial page-load count refresh
   // The hamburger only pulses once it's actually visible again — while the panel is open it's
   // hidden entirely, so the glow is queued for the moment the panel closes, not fired blindly.
   if(!open && hamPulseDue){
