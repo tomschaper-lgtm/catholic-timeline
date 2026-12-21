@@ -19,6 +19,126 @@ the time.
 
 ---
 
+## v731 — 2026-12-21
+Ask: URGENT follow-up — "That pill shape at the top, it was still showing." Also asked whether the red box/dashed lines/hands-free pron-check options had ever reached the public.
+Implementation: v730 hid #pronReviewStrip, but that's the separate Flagged Pronunciations review-walk strip — the pill actually overlapping the masthead was #pronCheckOverlay's own instruction label (.pcLabel, the "tap to rewind / hold to flag" hint with the X exit button), which was still rendering. Added #pronCheckOverlay .pcLabel{display:none!important}. On the public-exposure question: no code change, since none was needed — Hands-free Pronunciation Check's own switch (#pronCheckRow) is CSS-gated on body.review-on, and Review Mode's own toggle row (#reviewModeRow) is only shown once manageUnlocked() is true, i.e. only after the private masthead 5-tap gesture; both pronCheckMode and reviewMode are plain localStorage flags scoped to one browser/device, never synced server-side, so the overlay/border/pill can only ever appear on a device where the owner personally unlocked and switched it on — it was never reachable by an ordinary visitor.
+
+## v730 — 2026-12-21
+Ask: URGENT, immediately following v729 — "Red box and dashed lines should never show. Nor the pill. Hide all that until further notice."
+Implementation: three forced CSS overrides right after the existing rules — #pronCheckOverlay's border goes transparent, .pronExcludeRing is display:none, and #pronReviewStrip (the instruction pill) is display:none — regardless of pron-check-active/show/on state. Tap/hold/swipe gestures and the masthead unlock counter underneath are untouched; only the visuals are suppressed. A single clearly-marked block, easy to delete to bring them back later.
+
+## v729 — 2026-12-21
+Ask: URGENT — with Hands-free Pronunciation Check on, the masthead 5-tap owner unlock no longer works, so there's no way back into the menu to turn it off (the overlay's own small exit X is the only other way out, and it's currently hard to find/tap reliably — see the next entry).
+Implementation: #pronCheckOverlay sits on top of the masthead and its pointerdown handler calls e.preventDefault() for its own tap/hold/swipe gestures — which, per the Pointer Events spec, suppresses the synthetic click a touch pointer would otherwise fire, so the h1's own click listener (the 5-tap counter) never ran while the overlay was active. The tap-counting logic was factored out into countTitleTap() and is now also called unconditionally at the top of pronCheckOverlayDown(), before anything else runs — so every tap on the masthead counts toward the 5-tap unlock whether or not Hands-free Pronunciation Check is on, restoring the only way back to the menu toggle that turns it off.
+
+## v728 — 2026-12-21
+Ask: when a story's narration ends while Hands-free Pronunciation Check is on, offer to go to the next story that hasn't had a full listening pass yet (5s auto-advance, "Go Now", or "Cancel" to leave hands-free mode entirely) instead of the plain silent auto-advance — and a way to see/start a pass directly from the menu, not only by landing on one via that banner.
+Implementation: a new store, pron-listened-v1 ({entryId: timestamp}), tracks which narrated entries have had a complete pass — separate from the flagged/fixed pronunciation-spot stores. pronNarratedPool() walks the whole dataset chronologically (not filtered() — a listening pass is tracked project-wide, regardless of which region/type filters happen to be active) for every entry with audio; pronNextUnlistenedEntry(afterEntry) finds the next one after it that isn't marked listened, wrapping around the pool once. The recorded-audio 'ended' listener now branches: in hands-free mode it calls markPronListened() on the story that just finished and pronShowNextBanner() (the new #pronNextBanner pill, same shell as the review strip) instead of the plain v721 mediaNextStory({force:true}) — the banner counts down 5s then advances on its own (reusing seekAndPlayEntryAt, the same open-then-seek-and-play hand-off the review walk already uses for a jump to a non-adjacent entry), "Go Now" skips the wait, and "Cancel" calls setPronCheckMode(false) and does not advance. Every other case (hands-free mode off) keeps the exact v721 behavior. #pronNextBanner was added to the same outside-click exclusion list #pronCheckOverlay/#pronReviewStrip/etc. already needed in v726. A new "Next Unlistened Story" hamMenu row (pronGoToNextUnlistened) turns hands-free mode on if needed and jumps straight to the next unlistened entry from wherever the menu was opened; its remaining-count badge refreshes whenever the menu opens.
+
+## v727 — 2026-12-21
+Ask: a string of mid-drive refinements to Hands-free Pronunciation Check: block the phone's native long-press "Look Up" menu, which was firing instead of the hold-to-mark gesture; redesign the tap/hold target area to be the masthead itself (title + Vatican icon) rather than a fixed top-half band, so the search box and the menu button stay fully normal/live no matter where they sit on screen; add a swipe, either direction, that backs up to the start of whatever sentence is playing, with its own "bing" sound; and highlight the flagged word itself, right in the article text, like a yellow highlighter, so a marked spot is visible at a glance later.
+Implementation: #pronCheckOverlay gained -webkit-touch-callout:none/user-select:none so a hold registers only as pronCheckMark(), never the browser's own text-selection menu. The overlay's rect is now computed live (layoutPronCheckTarget(), called whenever the overlay shows, on resize, and on orientationchange) from header's own bounding box unioned with #hamBtn's (since the mobile breakpoint floats the hamburger button past header's own edge) — then clipped with clip-path:polygon() (a hairline-bridge cutout rather than clip-path:path(), for older Safari/WebKit support) to exclude #hamBtn and .controls, each padded 12px, so taps there fall straight through to the real control underneath (clip-path excludes the clipped area from hit-testing, not just paint) — two dashed #pronExcludeRing outlines mark those two cutouts visually. pronCheckOverlayDown/Move/Up track the drag distance (PRON_SWIPE_MIN_PX=60, capped to a vertical ratio of 0.6 so a mostly-vertical drag doesn't count) and call the new pronCheckSwipeBack() — seeks to cueIndexForTime's current cue start via the existing sentence-sync machinery and plays a two-tone ascending "bing" (pronBeep 900Hz then 1300Hz) distinct from the tap's single tick and the undo's descending tone — instead of starting the hold timer or the tap/double-tap arbitration. For the highlight: pronGuessWords(t) now also returns which cue and which word-index window it guessed (cueIdx/w0/wc), addPronFlag() stores them on the flag, and the new pronHighlightFlagInDom()/pronHighlightWordsInEls() locate those words inside cueEls[cueIdx] (the same per-sentence elements the narration highlight already uses) via a TreeWalker and wrap them in <mark class="pronMarkedWord" data-ts="...">, styled as a yellow reverse-video block; pronHighlightAllFlagsInDom() re-applies every still-open flag's mark right after applyCueMarkup() runs, so marks from an earlier visit reappear on reopening the story, and removePronFlag() (undo, moved-to-Fixed, or deleted from the panel) unwraps the matching <mark> by its data-ts so only that one flag's highlight disappears.
+
+## v726 — 2026-12-20
+Ask: hitting Play then tapping the pronunciation-check overlay closed the whole story instead of backing up or flagging — and separately, the only visible sign of the tap area was the small instruction pill, so it wasn't clear how far the real target area actually extended; wants a thick red ring drawn right on its edges.
+Implementation: the document-level "tap outside the open card closes it" click listener (the #article exclusion list a few hundred lines up) didn't know about #pronCheckOverlay/#pronReviewStrip/.pronFlagsPanel/#pfScrim — all body-level siblings of #article, not descendants — so every rewind-tap, hold-to-mark, or review-strip button press also read as "outside the card" and called closeArticle() mid-playback. Added them to that same exclusion list, next to #audioBottomBar/#imgLightbox/etc. Separately, #pronCheckOverlay now draws a 4px solid red border on all four of its own edges (box-sizing:border-box, same rect the tap/hold/double-tap gestures already use) so the real top-half target area is visible at a glance rather than inferred from the small pill alone.
+
+## v725 — 2026-12-20
+Ask: a visible way to turn off Hands-free Pronunciation Check without digging back into the menu, plus a double-tap to undo the most recent mark only — useful while driving, if a press-and-hold catches a word near the one actually meant rather than the right one, so it can be erased and re-approached.
+Implementation: the overlay's top label gained a small X (#pronCheckExitBtn, pointer-events:auto against the label's own pointer-events:none) that calls setPronCheckMode(false); pronCheckOverlayDown/Up both skip it so tapping it never also registers as a rewind-tap or a hold-to-mark. A quick tap no longer acts immediately — pronCheckOverlayUp now holds it in pronTapPending for PRON_DOUBLE_TAP_MS (300ms) to see whether a second quick tap follows; if one does, pronCheckUndo() runs instead of two single taps. pronCheckMark() now stamps pronLastMarkedFlag {entryId, ts} on every new mark (addPronFlag() returns the flag it created); pronCheckUndo() removes exactly that flag, rewinds 5s, and plays a distinct descending two-tone sound — but only while still on the same story the mark was made in, so swiping or auto-advancing away first leaves it alone (a stray double-tap after that gets a flat "nothing to undo" clunk instead).
+
+## v724 — 2026-12-20
+Ask: a hands-free way to flag mispronunciations while driving and listening (no looking at the screen, no hunting for a small button), then review and fix them once parked — and keep a separate record of spots already fixed, so they can be found again and replayed to confirm the fix landed, since "which story, which spot" is easy to forget by the time the recording changes.
+Implementation: Review Mode only (Menu toggle + overlay — see .pronCheckRow/.review-on gating). #pronCheckOverlay covers the top half of the screen while a recorded story plays: a quick tap calls mediaSeekBackward(3s) and resumes; a 550ms press-and-hold calls pronCheckMark(), which guesses the word(s) at that moment via cueIndexForTime()/cueWords() (a small window around the time's proportional position in the matching sentence cue), reads the guess back with speechSynthesis so a wrong guess is caught by ear, and saves {t, text} under localStorage pron-flags-v1, keyed by entry id. Menu → Flagged Pronunciations opens a two-tab panel (To Fix / Fixed); "Review All, in Order" and single-flag taps both call openPronReviewFlag(), which seeks (via the new shared seekAndPlayEntryAt(), reusing the pendingMediaAutoplay hand-off pattern for an entry that isn't already open) and plays from just before the flagged moment. Pressing Fixed moves the flag from pron-flags-v1 to pron-fixed-v1 (addPronFixed) rather than deleting it, then pronReviewAdvance() moves on to the next later flag in the SAME story if one remains, else the first flag of the next story in the queue (time-based lookup against the live, post-delete list, not a snapshot index) — not plain Next, which only skips.
+
+## v723 — 2026-12-20
+Ask: the steering-wheel "next" button works, but "previous" does nothing.
+Implementation: no `previoustrack` action handler had ever been registered — only play/pause/seekbackward/nexttrack. Added one (mediaPrevStory), sharing the same next/prev navigation (mediaGoToNeighborStory, factored out of mediaNextStory) categoryNeighbor/navigateStory already use. Follows the same convention as the in-app section-skip buttons (audJumpSection): more than 3s into the current story restarts it; only near the very start does "previous" actually move to the previous entry.
+
+## v722 — 2026-12-20
+Ask: tall photos show up narrow on CarPlay's square artwork tile (same shape as the photo, just small); crop a square on the photo's focal point instead, since a square fills the tile the way an album cover does.
+Implementation: squareArtworkDataUrl(d) reuses focalGet(d) — the same focal point set in Manage for the hero image, falling back to its 50%/38% default — to center a square crop (the shorter side) on an offscreen 512x512 canvas, cached per image+focal-point so it's only decoded once. updateMediaSessionMetadata() shows the plain photo immediately, then swaps in the cropped square once it's ready (token-guarded against a quick next/previous in between). A cross-origin photo host without CORS headers taints the canvas read — caught, and it falls back to the plain photo exactly as before.
+
+## v721 — 2026-12-20
+Ask: the steering-wheel "next" button works, but reaching the natural end of a narration just stops — it should carry on to the next story on its own, like a playlist.
+Implementation: the recorded-audio `ended` listener now calls mediaNextStory({force:true}) — the same function the CarPlay/lock-screen next-track button calls — so both land on the same next-in-category entry and both auto-start its audio once loaded. mediaNextStory takes an opts.force to treat `ended` (where the just-finished audioEl already reads `paused`) as "was playing" for that purpose, instead of only inferring it from audioEl.paused.
+
+## v720 — 2026-12-20
+Ask: CarPlay (and lock-screen/Bluetooth) controls for a playing narration — play/pause, skip back a couple seconds, and a "next track" that moves to the next story with its own artwork.
+Implementation: Media Session API, recorded audio only (TTS is reviewer-only, so nothing visitors see). updateMediaSessionMetadata() sets title/artist/album/artwork from the open entry, called from updateAudioBarPresence() so it tracks every card-state change. play/pause map straight to startAudioPlayback()/stopAudioPlaybackInPlace(); seekbackward jumps back 5s (MEDIA_SEEK_BACK_SEC) and keeps the sentence cursor/follow-scroll in sync, same as the section-skip buttons; nexttrack reuses categoryNeighbor(currentEntry, 1) — the same chronological neighbor swiping goes to — and if the car was actively playing, auto-starts the new entry's audio once it loads (pendingMediaAutoplay), otherwise just switches the picture without starting playback.
+
+## v719 — 2026-12-20
+Ask: year 1pt smaller; title not bold on name search.
+Implementation: year 17.5px (was 18.5px). Title was already regular weight (400, set in v718) across both name and all-text search — no CSS rule makes it bold in either mode, so nothing changed there.
+
+## v718 — 2026-12-20
+Ask: tone the titles back (not bold, a little smaller), year a tad smaller, more room left of the year, and years right-justified so 2-, 3- and 4-digit years line up on their right edge.
+Implementation: result title 16px at regular weight; year 18.5px (BC 13px), right-aligned in its column with a 2px right margin; column width is the widest year plus 10px, so the extra room is on the left.
+
+## v717 — 2026-12-20
+Ask: the Name | All text toggle's background should be the same dark blue as the bar behind it.
+Implementation: .sbarToggle background is var(--navy-deep), same as .sbar.
+
+## v716 — 2026-12-20
+Ask: no tinted row on hover/selection; name-search rows use the same title font as all-text rows; smaller year with no extra space either side; searched word not bold (underline only).
+Implementation: removed .sresult:hover and the .nameHit gold/glow styling. Year is 20px (BC 14px), and the column is the measured width of the widest visible year plus 4px, with a 10px gap to the title. The matched word inherits normal weight and keeps the gray underline.
+
+## v715 — 2026-12-20
+Ask: the year column follows the years on screen (2, 3, 4 digits) with equal room each side; a little more space before the title; bar background = search-box navy with a lighter blue toggle; darker gray snippet; heavier title; year 1pt bigger.
+Implementation: updateYearCol() sets --yrW from the longest year among the visible rows on every scroll (grid column width eases over .28s), year centered with 8px each side and a 14px gap to the title. Snippets are still fitted at the widest column. Count bar uses --navy-deep, toggle track #1A2B5A. Snippet text #8F9BB5, title weight 500, year 23px.
+
+## v714 — 2026-12-20
+Ask: no "…" around the quoted text; quote starts and ends on whole words; searched word the same gray as the snippet (still bold, gray underline); less padding left of the year.
+Implementation: snippets are cut at word boundaries with no ellipses; after the rows are in the DOM, any snippet wider than its line is trimmed word by word (from the end, then the start) while always keeping the matched word. The searched word inherits the snippet gray, and its underline uses the same color. The year column is only as wide as the longest year in the list, and the row's left padding is 4px.
+
+## v713 — 2026-12-20
+Ask: year bigger, right-justified and top-aligned in its cell so it sits closer to the name; less blank space on the left; snippet a softer gray.
+Implementation: year 22px (BC 15px), right-aligned at the top of its cell; row left padding 16px to 6px and a tighter gap; snippet text #AEB9CF with the matched word kept white, bold and underlined.
+
+## v712 — 2026-12-20
+Ask: year in the card's font, a bit bigger, centered against a unified name + snippet block that never creeps under the number; searched word white (underline only).
+Implementation: result rows are a two-column grid: a fixed year cell (Cinzel bold, 19px, vertically centered across both lines; BC years 14px) and a content cell with the name above the snippet. The matched word keeps the bold underline but is no longer yellow.
+
+## v711 — 2026-12-20
+Ask: no keyboard predictions, autocorrect off, Enter key says Search.
+Implementation: Enter (the Search key) runs the search and closes the keyboard, leaving the results open. Search input gets autocorrect="off", autocapitalize="off", spellcheck="false", enterkeyhint="search", inputmode="search" (plus the existing autocomplete="off"). iOS decides whether the predictive bar is hidden; the Safari arrows/checkmark bar cannot be removed from a page.
+
+## v710 — 2026-12-20
+Ask: more contrast on the sticky category headers; match the era bands' gold gradient with chiseled lettering.
+Implementation: .ssection now uses the .era gradient, inset bevel shadows, Cinzel bold caps in dark navy with a light highlight and dark cut under/over the letters.
+
+## v709 — 2026-12-20
+Ask: if a name is spelled very wrongly because the person is sounding it out, search by how it sounds.
+Implementation: phoneticKey() reduces a word to a consonant skeleton with look-alike sounds merged (ph=f, c/k/q/hard g=k, soft c/z=s, ch/sh=x, d=t, v/w=f; vowels, h and y dropped). When a name search has no exact match, the close-match list is the spelling-based matches followed by any names whose skeleton matches within a small distance (exact skeleton ranks first). Still name-only, still shows "close matches".
+
+## v708 — 2026-12-20
+Ask: drop the category icon from each result; put the year in the freed left column; add a sticky section header (like the timeline's SAINTS band); keep the top bar fixed; open the dropdown slowly downward like it widens.
+Implementation: removed the icon column from search rows (year now sits at the left edge). Results are grouped under sticky .ssection headers (Saints, Councils, Persecutions, Marian Apparitions, Eucharistic Miracles, Events) that stick just below the sticky count bar (--sbarH). Close-match results are now grouped too. The dropdown's height now glides (0.6s) from its old height to the new one, including opening from closed; width still glides on a mode switch.
+
+## v707 — 2026-12-20
+Ask: slower animation.
+Implementation: toggle slide and dropdown width glide now take 0.5s (was 0.28s); text color fade 0.4s.
+
+## v706 — 2026-12-20
+Ask: animate the dropdown's resize between search modes, and slide the toggle's highlight.
+Implementation: the gold highlight is now its own element (.sbarThumb) that slides between Name and All text (0.28s) from the previous mode's position, since the bar is rebuilt on every search. When the toggle is tapped, the dropdown's width glides from its old width to the new one (0.28s), then returns to auto. Typing alone never animates.
+
+## v705 — 2026-12-20
+Ask: make the "=" search underline exactly like the in-story find: thinner, rounded ends, subtle glow.
+Implementation: .searchHit no longer paints its own bar. paintSearchHits() draws one .artFindBox overlay per line fragment of each hit, positioned the same way the in-story find places its boxes (3px tall, 2px radius, same glow), in a new #artSearchLayer. Repainted after the sheet settles and on resize; cleared when the hits are removed.
+
+## v704 — 2026-12-20
+Ask: results list needs a minimum width so the count has room beside the toggle; remove the "=" from the search box.
+Implementation: .sresults min-width is now max(100%, 300px). All-text mode is a flag (searchAllTextMode) instead of a leading "=" in the box: typing "=" or tapping an old "=word" recent turns the flag on and strips the "=" from the box; the toggle flips the flag; emptying the box resets to name search. The yellow ring on the box still shows all-text mode.
+
+## v703 — 2026-12-20
+Ask: no "=" in recent searches; toggle on the left and count on the right; toggle less bright yellow, like the app's gold gradient buttons.
+Implementation: recents display strips a leading "=" (stored term unchanged, so tapping one still reopens all-text mode). Results bar order swapped. Active toggle half uses the .rtBtn gold gradient (#E9CC7A to #C9A542, dark text).
+
+## v702 — 2026-12-20
+Ask: merge the count line and the switch row into one sticky bar: "N found" on the left, a toggle on the right.
+Implementation: one sticky bar at the top of the results dropdown. Left: "N found". Right: a two-part pill, Name | All text, with the current mode filled yellow; tapping it flips the mode and re-runs the search with the keyboard kept up. Replaces the count line and the two switch rows.
+
 ## v701 — 2026-12-20
 Ask: find close matches for misspelled names; tell people they need not type Saint, St. or Eucharistic Miracle.
 Implementation: when a name search finds nothing exactly, entries whose name words are within 1 edit (2 for words of 8+ letters; a swapped pair counts as one) of every typed word are listed as "close matches", best first. A name search ignores "eucharistic" and "miracle(s)" (those entries are named for their place). While 1 or 2 letters are typed, where no results show yet, the dropdown shows a one-line tip. All-text search is unchanged.
