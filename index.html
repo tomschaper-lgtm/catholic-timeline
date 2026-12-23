@@ -1,6 +1,6 @@
 <!--
-VERSION: 723
-DATE: 2026-12-20T17:00:00-06:00
+VERSION: 765
+DATE: 2026-12-23T11:50:00-06:00
 NOTE: Full changelog moved to CHANGELOG.md (repo root) as of v418 — see it for history and the
 current entry format (a short "Ask" separated from technical "Implementation" notes). Kept in
 this VERSION/DATE/CHANGES shape rather than trimmed further, because the GitHub Action that
@@ -23,6 +23,122 @@ touches nothing else in this file. Each sentinel must stay alone on its own line
 job finds them, and why this paragraph can describe them without matching itself). Keep the
 `## vNNN — YYYY-MM-DD` heading shape; it is what both the job and CHANGELOG.md key off.
 CHANGELOG:BEGIN
+## v765 — 2026-12-23
+Ask: (test branch search-unify-test) page wobbles up and down a few px for about 1.5 s after tapping the search box (keyboard rising), repeatable; the tutorial hand's right edge looks cut off.
+Implementation: html and body are position:fixed with overflow hidden so iOS has no document scroll to apply while the keyboard opens (the old scrollTo(0,0) correction ran after the page had already moved, which is what showed). Hand SVG viewBox widened with overflow visible so the right-hand stroke is not clipped; fingertip anchor unchanged.
+## v764 — 2026-12-23
+Ask: (1) pill back to plain Name / All text, row says '0 name matches found' + '97 all text matches'; instead of a glow the Name thumb slides 1/4 over and back after 2 s, repeating every 5 s. (2) Feast 'View all' walkthrough: search box slides shut without fading and faster, hand appears while it closes, then on the Saints panel it taps Name, swipes the list, taps All, and points at the next feast day. (3) First open of the day: sweep from the Eucharistic lane at the far end at normal link speed; with no feast, glide up to the busiest part of the Saints lane.
+Implementation: scheduleModeCounts no longer writes labels; .nudge animates .sbarThumb (modeWiggle .5s) with a 4.5 s repeat while Name=0 and All text>0; runSaintsTutorial rewritten (parallel close/glide/hand, shared helpers moveTo/press, continues into the opened panel); welcomeStart()/welcomeToSaintsHotspot() and goToFeastOfDay no longer uses durationScale 2.4.
+## v763 — 2026-12-23
+Ask: counts at 3 characters like the list; the 'N all text matches' link moves left so its arrow points straight up at All text; arrow taller and thicker.
+Implementation: scheduleModeCounts threshold 3; arrow svg 14x19 stroke 2.6; after render the link's right margin is set so the arrow centre sits under the centre of the All text segment.
+## v762 — 2026-12-23
+Ask: after 2 typed characters the switch reads e.g. '5 Names | 21 All text'; if Name has 0 but All text has hits, glow the whole switch once after a 2 s pause, then stop.
+Implementation: scheduleModeCounts() (130 ms debounce, called from runSearch) counts name+alternate (or close-spelling) hits and all-text hits and writes them into the two segments; the 0-name case starts a 2 s timer that adds .nudge (one 1.9 s gold glow). Any further typing or mode change clears it.
+## v761 — 2026-12-23
+Ask: search box text in the same font as the white results; gold 'Search' when collapsed.
+Implementation: #tlSearch uses the results' system-ui font at 16px in white; its placeholder is gold while the box is collapsed and the muted blue-grey once open.
+## v760 — 2026-12-23
+Ask: left-justify the alternate-name and 'spelling?' tags; alternates white; spelling? italic.
+Implementation: in rows with a tag the name no longer stretches (flex 0 1 auto) so the tag follows it after a 6px space; alternates inherit the name's white; 'spelling?' is italic grey.
+## v759 — 2026-12-22
+Ask: remove the opening Name/All text pill animation (users don't like it); Saints Feast Day list went blank when scrolling across New Year.
+Implementation: (1) v757's intro slide is removed entirely. (2) The Feast-order infinite-loop teleport no longer fires mid-fling: it waits until scrolling has been still 160 ms (iOS drops momentum and renders a blank list when scrollTop is set during a fling); only the very top/bottom 40px of the three copies force an immediate jump.
+## v758 — 2026-12-22
+Ask: switch slide should take half a second; 'spelling?' / alternate tags were being cut to '…' by long Eucharistic Miracle names.
+Implementation: the intro slide to Name is .5s. Tags now sit outside .sname and never shrink; when the name is too long it first drops 'Eucharistic' (Miracle of/at …), then the whole prefix (just the place or person).
+## v757 — 2026-12-22
+Ask: when the search box opens, show All text selected until it is fully open, then slide slowly to Name so the last movement catches the eye.
+Implementation: startModeIntro()/endModeIntro(): on open the Name|All text switch is drawn on All text (look only, real mode stays Name), after 520 ms the thumb glides to Name over 1 s. Tapping during the glide just settles on Name. Not shown when All text is really the mode, or with reduced motion.
+## v756 — 2026-12-22
+Ask: Name search should also match alternate names, and mark fuzzy matches.
+Implementation: Name search now also matches each entry's alt names; an alt-only match shows the matching alternate(s) in parentheses after the name, e.g. 'St. Peter (Cephas)', only the ones that matched. Close-spelling/sound-alike results get a smaller, spaced 'spelling?' tag in the same grey as the all-text snippets.
+## v755 — 2026-12-22
+Ask: (test branch search-unify-test) a Name search with no hits gave a dead-end 'No matches' even when All text had plenty.
+Implementation: the empty Name result now reads '0 matches found' (padded, not italic) on the left; if All text has hits, a tappable 'N all text matches ↑' sits on the right and flips the switch. Nothing changes on its own; if All text is also empty only the zero message shows.
+## v754 — 2026-12-22
+Ask: (test branch search-unify-test) fix the laptop/monitor/iPad problems found in the wide-screen audit.
+Implementation: (1) In landscape/wide windows the main search box is hidden while a full-screen page (Manage, About, article) is open - it was floating over the Manage title. (2) About's X and Manage's title/X now sit on the same centered column as the text instead of the far screen corner (min-width 900px). (3) Manage's Delete/Save bar is limited to the same 900px column. (4) On short wide screens (height 900px or less) Manage's bottom tab bar and button bar are slimmer so the form shows more fields. (5) Opened search box capped at 400px in landscape too (was 520).
+## v753 — 2026-12-22
+Ask: (test branch search-unify-test) when the results list is just barely taller than its space above the keyboard, swiping it up made everything shake; swiping down was solid.
+Implementation: (1) fitSearchList() ignores room changes under 8px and the visualViewport 'scroll' event no longer triggers a refit (iOS nudges the viewport during a drag, which resized the list, which nudged the page again). (2) A list overflowing by 4px or less is treated as not scrollable (overflow-y hidden for the touch). (3) The edge checks in the touchmove guard have a few px of tolerance. (4) .sresults has overscroll-behavior:contain so a drag at the end of the list cannot chain to the page.
+## v752 — 2026-12-22
+Ask: (test branch search-unify-test) the timeline scrolled far past the first and last entries into blank space (250 years each side, about 450+ px at normal zoom); keep just enough room so the AD 0 entries and the newest saints sit comfortably on screen.
+Implementation: START is now 0 and END 2030; the B.C. era and the 250-year buffers are gone. yearToX/xToYear add a fixed pixel margin (PAD_L 130 px, PAD_R 90 px, enough to clear the sticky lane icon and label widths) so the margin no longer grows with zoom; totalWidth() and fitPpy() include it; the first and last era bands stretch to the canvas edges.
+## v751 — 2026-12-22
+Ask: (test branch search-unify-test) make the opened search box cap 400px instead of 560px.
+Implementation: .searchwrap.open is min(100%, 400px) wide. Phones (about 378px) are unchanged; the landscape rule (max 520px) still applies there.
+## v750 — 2026-12-22
+Ask: (test branch search-unify-test) cap the opened search box width (about 560px) for iPad / wide screens.
+Implementation: .searchwrap.open is min(100%, 400px) wide; left-aligned under the title. Phones (narrower than 560px) are unchanged; the landscape rule (max 520px) still applies there.
+## v749 — 2026-12-22
+Ask: (test branch search-unify-test) search panel order is Recents, Favorites, then Upcoming feast days (next 4 + a View all link). View all slowly closes the search box, glides the timeline so the Saints lane icon is mid-screen, shows a pointing hand tapping that icon (it presses in), then opens the Saints list on its Feast view, as a how-to for opening it.
+Implementation: renderRecent() reordered, with a .sviewAll row; runSaintsTutorial() runs the sequence (cancel by tapping anywhere; skipped under prefers-reduced-motion, which just opens the list). searchClosing suppresses the keyboard refit while the box closes.
+## v748 — 2026-12-22
+Ask: (test branch search-unify-test) the Name / All text switch's gold and the list header bars were almost, but not exactly, the same color; make them identical (a little less yellow).
+Implementation: .sbarThumb now uses the same gradient and inner light/shadow as .ssection / .srecentHead (#EBD89D to #CBB166).
+## v747 — 2026-12-22
+Ask: (test branch search-unify-test) every time the search box loses focus, the next tap should default to name search, not all text.
+Implementation: the input's blur handler sets searchAllTextMode=false and refreshes the switch via syncModeUi(false), unless the blur was caused by tapping the Name / All text switch (searchModeTapAt within 800 ms) or focus is back in the box.
+## v746 — 2026-12-22
+Ask: (test branch search-unify-test) search list background should match the top of the search box; section headers stay sticky until one row of their group is left; a favorite shows only under Favorites, not also in Recents.
+Implementation: .sresults background is now var(--navy-deep) (same as .sbox). renderRecent() wraps each section's header plus all rows but the last in .sgroup, and .srecentHead is position:sticky, so each header pins until one row remains and the next header follows with exactly one row between. Recents now skips any id that is in ct-favorites before taking the first 6.
+## v745 — 2026-12-22
+Ask: (test branch search-unify-test) restyle the search list's gold header bars to the look in Tom's reference screenshot: flatter, with a subtle light edge on top and soft shadow below.
+Implementation: .ssection and .srecentHead (FEAST DAYS / RECENTS / FAVORITES and the category bars) now use a gentle #EBD89D to #CBB166 gradient, a 1px #F3EEDB top highlight and a soft bottom inner shadow instead of the old deep gold gradient.
+## v744 — 2026-12-21
+Ask: (test branch search-unify-test) remove the "Searching all text. Type a word to search every article, quote and fact." note that appeared under the box in All text mode with 1-2 letters typed.
+Implementation: in runSearch() the all-text short-query branch now just closes the list (no hint row), the same as a short name search.
+
+## v743 — 2026-12-21
+Ask: (test branch search-unify-test) unclutter the list: no X on Recents rows, no heart on Favorites rows, and plain dates (Dec 23) instead of gold pills on the feast-day rows.
+Implementation: entryRow() no longer draws a remove button (Recents and Favorites rows are icon | year | name); .recentRow is a 3-column grid. Feast rows show .sfeastDate (gold Cinzel text, "Today" or "Dec 23"). Un-favoriting is now done only from the heart on the card. removeRecentEntry() is left in place, unused.
+
+## v742 — 2026-12-21
+Ask: (test branch search-unify-test) Recents keeps 6. Above it, the next 4 saint feast days, each with the gold date pill (or "Today") in place of the icon and year. On a fresh launch with nothing visited, skip the Recents section. The heart and share icons also go at the top of the card, beside the feast-day pill.
+Implementation: renderRecent() draws "Feast days" (upcomingFeasts(4): the next 4 distinct feast days of non-review saints from their "Feast day" facts, the most prominent saint (lowest tier) per day; pill reads "Today" when it is today), then "Recents" (6, header omitted when there are none), then "Favorites" (unchanged). Article header: topActsHtml() adds #artFavTop (heart) and #artShareTop (share) at the right end of .ahYearRow; the bottom heart and share rows remain. One delegated handler keeps every heart in step.
+
+## v741 — 2026-12-21
+Ask: (test branch search-unify-test) when the keyboard drops and the list grows, or comes up and it shrinks, the height must glide slowly like everything else, not jump.
+Implementation: fitSearchList(box, animate) now glides #sResults between its old and new height with the same 0.6s cubic-bezier(.4,0,.2,1) the results list already uses (same searchHeightToken, so a new search or another keyboard change takes over cleanly). Keyboard / window resize events call it with animate=true (coalesced to one frame); drawing a list still sets the limit instantly. During a shrink the max-height is held at the old height until the glide ends.
+
+## v740 — 2026-12-21
+Ask: (test branch search-unify-test) Recents shows only the last 10. Below it, a Favorites section appears only if the visitor has tapped the heart on an article. The heart goes at the bottom of the article: "Add to favorites" with a heart that fills in.
+Implementation: new device-local list ct-favorites ([{id, ts}], newest first; getFavs/isFav/toggleFav). Article end gets an .artFavRow (same heading-rule look as the Share row, placed just above it); a delegated click on #artBody toggles it and redraws the label/heart in place. renderRecent() now draws "Recents" (10 rows, each with an X) and, only when there is at least one favorite, a "Favorites" section (each row has a filled heart that un-favorites it). Favorites live on this device only (like Recents); nothing is sent anywhere.
+
+## v739 — 2026-12-21
+Ask: (test branch search-unify-test) dragging on the 7-item list made the whole page bounce (jitter) and showed a page scroll bar on the right.
+Implementation: when the list has nothing to scroll (it fits), a finger drag on it used to chain to the page, which iOS rubber-banded while the keyboard-focus code kept snapping it back to the top. A non-passive touchmove handler on #sResults now cancels the drag when the list cannot scroll, and cancels it at the top/bottom edge of a list that can, so the drag never reaches the page.
+Cache-bust note: none.
+
+## v738 — 2026-12-21
+Ask: (test branch search-unify-test) put the Name | All text switch back in the top right of the box (instead of the "By name" pill) and drop the "n found" count for now; line the years up in Recents like in the results; drop the "5 min ago" text from Recents.
+Implementation: #sMode is the sliding Name | All text switch again, now pure CSS (two equal columns; the gold thumb translates 100% when .allOn), shown only while the box is open; #searchClear stays just left of it. setSearchCtl() no longer shows the count (kept dormant: flip SHOW_SEARCH_COUNT). Recents rows center the year vertically (the result rows' top-aligned year only works with their taller padding), and the "ago" text is gone (time is still used for sorting).
+
+## v737 — 2026-12-21
+Ask: (test branch search-unify-test) the search list must never run under the keyboard; with the keyboard down and many choices it should grow taller to show more.
+Implementation: fitSearchList() sets #sResults max-height to the room between the bottom of the search box and the bottom of the VISIBLE area (visualViewport.offsetTop + height, which shrinks when the iPhone keyboard is up), minus 10px. It runs whenever the list is drawn and on visualViewport resize/scroll and window resize, so raising or dropping the keyboard re-fits the list at once. Replaces the fixed 50%-of-window height.
+
+## v736 — 2026-12-21
+Ask: (test branch search-unify-test) in Recents, put the category icon to the left of each entry, keep the newest on top, and give each row a small X to remove it.
+Implementation: Recents rows (.sresult.recentRow) are a 4-column grid: category icon (ICONS[d.t]) | year | name + "ago" | X. removeRecentEntry(id) drops the story from ct-search-picks and ct-recent-cards. List is sorted by timestamp, newest first, one row per story.
+
+## v735 — 2026-12-21
+Ask: (test branch search-unify-test) the mode pill just flips "By name" / "All text" when tapped (down arrow, no menu); no tabs and no Favorites: the empty box shows one list called "Recents" of the places last searched or visited, and only the final story chosen from a search is stored (not the typed words); the clear X moves to the left of the pill.
+Implementation: removed #sModeMenu, the .stabs bar and searchTab. renderPanel() now draws a "Recents" header (.srecentHead) and entry rows merged from ct-recent-cards (stories left) and a new ct-search-picks list (id + ts, written by pushPick() when a result row is tapped). Typed search terms are no longer saved (ct-recent-searches is left untouched, just unused). #searchClear now sits before #sMode in the box.
+
+## v734 — 2026-12-21
+Ask: (test branch search-unify-test) the Name / All text switch becomes a plain "Name ▾" pill with a small menu that explains each option; the empty box just says "Search"; the empty-box panel gets three tabs (Recent searches | Visited | Favorites); recent rows are the same height as result rows.
+Implementation: #sMode pill + #sModeMenu replace the #sToggle slider (searchAllTextMode is still the single flag, so all-text logic is untouched; the mode now persists while the box is empty and a tapped recent sets it from its own "=" prefix). renderRecent() now draws renderPanel(): a sticky .stabs bar (gold gradient) and the list for searchTab. Visited reads ct-recent-cards (getRecentCards + getEntry); typing on Visited/Favorites filters that list (pill hidden, placeholder "Filter visited"). Favorites is a placeholder until stories get a star. Recent "=term" rows now show an "All text" tag, which is why "Alphonsus Liguori" appeared twice (one name search, one all-text search). .srecent row height matched to .sresult.
+
+## v733 — 2026-12-21
+Ask: (test branch search-unify-test) after typing a search and then scrolling the timeline, the search box shrank back with the count and Name/All text toggle crammed in and the typed word hidden.
+Implementation: when the results list closes without the box being cleared (viewport scroll or a tap elsewhere calls closeSearchResults), the open-state sync in the search IIFE now also removes showCtl/showCount, so the collapsed box shows just the magnifier, the typed text and the X again, as before.
+
+## v732 — 2026-12-21
+Ask: unify the search box into a single line: search box, result count, Name / All text toggle and a clear X all on one row. Recent searches gets the gold gradient heading. TEST BRANCH ONLY (search-unify-test), not for main yet. Also: drop the tip panel; show a small bubble instead, only when someone types "Saint", "St." or "Eucharistic Miracle".
+Implementation: the box is now .sbox (magnifier, input, count, toggle, X) inside .searchwrap, which grows to the full row width while focused or while its list shows (class open). The list hangs flush under the box (box loses its bottom rounding via hasList). The sticky count/toggle bar inside the dropdown is gone; setSearchCtl() drives the in-box count/toggle: hidden for recent searches and for short queries, toggle-only for the all-text hint, count + toggle for a results list. .srecentHead now uses the same gold gradient as .ssection. The old tip panel is replaced by #sTip, shown by updateSearchTip() only when the whole box text is Saint/St./Eucharistic Miracle in name mode; it fades after 4.5s or on any text change. The dome graphic fades out while search is open (body.searchOpen).
+
 ## v731 — 2026-12-21
 Ask: URGENT follow-up — "That pill shape at the top, it was still showing." Also asked whether the red box/dashed lines/hands-free pron-check options had ever reached the public.
 Implementation: v730 hid #pronReviewStrip, but that's the separate Flagged Pronunciations review-walk strip — the pill actually overlapping the masthead was #pronCheckOverlay's own instruction label (.pcLabel, the "tap to rewind / hold to flag" hint with the X exit button), which was still rendering. Added #pronCheckOverlay .pcLabel{display:none!important}. On the public-exposure question: no code change, since none was needed — Hands-free Pronunciation Check's own switch (#pronCheckRow) is CSS-gated on body.review-on, and Review Mode's own toggle row (#reviewModeRow) is only shown once manageUnlocked() is true, i.e. only after the private masthead 5-tap gesture; both pronCheckMode and reviewMode are plain localStorage flags scoped to one browser/device, never synced server-side, so the overlay/border/pill can only ever appear on a device where the owner personally unlocked and switched it on — it was never reachable by an ordinary visitor.
@@ -1895,23 +2011,47 @@ CHANGELOG:END
   .ev.ecu .ic{box-shadow:0 0 8px rgba(242,201,76,.7), 0 0 2px rgba(242,201,76,.9); border-width:2px;}
   .ev.ecu:hover .ic{box-shadow:0 0 12px var(--council-ecu);}
   /* Timeline search */
-  .searchwrap{position:relative; flex:0 0 224px; width:224px; max-width:min(224px, calc(100vw - 32px));}
+  .searchwrap{position:relative; flex:0 0 224px; width:224px; max-width:min(224px, calc(100vw - 32px)); transition:flex-basis .28s ease, max-width .28s ease;}
+  /* v732: while the box is focused (or its list is showing) it opens to the full row width */
+  .searchwrap.open{flex-basis:min(100%, 400px); width:min(100%, 400px); max-width:min(100%, 400px);}   /* v750: capped at 400px so it stays tidy on iPad / wide windows (phones are narrower, so unchanged) */
   /* NOTE: 16px is the minimum font-size that prevents iOS Safari from auto-zooming
      when an input receives focus. Do not lower these below 16px. */
-  #tlSearch{width:100%; box-sizing:border-box; background:var(--navy-deep); border:1px solid var(--gold); color:var(--parchment); border-radius:18px; padding:10px 34px 10px 15px; font-family:'EB Garamond',Georgia,serif; font-size:calc(19px * var(--txtMed)); line-height:1.25;}
+  /* v732: the visible "box" is .sbox (gold outline, rounded); the input inside it has no border of its own */
+  .sbox{display:flex; align-items:center; gap:8px; box-sizing:border-box; width:100%; background:var(--navy-deep); border:1px solid var(--gold); border-radius:18px; padding:3px 6px 3px 11px;}
+  .sIcon{flex:0 0 auto; width:19px; height:19px; fill:none; stroke:var(--gold-bright, #E9CC7A); stroke-width:2.2; stroke-linecap:round; opacity:.9;}
+  #tlSearch{flex:1 1 0; min-width:0; width:auto; box-sizing:border-box; background:transparent; border:none; color:var(--parchment); border-radius:0; padding:7px 0; font-family:'EB Garamond',Georgia,serif; font-size:calc(19px * var(--txtMed)); line-height:1.25; -webkit-appearance:none; appearance:none;}
+  #tlSearch::-webkit-search-cancel-button{-webkit-appearance:none; display:none;}
+  /* count + toggle: only while a results list is showing (never for recent searches) */
+  .sCtl{display:none; flex:0 0 auto; align-items:center; gap:9px;}
+  .searchwrap.showCtl .sCtl{display:flex;}
+  .sbarCount{display:none; white-space:nowrap; font:15px/1 system-ui,-apple-system,'Segoe UI',sans-serif; color:rgba(255,255,255,.72);}
+  .searchwrap.showCount .sbarCount{display:inline;}
+  /* the list hangs straight off the box: the box loses its bottom rounding while a list is open */
+  .searchwrap.hasList .sbox{border-bottom-left-radius:0; border-bottom-right-radius:0; border-bottom-color:rgba(201,165,66,.45);}
+  /* v732: the "no need to type Saint / St." hint is now a small bubble that fades on its own */
+  .sTip{position:absolute; left:10px; top:calc(100% + 10px); z-index:41; max-width:calc(100% - 20px); box-sizing:border-box; padding:9px 14px; border-radius:16px;
+    background:linear-gradient(180deg,#1B2B5A,#12204A); border:1px solid var(--gold); box-shadow:0 6px 20px rgba(0,0,0,.55);
+    font:15px/1.35 system-ui,-apple-system,'Segoe UI',sans-serif; color:#fff; opacity:0; transform:translateY(-4px); pointer-events:none; transition:opacity .25s ease, transform .25s ease;}
+  .sTip::before{content:''; position:absolute; top:-7px; left:22px; width:12px; height:12px; background:#1B2B5A; border-left:1px solid var(--gold); border-top:1px solid var(--gold); transform:rotate(45deg);}
+  .sTip.show{opacity:1; transform:none;}
+  /* the dome graphic would paint over the wide box, so it steps aside while search is open */
+  body.searchOpen #heroLogo{opacity:0 !important; transition:opacity .25s ease;}
   /* v695: global ("=") search is on: yellow ring and a small label on the box's top edge */
-  .searchwrap.deepOn #tlSearch{border-color:#ffe14d; box-shadow:0 0 0 2px rgba(255,225,77,.4);}
+  .searchwrap.deepOn .sbox{border-color:#ffe14d; box-shadow:0 0 0 2px rgba(255,225,77,.4);}
   /* v702: sticky results bar: count on the left, Name | All text toggle on the right */
-  .sresultsCount.sbar{position:sticky; top:0; z-index:5; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:6px 14px 6px 10px;
-    background:var(--navy-deep); font-family:system-ui,-apple-system,'Segoe UI',sans-serif; font-size:15px; color:#fff;}
-  .sbarToggle{position:relative; display:flex; flex:0 0 auto; padding:2px; border:1px solid var(--gold); border-radius:999px; background:var(--navy-deep); cursor:pointer; -webkit-tap-highlight-color:transparent;}
-  .sbarSeg{position:relative; z-index:1; transition:color .4s ease; padding:6px 13px; border-radius:999px; font:600 13.5px/1 system-ui,-apple-system,'Segoe UI',sans-serif; letter-spacing:.02em; color:rgba(255,236,170,.8);}
+  /* v734: the mode pill (no border, small triangle) and its explanatory menu */
+  .sbarToggle{position:relative; display:none; grid-template-columns:1fr 1fr; flex:0 0 auto; padding:2px; margin:0; border:1px solid var(--gold); border-radius:999px; background:var(--navy-deep); cursor:pointer; -webkit-tap-highlight-color:transparent;}
+  .searchwrap.open .sbarToggle{display:grid;}
+  .sbarSeg{position:relative; z-index:1; text-align:center; white-space:nowrap; padding:6px 12px; border-radius:999px; font:600 13.5px/1 system-ui,-apple-system,'Segoe UI',sans-serif; letter-spacing:.02em; color:rgba(255,236,170,.8); transition:color .3s ease;}
   .sbarSeg.on{color:#1A1F33;}
-  .sbarThumb{position:absolute; top:2px; bottom:2px; left:0; width:0; border-radius:999px; z-index:0; pointer-events:none;
-    background:linear-gradient(180deg, #E9CC7A 0%, #C9A542 100%); box-shadow:0 1px 3px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.35);}
+  .sbarThumb{position:absolute; top:2px; bottom:2px; left:2px; width:calc(50% - 2px); border-radius:999px; z-index:0; pointer-events:none; transition:transform .3s cubic-bezier(.4,0,.2,1);
+    background:linear-gradient(180deg, #EBD89D 0%, #E0CA83 25%, #D2B96C 60%, #CBB166 88%, #B49F58 100%); box-shadow:inset 0 1px 0 #F3EEDB, inset 0 -2px 2px rgba(60,45,10,.38);}   /* v748: same soft gold as the list header bars */
+  .sbarToggle.allOn .sbarThumb{transform:translateX(100%);}
   .sdeepHint{border-bottom:none; line-height:1.4; font-size:15px; color:#fff; font-family:system-ui,-apple-system,'Segoe UI',sans-serif;}
   .sdeepHint b{color:#ffe14d;}
-  #tlSearch:focus{outline:none; box-shadow:0 0 0 2px rgba(201,165,66,.35);}
+  #tlSearch:focus{outline:none;}
+  .sbox:focus-within{box-shadow:0 0 0 2px rgba(201,165,66,.35);}
+  .searchwrap.deepOn .sbox:focus-within{box-shadow:0 0 0 2px rgba(255,225,77,.4);}
   /* Header hero graphic — sits fixed in the gap the narrower search box opened up, reaching
      from the very top of the screen down through the header and controls bar to the edge of
      the timeline. pointer-events:none so it never intercepts taps on the hamburger, search,
@@ -1933,13 +2073,13 @@ CHANGELOG:END
   }
   @media (max-width:380px){ #heroLogo{width:112px; height:97px; right:22px;} }
   .searchClear{
-    position:absolute; right:6px; top:50%; transform:translateY(-50%); z-index:2;
-    display:none; width:24px; height:24px; align-items:center; justify-content:center;
-    background:none; border:none; color:var(--muted); font-size:19px; line-height:1; cursor:pointer;
+    position:static; flex:0 0 auto;
+    display:none; width:28px; height:28px; align-items:center; justify-content:center; padding:0;
+    background:none; border:none; color:var(--muted); font-size:22px; line-height:1; cursor:pointer;
   }
   .searchClear.show{display:flex;}
   .searchClear:hover{color:var(--gold-bright);}
-  .sresults{position:absolute; left:0; top:calc(100% + 5px); z-index:40; display:none; min-width:max(100%, 300px); width:max-content; max-width:min(560px, 92vw); background:linear-gradient(180deg,#14224A,#0C1735); border:1px solid var(--gold); border-radius:10px; overflow-x:hidden; overflow-y:auto; box-shadow:0 8px 30px rgba(0,0,0,.6); max-height:min(50vh, calc(100svh - 400px));
+  .sresults{overscroll-behavior:contain; position:absolute; left:0; top:100%; z-index:40; display:none; box-sizing:border-box; min-width:0; width:100%; max-width:none; background:var(--navy-deep); border:1px solid var(--gold); border-top:none; border-radius:0 0 18px 18px; overflow-x:hidden; overflow-y:auto; box-shadow:0 8px 30px rgba(0,0,0,.6); max-height:min(50vh, calc(100svh - 400px));
     overscroll-behavior:contain; touch-action:pan-y; -webkit-overflow-scrolling:touch;
     font-family:system-ui,-apple-system,'Segoe UI',sans-serif;}   /* v686: clean sans-serif, like the Feast Day panel */
   .sresultsCount{padding:9px 14px 7px; font-size:14px; color:rgba(255,236,170,.95); letter-spacing:.02em; border-bottom:1px solid rgba(201,165,66,.25);}
@@ -1951,13 +2091,18 @@ CHANGELOG:END
   .sresult:last-child{border-bottom:none;}
   /* A bold gold rule opens each new category block (except the first). */
   /* v708: sticky category header (like the timeline's SAINTS band) instead of a per-row icon; it sits just under the sticky count bar */
-  .ssection{position:sticky; top:var(--sbarH, 49px); z-index:4; padding:6px 16px 6px; line-height:1.2;
+  .ssection{position:sticky; top:0; z-index:4; padding:6px 16px 6px; line-height:1.2;
     /* v710: the same gold gradient and chiseled lettering as the timeline's era bands */
-    background:linear-gradient(180deg, #F6E8BC 0%, #E8CD7E 16%, #C9A542 52%, #9C7B32 82%, #7A611F 100%);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.55), inset 0 -3px 5px rgba(0,0,0,.35);
+    background:linear-gradient(180deg, #EBD89D 0%, #E0CA83 25%, #D2B96C 60%, #CBB166 88%, #B49F58 100%);
+    box-shadow:inset 0 1px 0 #F3EEDB, inset 0 -2px 2px rgba(60,45,10,.38);
     font-family:'Cinzel', var(--serif, Georgia, serif); font-weight:700; font-size:13.5px; letter-spacing:.2em; text-transform:uppercase;
     color:var(--navy-deep, #0C1735); text-shadow:0 1px 0 rgba(255,255,255,.45), 0 -1px 0 rgba(0,0,0,.25);}
   .sresult .sicon svg{width:20px; height:20px;}
+  /* v736: Recents rows: icon | year | name + ago | remove X (same height as other result rows) */
+  .sresult.recentRow{grid-template-columns:24px var(--yrW, 56px) minmax(0,1fr); box-sizing:border-box; height:37.5px; padding:0 14px 0 12px; gap:0 8px; transition:none;}
+  .sresult.recentRow .syr{align-self:center; padding-top:0;}
+  .sresult.recentRow .sicon{display:flex; align-items:center; justify-content:center; color:var(--gold-bright,#E9CC7A);}
+  .sresult.recentRow .srecentX{width:28px; height:28px; font-size:20px;}
   .sresult .sicon.blank svg{display:none;}
   .sresult .sname{overflow:hidden; text-overflow:ellipsis; font-weight:400; font-size:16px;}   /* v718: toned back: regular weight, a touch smaller */
   /* A hit on the name/aka pass is the strong kind of match, so it reads brighter. */
@@ -1976,19 +2121,41 @@ CHANGELOG:END
   .sresult .syr.syrLong{font-size:13px; padding-top:6px;}
   .sresult.sempty{display:block; color:#C9D2E6; cursor:default; font-style:italic;}
   /* Recent searches, shown when the box is focused and empty. */
-  .srecentHead{padding:10px 16px 8px; font-size:13.5px; font-weight:600; letter-spacing:.08em; text-transform:uppercase;
-    color:#C9D2E6; border-bottom:1px solid rgba(201,165,66,.18);}   /* v686: was 11.5px muted */
-  .srecent{display:grid; grid-template-columns:24px 1fr 34px; align-items:center; gap:0 10px;
-    padding:11px 8px 11px 16px; cursor:pointer; border-bottom:1px solid rgba(201,165,66,.10);
-    font-size:18px; color:#fff; white-space:nowrap;}   /* v686: 14px -> 18px, white */
+  /* v732: "Recent searches" wears the same gold gradient bar as the category headers (SAINTS etc.) */
+  .srecentHead{position:sticky; top:0; z-index:4; padding:6px 16px 6px; line-height:1.2;
+    background:linear-gradient(180deg, #EBD89D 0%, #E0CA83 25%, #D2B96C 60%, #CBB166 88%, #B49F58 100%);
+    box-shadow:inset 0 1px 0 #F3EEDB, inset 0 -2px 2px rgba(60,45,10,.38);
+    font-family:'Cinzel', var(--serif, Georgia, serif); font-weight:700; font-size:13.5px; letter-spacing:.2em; text-transform:uppercase;
+    color:var(--navy-deep, #0C1735); text-shadow:0 1px 0 rgba(255,255,255,.45), 0 -1px 0 rgba(0,0,0,.25);}
+  /* v734: recent rows are the same height as result rows (.sresult); flex so an optional "All text" tag fits */
+  .srecent{display:flex; align-items:center; gap:10px; box-sizing:border-box; min-height:var(--rowH, 37.5px);
+    padding:0 6px 0 14px; cursor:pointer; border-bottom:1px solid rgba(201,165,66,.10);
+    font-size:16px; color:#fff; white-space:nowrap;}
   .srecent:last-child{border-bottom:none;}
   .srecent:hover{background:rgba(201,165,66,.12);}
-  .srecent .sclock{color:#C9D2E6; font-size:16px; line-height:1;}
+  .srecent .sclock{flex:0 0 18px; color:#C9D2E6; font-size:15px; line-height:1;}
+  .srecent .sname{flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis;}
+  .srecent .stag{flex:0 0 auto; font-size:12px; color:#8F9BB5;}
+  .sresult .sago{flex:0 0 auto; margin-left:auto; padding-left:8px; font-size:12.5px; color:#8F9BB5;}
   /* Per-term delete. Generous tap target for a thumb, and it must not fire the row. */
-  .srecentX{display:flex; align-items:center; justify-content:center; width:34px; height:34px;
+  .srecentX{flex:0 0 auto; display:flex; align-items:center; justify-content:center; width:32px; height:32px;
     background:none; border:none; padding:0; cursor:pointer;
-    color:#C9D2E6; font-size:24px; line-height:1; border-radius:50%;}
+    color:#C9D2E6; font-size:22px; line-height:1; border-radius:50%;}
   .srecentX:hover{color:var(--gold-bright); background:rgba(201,165,66,.18);}
+  /* v742: feast-day rows: gold date pill instead of icon + year */
+  .sresult.feastRow{grid-template-columns:72px minmax(0,1fr); box-sizing:border-box; height:37.5px; padding:0 6px 0 12px; gap:0 8px; transition:none;}
+  .sresult.sviewAll{display:flex; justify-content:flex-end; align-items:center; box-sizing:border-box; height:37.5px; padding:0 18px; font:600 14.5px/1 system-ui,-apple-system,'Segoe UI',sans-serif; letter-spacing:.03em; color:var(--gold-bright,#E9CC7A); text-decoration:underline; text-underline-offset:3px; text-decoration-thickness:1px; transition:none;}
+  /* v749: the "how to open the Saints list" tutorial: a pointing hand and a pressed lane icon */
+  #tutHand{position:fixed; left:0; top:0; width:51px; height:56px; overflow:visible; z-index:100000; pointer-events:none; opacity:0; will-change:transform,opacity; filter:drop-shadow(0 4px 6px rgba(0,0,0,.55));}
+  #tutHand svg{display:block; width:100%; height:100%;}
+  .bandIconWrap.tutPress{transform:scale(.88); box-shadow:0 2px 4px rgba(0,0,0,.6), inset 0 2px 6px rgba(0,0,0,.55), 0 0 0 3px rgba(233,204,122,.55); transition:transform .14s ease-out, box-shadow .14s ease-out;}
+  .sfeastDate{justify-self:start; white-space:nowrap; font-family:'Cinzel',serif; font-weight:700; font-size:15px; line-height:1; color:var(--gold-bright,#E9CC7A);}
+  /* v742: heart + share at the top of the card, at the right end of the year / feast-day row */
+  .ahActs{display:inline-flex; align-items:center; gap:2px; margin-left:auto; align-self:center; flex:none;}
+  .ahAct{background:none; border:none; padding:4px 5px; margin:0; color:var(--gold-bright,#E9CC7A); cursor:pointer; -webkit-tap-highlight-color:transparent;}
+  .ahAct svg{display:block; width:24px; height:24px;}
+  .ahAct:active{opacity:.7;}
+  .srecentX.fav{color:var(--gold-bright,#E9CC7A); font-size:16px;}   /* v740: filled heart on Favorites rows */
   /* Search glow + zoom fade */
   .ev.hit .ic{border-color:var(--gold-bright); animation:pulseHit 1.1s ease-in-out infinite;}
   .ev.focus .ic{transform:scale(1.35); border-color:var(--gold-bright); box-shadow:0 0 20px 6px var(--gold-bright); transition:transform .25s ease, box-shadow .25s ease;}
@@ -2357,6 +2524,8 @@ CHANGELOG:END
     font-family:'Cinzel',serif; font-size:calc(15px * var(--txt)); letter-spacing:.14em; text-transform:uppercase;
     text-align:left; cursor:pointer; -webkit-tap-highlight-color:transparent;}
   .artShareRow .artShareIcon{display:inline-flex; align-items:center; flex:none; position:relative; top:var(--shareIconDrop, 3px);}   /* v562: tray bottom on the baseline */
+  .artFavRow + .artShareRow{margin-top:0;}   /* v740: heart row sits just above Share, one rule each */
+  .artFavRow.on .artShareIcon{color:var(--gold-bright);}
   .artShareRow ~ .reportIssueBtn{border-top:none;}   /* v562: the share row's rule is the divider */
   .artShareRow svg{width:25px; height:25px;}
   .artShareRow:active{opacity:.7;}
@@ -4132,6 +4301,11 @@ CHANGELOG:END
      keep working untouched; only where it paints changes. It no longer takes up flow height at
      all in this mode, which is what actually gives the row back to the timeline — hiding the dome
      image alone wouldn't have, since that was never in flow to begin with. */
+  @media (max-width:390px){
+    .sbarSeg{padding:6px 9px; font-size:13px;}
+    .sCtl{gap:6px;}
+    .sbarCount .cw{display:none;}
+  }
   @media (orientation:landscape){
     #heroLogo{ display:none; }
     header{
@@ -4151,8 +4325,50 @@ CHANGELOG:END
     }
     #searchRow{ padding:0; }
     .searchwrap{ flex:0 0 190px; width:190px; }
-    #tlSearch{ padding:7px 30px 7px 13px; font-size:calc(16px * var(--txtMed)); }
+    .searchwrap.open{ flex-basis:min(520px, calc(100vw - 100px)); width:min(520px, calc(100vw - 100px)); max-width:none; }
+    #tlSearch{ padding:4px 0; font-size:calc(16px * var(--txtMed)); }
   }
+
+  /* ---- v754: wide screens (laptops, monitors, iPads). Everything above was tuned for a phone;
+     on a big window the full-screen pages kept phone-style edge-hugging chrome. ---- */
+  @media (orientation:landscape){
+    /* the main-page search box floats above full-screen pages (Manage, About, articles); hide it while one is open */
+    body:has(.overlay.open:not(.peek)) .controls{visibility:hidden; pointer-events:none;}
+    /* opened search box: same 400px cap as portrait (was 520) */
+    .searchwrap.open{ flex-basis:min(400px, calc(100vw - 100px)); width:min(400px, calc(100vw - 100px)); }
+  }
+  @media (min-width:900px){
+    /* About: X rides the text column instead of the far screen corner (column is 720px, centered) */
+    #aboutPanel .artX{ right:max(6px, calc(50vw - 360px - 52px)); }
+    /* Manage: title and X line up with the 900px form column; Delete/Save bar matches it too */
+    .mgmtTopBar{ padding-left:max(20px, calc(50vw - 450px + 16px)); padding-right:max(20px, calc(50vw - 450px + 16px)); }
+    .editorFooterBar{ left:max(0px, calc(50vw - 450px)); right:max(0px, calc(50vw - 450px)); padding-right:32px; }
+  }
+  @media (min-width:900px) and (max-height:900px){
+    /* short laptop screens: slimmer tab bar and footer so the form shows more fields */
+    .mgmtTabBar{ padding:5px 4px calc(5px + env(safe-area-inset-bottom)); }
+    .mgmtTabBar .mgmtTab svg{ width:20px; height:20px; }
+    .editorFooterBar{ bottom:calc(var(--tabBarH, 60px) + env(safe-area-inset-bottom)); padding:6px 32px 6px 16px; }
+    .editorFooterBar .mbtn{ padding-top:8px; padding-bottom:8px; }
+  }
+  .sresult.sempty.sZero{display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px; font-style:normal; font-size:15px;}
+  .sZeroGo{font:inherit; font-size:14px; color:var(--gold-bright); background:none; border:none; padding:6px 0 6px 8px; cursor:pointer; display:inline-flex; align-items:center; gap:5px; white-space:nowrap;}
+  .sZeroGo:active{opacity:.6;}
+  .sresult .sline1:has(.sTag){gap:6px;}
+  .sresult .sline1:has(.sTag) .sname{flex:0 1 auto;}   /* v760: tag sits right after the name (left-justified), not pushed to the far edge */
+  .sresult .sTag{flex:0 0 auto; white-space:nowrap; margin-left:0;}
+  .sresult .smatch.sTag:not(.sSpell){color:inherit;}   /* v760: alternate names in the same white as the name */
+  .sresult .smatch.sSpell{font-size:12.5px; margin-left:0; font-style:italic; letter-spacing:.02em;}
+  /* v761: the typed text uses the same font as the result rows; the collapsed "Search" prompt is gold like the rest of the chrome */
+  #tlSearch{font-family:system-ui,-apple-system,'Segoe UI',sans-serif; font-size:16px; color:#fff; letter-spacing:0;}
+  #tlSearch::placeholder{color:var(--gold-bright); opacity:.85;}
+  .searchwrap.open #tlSearch::placeholder{color:#8F9BB5; opacity:1;}
+  @keyframes modeWiggle{0%{transform:translateX(0);} 45%{transform:translateX(25%);} 100%{transform:translateX(0);}}
+  .sbarToggle.nudge .sbarThumb{animation:modeWiggle .5s ease-in-out 1;}   /* v764: a hint that the switch slides */
+  /* v765: iOS scrolled the whole page a few px up and back while the keyboard slid in (the visible wobble of header, box and list).
+     Pin the document itself so there is nothing for iOS to scroll; the app already sizes itself to the visible area. */
+  html{position:fixed; inset:0; width:100%; overflow:hidden; overscroll-behavior:none;}
+  body{position:fixed; inset:0; width:100%; overflow:hidden; overscroll-behavior:none;}
 </style>
 </head>
 <body>
@@ -4632,9 +4848,18 @@ CHANGELOG:END
 
 <div class="controls">
   <div class="row" id="searchRow">
-    <div class="searchwrap">
-      <input id="tlSearch" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" inputmode="search" placeholder="Search by name">
-      <button class="searchClear" id="searchClear" aria-label="Clear search" type="button">×</button>
+    <div class="searchwrap" id="searchWrap">
+      <!-- v732: ONE row: magnifier, text, count, Name|All text toggle, clear. The dropdown attaches flush underneath. -->
+      <div class="sbox" id="sBox">
+        <svg class="sIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/></svg>
+        <input id="tlSearch" type="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" inputmode="search" placeholder="Search">
+        <div class="sCtl" id="sCtl">
+          <span class="sbarCount" id="sCount"></span>
+        </div>
+        <button class="searchClear" id="searchClear" aria-label="Clear search" type="button">×</button>
+        <button class="sbarToggle" id="sMode" type="button" aria-label="Searching by name. Tap to search all text."><span class="sbarThumb"></span><span class="sbarSeg on">Name</span><span class="sbarSeg">All text</span></button>
+      </div>
+      <div class="sTip" id="sTip" role="status" aria-live="polite">No need to type &ldquo;Saint&rdquo;, &ldquo;St.&rdquo; or &ldquo;Eucharistic Miracle&rdquo;. Just the name.</div>
       <div class="sresults" id="sResults"></div>
     </div>
   </div>
@@ -5612,12 +5837,11 @@ const ERAS = [
   // hand since ERAS is defined before START/END exist as consts (used at file-parse time, not
   // runtime, so it can't just reference them). If START changes, update this first entry's
   // start year to match.
-  [-250,0,"B.C."],
   [0,100,"Apostolic Age"],[100,313,"Age of Martyrs"],[313,604,"Age of the Fathers"],
   [604,1054,"Early Middle Ages"],[1054,1300,"High Middle Ages"],[1300,1517,"Late Middle Ages"],
   [1517,1650,"Reformation"],[1650,1900,"Age of Revolutions"],
   // Same sync note as the B.C. entry above — this end year must match END below.
-  [1900,2260,"Modern Era"]
+  [1900,2030,"Modern Era"]
 ];
 const TYPE_NAMES = {s:"Saint", c:"Council", p:"Persecution", e:"Event", m:"Marian Apparition", u:"Eucharistic Miracle", i:"Info"};
 const REGION_NAMES = {rome:"Rome & Italy", west:"Western Europe", brit:"Britain & Ireland", east:"Byzantium & E. Europe", holy:"Holy Land & Mid-East", africa:"Africa", americas:"Americas", asia:"Asia & Oceania"};
@@ -5885,7 +6109,7 @@ const DB_KEY = 'catholic-timeline-db';
 // Bumped by hand each time a new build is produced — matches the HTML comment at the very
 // top of the file. Shown in the Manage top bar so it's easy to confirm which build a given
 // site is actually running, without having to view source.
-const APP_VERSION = 'v731';
+const APP_VERSION = 'v765';
 const LL_ICON = 'data:image/png;base64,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';
 
 document.getElementById('mgmtVersion').textContent = APP_VERSION;
@@ -6170,7 +6394,11 @@ function carloDisplayName(name){
 // years each side, comfortably covering true centering at typical viewing zoom (ppy down to
 // roughly 1) on top-of-the-range phone widths too. If these change, update ERAS's first/last
 // entries above to match (they can't reference these consts directly — see note there).
-const START = -250, END = 2260, SPAN = END - START;
+// v752: the timeline runs AD 0 to 2030, with a fixed pixel margin at each end instead of 250 years of blank space
+// (which was 450+ px at the default zoom and thousands at high zoom). The margins only need to keep the first and last
+// icons and labels clear of the screen edge (and the sticky lane icon on the left). If END changes, update the last ERAS entry.
+const START = 0, END = 2030, SPAN = END - START;
+const PAD_L = 130, PAD_R = 90;
 let ppy = 1.8;
 let activeTypes = {s:true, c:true, p:true, e:true, m:true, u:true};
 let activeRegion = "all";
@@ -6368,25 +6596,26 @@ const manage = document.getElementById('manage');
 const DISTORT_START = 0, DISTORT_END = 100, DISTORT_FACTOR = 2;
 const EFFECTIVE_SPAN = (DISTORT_START - START) + (DISTORT_END - DISTORT_START) * DISTORT_FACTOR + (END - DISTORT_END);
 function yearToX(y){
-  if(y <= DISTORT_START) return (y - START) * ppy;
+  if(y <= DISTORT_START) return PAD_L + (y - START) * ppy;
   const zone1 = (DISTORT_START - START) * ppy;
-  if(y <= DISTORT_END) return zone1 + (y - DISTORT_START) * ppy * DISTORT_FACTOR;
+  if(y <= DISTORT_END) return PAD_L + zone1 + (y - DISTORT_START) * ppy * DISTORT_FACTOR;
   const zone2 = (DISTORT_END - DISTORT_START) * ppy * DISTORT_FACTOR;
-  return zone1 + zone2 + (y - DISTORT_END) * ppy;
+  return PAD_L + zone1 + zone2 + (y - DISTORT_END) * ppy;
 }
 function xToYear(x){
+  x -= PAD_L;
   const zone1 = (DISTORT_START - START) * ppy;
   if(x <= zone1) return START + x / ppy;
   const zone2 = (DISTORT_END - DISTORT_START) * ppy * DISTORT_FACTOR;
   if(x <= zone1 + zone2) return DISTORT_START + (x - zone1) / (ppy * DISTORT_FACTOR);
   return DISTORT_END + (x - zone1 - zone2) / ppy;
 }
-function totalWidth(){ return yearToX(END); }
+function totalWidth(){ return yearToX(END) + PAD_R; }
 
 function esc(s){
   return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
-function fitPpy(){ return Math.max(0.28, (viewport.clientWidth - 20) / EFFECTIVE_SPAN); }
+function fitPpy(){ return Math.max(0.28, (viewport.clientWidth - 20 - PAD_L - PAD_R) / EFFECTIVE_SPAN); }
 function centerYear(){ return xToYear(viewport.scrollLeft + viewport.clientWidth/2); }
 function scrollToYear(y){ viewport.scrollLeft = yearToX(y) - viewport.clientWidth/2; }
 
@@ -6581,8 +6810,9 @@ function render(){
   ERAS.forEach(([a,b,name]) => {
     const el = document.createElement('div');
     el.className = 'era';
-    el.style.left = yearToX(a) + 'px';
-    el.style.width = (yearToX(b) - yearToX(a)) + 'px';
+    const x0 = (a <= START) ? 0 : yearToX(a), x1 = (b >= END) ? totalWidth() : yearToX(b);   // v752: first/last band reach the canvas edges
+    el.style.left = x0 + 'px';
+    el.style.width = (x1 - x0) + 'px';
     el.innerHTML = '<span>'+name+'</span>';
     head.appendChild(el);
   });
@@ -6974,9 +7204,17 @@ document.getElementById('artShareBtn').addEventListener('click', (e) => {
   e.stopPropagation();
   if(currentEntry) shareEntry(currentEntry);
 });
+// v740: the heart row at the end of the article toggles this entry in Favorites
+document.getElementById('artBody').addEventListener('click', (e) => {
+  const fb = e.target.closest('#artFavBtn, #artFavTop');
+  if(!fb) return;
+  e.stopPropagation();
+  if(!currentEntry) return;
+  syncFavUi(toggleFav(currentEntry.id));
+});
 // v552: the share row at the end of the article (redrawn with each article, so delegated)
 document.getElementById('artBody').addEventListener('click', (e) => {
-  if(!e.target.closest('#artShareEndBtn')) return;
+  if(!e.target.closest('#artShareEndBtn, #artShareTop')) return;
   e.stopPropagation();
   if(currentEntry) shareEntry(currentEntry);
 });
@@ -7724,35 +7962,316 @@ function recentTermFor(d, frags){
   const words = frags.map(f => resolveWord(fA, f) || resolveWord(fB, f) || f);
   return words.join(' ');
 }
-function renderRecent(box){
-  const list = getRecent();
-  box.innerHTML = '';
-  if(!list.length){ box.style.display = 'none'; return; }
-  const head = document.createElement('div');
-  head.className = 'srecentHead';
-  head.textContent = 'Recent searches';
-  box.appendChild(head);
-  list.forEach(term => {
-    const r = document.createElement('div');
-    r.className = 'srecent';
-    r.innerHTML = '<span class="sclock">\u21BA</span><span class="sname">' + esc(term.replace(/^=\s*/, '')) + '</span>' +
-      '<button class="srecentX" type="button" aria-label="Remove &quot;' + esc(term) + '&quot; from recent searches">\u00D7</button>';
-    r.addEventListener('click', () => {
-      const input = document.getElementById('tlSearch');
-      input.value = term;       // exactly as if it had been typed
-      runSearch();
-      input.focus();
-    });
-    // Dropping a term must not also run it, so the button swallows the row's click.
-    r.querySelector('.srecentX').addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      removeRecent(term);
-      renderRecent(box);        // redraw in place; hides itself once the last one goes
-      document.getElementById('tlSearch').focus();
-    });
-    box.appendChild(r);
+// v735: the empty-box panel is one list, "Recents": the places last searched or visited, newest first.
+// Sources: ct-recent-cards (stories you have left) and ct-search-picks (the story chosen from a search; the typed words are not kept).
+const PICKS_KEY = 'ct-search-picks';
+function getPicks(){
+  try{ const a = JSON.parse(localStorage.getItem(PICKS_KEY) || '[]'); return Array.isArray(a) ? a : []; }
+  catch(e){ return []; }
+}
+function pushPick(id){
+  if(!id) return;
+  const list = getPicks().filter(x => x.id !== id);
+  list.unshift({id: id, ts: Date.now()});
+  try{ localStorage.setItem(PICKS_KEY, JSON.stringify(list.slice(0, 20))); }catch(e){}
+}
+function agoText(ts){
+  if(!ts) return '';
+  const sec = (Date.now() - ts) / 1000;
+  if(sec < 90) return 'just now';
+  const m = Math.round(sec / 60); if(m < 60) return m + ' min ago';
+  const h = Math.round(m / 60); if(h < 24) return h + ' hr ago';
+  const dd = Math.round(h / 24); if(dd === 1) return 'yesterday'; if(dd < 14) return dd + ' days ago';
+  return Math.round(dd / 7) + ' wks ago';
+}
+function panelNoteRow(text){
+  const e = document.createElement('div');
+  e.className = 'sresult sempty';
+  e.textContent = text;
+  return e;
+}
+// v737: the list may only use the room above the keyboard: from the bottom of the search box to the bottom of the visible
+// area (visualViewport shrinks when the keyboard is up). Keyboard down = more room, so a long list grows taller.
+function fitSearchList(box, animate){
+  box = box || document.getElementById('sResults');
+  const sb = document.getElementById('sBox');
+  if(!box || !sb) return;
+  const vv = window.visualViewport;
+  const visBottom = vv ? (vv.offsetTop + vv.height) : window.innerHeight;
+  const room = Math.max(120, Math.floor(visBottom - sb.getBoundingClientRect().bottom - 10));
+  const cur = box.offsetHeight;
+  // v753: ignore wobbles of a few px (iOS nudges the visual viewport while a finger drags the list); reacting to
+  // them resized the list, which nudged the page again - the "shaky when swiping up" loop
+  if(animate && box.style.display === 'block' && Math.abs(room - (box._lastRoom || 0)) < 8 ) return;
+  box._lastRoom = room;
+  if(!animate || box.style.display !== 'block' || cur === 0){ box.style.maxHeight = room + 'px'; return; }
+  // v741: glide from the height it has now to the height the new room allows (same easing as the results list)
+  const tok = ++searchHeightToken;
+  box.style.transition = 'none'; box.style.height = ''; box.style.maxHeight = room + 'px';
+  const target = box.offsetHeight;                 // natural height under the new limit
+  if(Math.abs(target - cur) < 2){ box.style.transition = ''; return; }
+  box.style.maxHeight = Math.max(cur, room) + 'px'; // a shrink keeps its old ceiling until the glide ends
+  box.style.height = cur + 'px'; void box.offsetHeight;
+  box.style.transition = 'height .6s cubic-bezier(.4,0,.2,1)'; box.style.height = target + 'px';
+  setTimeout(() => { if(tok === searchHeightToken){ box.style.transition = ''; box.style.height = ''; box.style.maxHeight = room + 'px'; } }, 680);
+}
+(function(){
+  let raf = 0;
+  const refit = () => { if(raf || searchClosing) return; raf = requestAnimationFrame(() => { raf = 0; const b = document.getElementById('sResults'); if(b && b.style.display === 'block') fitSearchList(b, true); }); };
+  window.addEventListener('resize', refit);
+  if(window.visualViewport){ visualViewport.addEventListener('resize', refit); }   // v753: not 'scroll', which fires for every nudge while dragging
+})();
+// v739: a drag on the list must never move the page behind it
+(function(){
+  const box = document.getElementById('sResults');
+  let lastY = 0;
+  box.addEventListener('touchstart', e => {
+    lastY = e.touches[0].clientY;
+    // v753: a list that overflows by only a few px is treated as not scrollable at all (no tiny scroll to fight the page)
+    box.style.overflowY = (box.scrollHeight - box.clientHeight <= 4) ? 'hidden' : '';
+  }, {passive: true});
+  box.addEventListener('touchmove', e => {
+    const y = e.touches[0].clientY, dy = y - lastY; lastY = y;
+    const canScroll = box.scrollHeight > box.clientHeight + 4;
+    const atTop = box.scrollTop <= 2, atBottom = box.scrollTop + box.clientHeight >= box.scrollHeight - 3;
+    if(!canScroll || (dy > 0 && atTop) || (dy < 0 && atBottom)){ if(e.cancelable) e.preventDefault(); }
+  }, {passive: false});
+})();
+// v740: Favorites: entries the visitor hearted on the article. Device-local, newest first.
+const FAV_KEY = 'ct-favorites';
+function getFavs(){
+  try{ const a = JSON.parse(localStorage.getItem(FAV_KEY) || '[]'); return Array.isArray(a) ? a : []; }
+  catch(e){ return []; }
+}
+function isFav(id){ return getFavs().some(x => x.id === id); }
+function toggleFav(id){
+  let list = getFavs(), on;
+  if(list.some(x => x.id === id)){ list = list.filter(x => x.id !== id); on = false; }
+  else{ list.unshift({id: id, ts: Date.now()}); on = true; }
+  try{ localStorage.setItem(FAV_KEY, JSON.stringify(list)); }catch(e){}
+  return on;
+}
+function heartSvg(on){
+  return '<svg viewBox="0 0 24 24" fill="' + (on ? 'currentColor' : 'none') + '" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>';
+}
+function favRowInner(on){ return '<span>' + (on ? 'In your favorites' : 'Add to favorites') + '</span><span class="artShareIcon">' + heartSvg(on) + '</span>'; }
+function topActsHtml(id){
+  const on = isFav(id);
+  return '<span class="ahActs"><button type="button" class="ahAct ahFav' + (on ? ' on' : '') + '" id="artFavTop" aria-label="Add or remove this story from your favorites">' + heartSvg(on) + '</button>' +
+    '<button type="button" class="ahAct" id="artShareTop" aria-label="Share this article"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11"/><path d="M8 7.5l4-4 4 4"/><path d="M8.5 10.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.5a2 2 0 0 0-2-2h-1.5"/></svg></button></span>';
+}
+function syncFavUi(on){
+  document.querySelectorAll('#artFavBtn').forEach(b => { b.classList.toggle('on', on); b.innerHTML = favRowInner(on); });
+  document.querySelectorAll('#artFavTop').forEach(b => { b.classList.toggle('on', on); b.innerHTML = heartSvg(on); });
+}
+function favRowHtml(id){
+  const on = isFav(id);
+  return '<button type="button" class="artShareRow artFavRow' + (on ? ' on' : '') + '" id="artFavBtn" aria-label="Add or remove this story from your favorites">' + favRowInner(on) + '</button>';
+}
+function removeRecentEntry(id){
+  try{ localStorage.setItem(PICKS_KEY, JSON.stringify(getPicks().filter(x => x.id !== id))); }catch(e){}
+  try{ localStorage.setItem(RECENT_CARDS_KEY, JSON.stringify(getRecentCards().filter(x => x.id !== id))); }catch(e){}
+}
+function entryRow(d, sub, box, kind){
+  const yrTxt = !d.y ? '' : (d.y < 0 ? (-d.y) + ' BC' : String(d.y));
+  const r = document.createElement('div');
+  r.className = 'sresult recentRow';
+  r.innerHTML = '<span class="sicon t-' + d.t + '">' + (ICONS[d.t] || '') + '</span>' +
+    '<span class="syr' + (yrTxt.length > 4 ? ' syrLong' : '') + '">' + yrTxt + '</span>' +
+    '<span class="scol"><span class="sline1"><span class="sname">' + esc(d.n) + '</span>' + (sub ? '<span class="sago">' + esc(sub) + '</span>' : '') + '</span></span>';
+  r.addEventListener('click', () => {
+    document.getElementById('tlSearch').value = '';
+    document.getElementById('searchClear').classList.remove('show');
+    focusEntry(d);
   });
+  return r;
+}
+// v742: the next n distinct feast days (non-review saints, from their "Feast day" facts); per day the most prominent saint (lowest tier)
+function upcomingFeasts(n){
+  const now = new Date(), t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const byDay = new Map();
+  for(const e of db.entries){
+    if(e.t !== 's' || isReview(e)) continue;
+    for(const f of entryFeastDates(e)){
+      if(!MONTH_NAMES[f.month]) continue;
+      let dt = new Date(t0.getFullYear(), f.month, f.day);
+      if(dt < t0) dt = new Date(t0.getFullYear() + 1, f.month, f.day);
+      const k = Math.round((dt - t0) / 86400000), tier = e.tier || 1, cur = byDay.get(k);
+      if(!cur || tier < cur.tier) byDay.set(k, {d: e, tier: tier, k: k, f: f});
+    }
+  }
+  return Array.from(byDay.keys()).sort((a, b) => a - b).slice(0, n).map(k => byDay.get(k));
+}
+function feastRow(x, box){
+  const r = document.createElement('div');
+  r.className = 'sresult feastRow';
+  const label = x.k === 0 ? 'Today' : (MONTH_NAMES[x.f.month].slice(0, 3) + ' ' + x.f.day);
+  r.innerHTML = '<span class="sfeastDate">' + esc(label) + '</span>' +
+    '<span class="scol"><span class="sline1"><span class="sname">' + esc(x.d.n) + '</span></span></span>';
+  r.addEventListener('click', () => {
+    document.getElementById('tlSearch').value = '';
+    document.getElementById('searchClear').classList.remove('show');
+    focusEntry(x.d);
+  });
+  return r;
+}
+// v749: "View all" under Upcoming feast days: close the search box slowly, glide the timeline so the Saints lane icon sits mid-screen,
+// show a hand tapping that icon (it presses in), then open the Saints list, which opens on its Feast view. A tap anywhere cancels it.
+let searchClosing = false, tutToken = 0;
+function tutSleep(ms, tok){ return new Promise(res => setTimeout(() => res(tok === tutToken), ms)); }
+function tutAnim(el, frames, opts, tok){ return new Promise(res => { const a = el.animate(frames, opts); a.onfinish = () => res(tok === tutToken); a.oncancel = () => res(false); }); }
+async function runSaintsTutorial(){
+  const tok = ++tutToken;
+  const box = document.getElementById('sResults'), input = document.getElementById('tlSearch');
+  const icon0 = canvas.querySelector('.bandIconWrap[data-type="s"]');
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finish = () => { spLastState = null; openSaintsPanel(); };
+  const alive = () => tok === tutToken;
+  if(reduce || !icon0){
+    searchClosing = true; try{ input.blur(); }catch(e){}
+    box.style.display = 'none'; searchClosing = false; finish(); return;
+  }
+  // the hand (one element, reused for the whole walkthrough)
+  let hand = document.getElementById('tutHand');
+  if(!hand){
+    hand = document.createElement('div'); hand.id = 'tutHand'; hand.setAttribute('aria-hidden', 'true');
+    hand.innerHTML = '<svg viewBox="-1 0 44 50" overflow="visible"><path d="M16 3.5c-2 0-3.5 1.5-3.5 3.5v17.2l-2.7-2.7c-1.4-1.4-3.6-1.4-5 0-1.3 1.3-1.3 3.3 0 4.6l9.4 10.2c2.8 4.7 5.9 8.2 12 8.2h3.8c6.4 0 10.5-4.6 10.5-10.7V23c0-1.9-1.5-3.4-3.4-3.4s-3.4 1.5-3.4 3.4v-2c0-1.9-1.5-3.4-3.4-3.4s-3.4 1.5-3.4 3.4v-2c0-1.9-1.5-3.4-3.4-3.4-1.2 0-2.2.6-2.8 1.5V7c0-2-1.5-3.5-3.5-3.5z" fill="#fff" stroke="#1b2540" stroke-width="2" stroke-linejoin="round"/></svg>';
+    document.body.appendChild(hand);
+  }
+  // fingertip is at (16,3.5) in the artwork; hx/hy = where the fingertip's top-left origin currently sits
+  let hx = 0, hy = 0;
+  const place = (cx, cy) => { hx = cx - 16; hy = cy - 3; };
+  const T = (x, y, sc) => 'translate(' + x + 'px,' + y + 'px) scale(' + (sc || 1) + ')';
+  const moveTo = async (cx, cy, dur) => {
+    const fx = hx, fy = hy; place(cx, cy);
+    return tutAnim(hand, [{opacity:1, transform:T(fx, fy)}, {opacity:1, transform:T(hx, hy)}], {duration:dur, easing:'cubic-bezier(.4,0,.2,1)', fill:'forwards'}, tok);
+  };
+  const press = async (el, action) => {
+    const ok = await tutAnim(hand, [{opacity:1, transform:T(hx, hy)}, {opacity:1, transform:T(hx, hy + 7, .93)}], {duration:150, easing:'ease-out', fill:'forwards'}, tok);
+    if(!ok) return false;
+    if(el && el.animate) el.animate([{transform:'scale(1)'}, {transform:'scale(.9)'}, {transform:'scale(1)'}], {duration:300, easing:'ease-out'});
+    try{ action && action(); }catch(e){}
+    await tutSleep(170, tok);
+    return tutAnim(hand, [{opacity:1, transform:T(hx, hy + 7, .93)}, {opacity:1, transform:T(hx, hy)}], {duration:130, fill:'forwards'}, tok);
+  };
+  const center = el => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+  const bye = () => { if(!hand.isConnected) return; tutAnim(hand, [{opacity:1, transform:T(hx, hy)}, {opacity:0, transform:T(hx, hy - 6)}], {duration:260, fill:'forwards'}, tok).then(() => hand.remove()); };
+  const abort = () => { hand.remove(); document.querySelectorAll('.tutPress').forEach(x => x.classList.remove('tutPress')); };
+
+  // 1. all at once: the search box slides shut (no fade), the timeline glides so the Saints icon is mid-screen,
+  //    and the hand fades in and heads for the icon
+  searchClosing = true;
+  try{ input.blur(); }catch(e){}
+  const iconR0 = icon0.getBoundingClientRect();
+  place(Math.min(window.innerWidth - 40, iconR0.left + iconR0.width / 2 + 150), Math.min(window.innerHeight - 90, window.innerHeight * 0.72));
+  hand.style.transform = T(hx, hy);
+  tutAnim(hand, [{opacity:0, transform:T(hx, hy)}, {opacity:1, transform:T(hx, hy)}], {duration:260, fill:'forwards'}, tok);
+  if(box.style.display === 'block'){
+    box.style.transition = 'height .42s cubic-bezier(.4,0,.2,1)'; box.style.maxHeight = 'none';
+    box.style.height = box.offsetHeight + 'px'; void box.offsetHeight; box.style.height = '0px';
+  }
+  const info = bandVInfo['s'];
+  const glide = new Promise(res => {
+    if(!info){ res(); return; }
+    const vr = viewport.getBoundingClientRect(), want = window.innerHeight * 0.46;
+    const target = Math.max(0, Math.min(viewport.scrollHeight - viewport.clientHeight, info.top + vr.top + 26 - want));
+    const from = viewport.scrollTop, dist = target - from, dur = 700, t0 = performance.now();
+    if(Math.abs(dist) <= 2){ res(); return; }
+    const step = now => { if(!alive()){ res(); return; } const p = Math.min(1, (now - t0) / dur), e = p < .5 ? 2*p*p : 1 - Math.pow(-2*p + 2, 2) / 2; viewport.scrollTop = from + dist * e; p < 1 ? requestAnimationFrame(step) : res(); };
+    requestAnimationFrame(step);
+  });
+  await Promise.all([glide, tutSleep(450, tok)]);
+  box.style.display = 'none'; box.style.transition = ''; box.style.height = ''; box.style.maxHeight = ''; searchClosing = false;
+  if(!alive()){ abort(); return; }
+  const icon = canvas.querySelector('.bandIconWrap[data-type="s"]');
+  if(!icon){ finish(); bye(); return; }
+  // 2. the hand taps the Saints icon
+  let [cx, cy] = center(icon);
+  if(!await moveTo(cx, cy, 650)){ abort(); return; }
+  if(!await press(icon, () => icon.classList.add('tutPress'))){ abort(); return; }
+  icon.classList.remove('tutPress');
+  finish();   // the Saints list slides out on its Feast view
+  // 3. on the list: tap the Name heading, scroll the names, tap All, point at the next feast day
+  if(!await tutSleep(650, tok)){ abort(); return; }
+  const nameBtn = document.getElementById('spSortName');
+  if(nameBtn){
+    [cx, cy] = center(nameBtn);
+    if(!await moveTo(cx, cy, 700)){ abort(); return; }
+    if(!await press(nameBtn, () => nameBtn.click())){ abort(); return; }
+    if(!await tutSleep(350, tok)){ abort(); return; }
+    // swipe the list up so the names scroll
+    const lr = spListEl.getBoundingClientRect();
+    if(!await moveTo(lr.left + lr.width * 0.55, lr.top + lr.height * 0.68, 520)){ abort(); return; }
+    const s0 = spListEl.scrollTop, s1 = s0 + Math.min(360, lr.height * 0.6), fx = hx, fy = hy;
+    const swipe = tutAnim(hand, [{opacity:1, transform:T(fx, fy)}, {opacity:1, transform:T(fx, fy - 130)}], {duration:700, easing:'cubic-bezier(.3,0,.3,1)', fill:'forwards'}, tok);
+    const t0 = performance.now();
+    const scr = now => { if(!alive()) return; const p = Math.min(1, (now - t0) / 700); spListEl.scrollTop = s0 + (s1 - s0) * (1 - Math.pow(1 - p, 2)); if(p < 1) requestAnimationFrame(scr); };
+    requestAnimationFrame(scr);
+    if(!await swipe){ abort(); return; }
+    hy = fy - 130;
+    if(!await tutSleep(450, tok)){ abort(); return; }
+  }
+  const allChip = document.querySelector('.spChip[data-filter="all"]');
+  const chipVisible = allChip && allChip.getBoundingClientRect().width > 0 && allChip.getBoundingClientRect().bottom <= window.innerHeight + 2;
+  if(chipVisible){
+    [cx, cy] = center(allChip);
+    if(!await moveTo(cx, cy, 800)){ abort(); return; }
+    if(!await press(allChip, () => allChip.click())){ abort(); return; }
+    if(!await tutSleep(500, tok)){ abort(); return; }
+  }
+  // point at the feast day just under today's (the row just below the middle of the list)
+  const lr2 = spListEl.getBoundingClientRect(), midY = lr2.top + lr2.height / 2;
+  const nextRow = Array.from(spListEl.querySelectorAll('.spRow')).find(r => r.getBoundingClientRect().top >= midY - 2);
+  if(nextRow){
+    const rr = nextRow.getBoundingClientRect();
+    if(!await moveTo(rr.left + Math.min(120, rr.width * .3), rr.top + rr.height * 0.55, 700)){ abort(); return; }
+    if(!await tutSleep(1000, tok)){ abort(); return; }
+  }
+  bye();
+}
+document.addEventListener('pointerdown', () => { if(tutToken){ tutToken++; const h = document.getElementById('tutHand'); if(h) h.remove(); document.querySelectorAll('.tutPress').forEach(x => x.classList.remove('tutPress')); searchClosing = false; } }, true);
+function renderRecent(box){
+  box.innerHTML = '';
+  fitSearchList(box);
+  // v746: each section is a wrapper holding its sticky header and all rows but the last. The header stays pinned until only
+  // that last row is left, then scrolls away with it, so the next header always arrives with exactly one row between them.
+  const addGroup = (title, rowEls) => {
+    const g = document.createElement('div'); g.className = 'sgroup';
+    const h = document.createElement('div'); h.className = 'srecentHead'; h.textContent = title; g.appendChild(h);
+    rowEls.slice(0, -1).forEach(r => g.appendChild(r));
+    box.appendChild(g);
+    if(rowEls.length) box.appendChild(rowEls[rowEls.length - 1]);
+  };
+  // v749 order: Recents, Favorites, then Upcoming feast days (next 4 + a "View all" link that shows the Saints panel)
+  // 1. Recents: the last 6; the whole section is skipped until something has been visited or searched
+  const favIds = new Set(getFavs().map(f => f.id));   // v746: a favorite is listed under Favorites only, never also in Recents
+  const seen = new Set(), items = [];
+  getPicks().concat(getRecentCards()).sort((a, b) => (b.ts || 0) - (a.ts || 0)).forEach(c => {
+    if(seen.has(c.id) || favIds.has(c.id)) return;
+    const d = getEntry(c.id); if(!d) return;
+    seen.add(c.id); items.push({d: d, ts: c.ts});
+  });
+  if(items.length) addGroup('Recents', items.slice(0, 6).map(x => entryRow(x.d, '', box, 'recent')));
+  // 2. Favorites, only when the visitor has hearted at least one story
+  const favItems = getFavs().map(f => getEntry(f.id)).filter(Boolean);
+  if(favItems.length) addGroup('Favorites', favItems.map(d => entryRow(d, '', box, 'fav')));
+  // 3. Upcoming feast days, with "View all"
+  const feasts = upcomingFeasts(4);
+  if(feasts.length){
+    const rowsF = feasts.map(x => feastRow(x, box));
+    const va = document.createElement('div');
+    va.className = 'sresult sviewAll'; va.textContent = 'View all';
+    va.addEventListener('click', e => { e.stopPropagation(); runSaintsTutorial(); });
+    rowsF.push(va);
+    addGroup('Upcoming feast days', rowsF);
+  }
+  if(!box.children.length) box.appendChild(panelNoteRow('Stories you search for or open will be listed here.'));
   box.style.display = 'block';
+  let yrPx = 0;
+  const rows = Array.from(box.querySelectorAll('.sresult'));
+  const ws = rows.map(r => { const y = r.querySelector('.syr'); return y && y.textContent ? y.getBoundingClientRect().width : 0; });
+  rows.forEach((r, i) => { r._yrPx = ws[i]; yrPx = Math.max(yrPx, ws[i]); });
+  box.style.setProperty('--yrW', (Math.max(16, Math.ceil(yrPx)) + 10) + 'px');
 }
 
 // v701: close-match (misspelling) search for the name box, and the words a name search ignores.
@@ -7861,7 +8380,123 @@ function updateYearCol(box){
   }
   box.style.setProperty('--yrW', (Math.max(16, Math.ceil(px)) + 10) + 'px');
 }
-let sbarPrevDeep = false, searchModeAnim = null;   // v706: toggle slide + dropdown width animation state
+// v734: the in-box count ("7 found") shows only for a results list (or a filtered Visited/Favorites list). The Name / All text
+// pill is separate (#sMode) and shows whenever the box is open.
+const SHOW_SEARCH_COUNT = false;   // v738: the "n found" count is off for now; set true to bring it back
+function setSearchCtl(level, isDeep, total){
+  const sw = document.getElementById('searchWrap');
+  if(!sw) return;
+  const show = SHOW_SEARCH_COUNT && level === 'full';
+  sw.classList.toggle('showCtl', show);
+  sw.classList.toggle('showCount', show);
+  if(show) document.getElementById('sCount').innerHTML = total + '<span class="cw"> found</span>';   // narrow phones drop the word "found" and keep the number
+}
+// v762: after 2+ typed characters the switch shows how many hits each side has ("5 Names | 21 All text"). If Name has none but
+// All text has some, the whole switch gives one soft glow after a 2 s pause, then stops.
+let modeCountTimer = 0, modeNudgeTimer = 0;
+function clearModeNudge(){ clearTimeout(modeNudgeTimer); modeNudgeTimer = 0; const b = document.getElementById('sMode'); if(b) b.classList.remove('nudge'); }
+function setModeLabels(nName, nDeep){
+  const b = document.getElementById('sMode'); if(!b) return;
+  const segs = b.querySelectorAll('.sbarSeg');
+  const f = n => n > 999 ? '999+' : String(n);
+  segs[0].textContent = nName == null ? 'Name' : f(nName) + (nName === 1 ? ' Name' : ' Names');
+  segs[1].textContent = nDeep == null ? 'All text' : f(nDeep) + ' All text';
+}
+function scheduleModeCounts(){
+  clearTimeout(modeCountTimer); clearModeNudge();
+  const raw = (document.getElementById('tlSearch').value || '').replace(/^\s*=\s*/, '').trim();
+  if(raw.length < 3){ setModeLabels(null, null); return; }   // v763: same threshold as the list (was 2)
+  modeCountTimer = setTimeout(() => {
+    try{
+      const parsedN = parseSearchQuery(raw), parsedD = parseSearchQuery(raw);
+      const kept = parsedN.terms.filter(t => t.whole || !NAME_ONLY_IGNORED.has(t.q)); if(kept.length) parsedN.terms = kept;
+      if(!parsedN.terms.length || isRomanPair(raw)){ setModeLabels(null, null); return; }
+      const pool = filtered();
+      const ids = new Set();
+      pool.forEach(d => {
+        if(matchesQuery(nameOnlyFields(d), parsedN)) ids.add(d.id);
+        else if(Array.isArray(d.alt) && d.alt.some(a => matchesQuery([String(a)], parsedN))) ids.add(d.id);
+      });
+      let nName = ids.size;
+      if(!nName){ const seen = new Set(); fuzzyNameMatches(pool, parsedN).concat(phoneticNameMatches(pool, parsedN)).forEach(d => seen.add(d.id)); nName = seen.size; }
+      const nDeep = pool.filter(d => matchesQuery(fieldsDeep(d), parsedD)).length;
+      setModeLabels(null, null);   // v764: the pill keeps its plain words; counts live in the row under it
+      // Name has nothing but All text does: after 2 s the Name thumb slides a quarter of the way toward All text and back,
+      // and repeats every 5 s while the visitor just sits there. Typing or tapping the switch cancels it.
+      if(!searchAllTextMode && nName === 0 && nDeep > 0){
+        const wiggle = () => {
+          const b = document.getElementById('sMode'), inp = document.getElementById('tlSearch');
+          if(!b || searchAllTextMode || document.activeElement !== inp || inp.value.trim().replace(/^=\s*/, '') !== raw) return;
+          b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge');
+          modeNudgeTimer = setTimeout(() => { b.classList.remove('nudge'); modeNudgeTimer = setTimeout(wiggle, 4500); }, 520);
+        };
+        modeNudgeTimer = setTimeout(wiggle, 2000);
+      }
+    }catch(e){ setModeLabels(null, null); }
+  }, 130);
+}
+function syncModeUi(isDeep){
+  const b = document.getElementById('sMode'); if(!b) return;
+  const segs = b.querySelectorAll('.sbarSeg');
+  segs[0].classList.toggle('on', !isDeep);
+  segs[1].classList.toggle('on', !!isDeep);
+  b.classList.toggle('allOn', !!isDeep);
+  b.setAttribute('aria-label', isDeep ? 'Searching all text. Tap to search by name.' : 'Searching by name. Tap to search all text.');
+}
+// v735: the pill is a plain switch: each tap flips By name <-> All text (no menu)
+(function(){
+  const pill = document.getElementById('sMode'), input = document.getElementById('tlSearch');
+  ['mousedown','pointerdown'].forEach(ev => pill.addEventListener(ev, e => e.preventDefault()));   // keep the keyboard up
+  ['touchstart','pointerdown','mousedown'].forEach(ev => pill.addEventListener(ev, () => { searchModeTapAt = Date.now(); }, {passive:true}));
+  pill.addEventListener('click', () => {
+    clearModeNudge();
+    searchAllTextMode = !searchAllTextMode;
+    runSearch();
+    try{ input.focus(); }catch(e){}
+  });
+})();
+// v732: the "no need to type Saint / St." bubble. Shows only when the box holds exactly one of those words (name search),
+// fades after a few seconds, and goes away the moment the text changes.
+const SEARCH_TIP_RE = /^\s*(?:sts?\.|sts?\s|saints?|eucharistic(?:\s+miracles?)?)\s*$/i;
+let searchTipRaw = null, searchTipTimer = 0;
+function hideSearchTip(){
+  clearTimeout(searchTipTimer); searchTipTimer = 0;
+  const t = document.getElementById('sTip'); if(t) t.classList.remove('show');
+}
+function updateSearchTip(raw, isDeep){
+  if(raw !== searchTipRaw){ hideSearchTip(); searchTipRaw = null; }   // any change to the text (more letters, a delete) dismisses it
+  if(!isDeep && searchTipRaw === null && SEARCH_TIP_RE.test(raw)){
+    searchTipRaw = raw;
+    const t = document.getElementById('sTip'); if(t) t.classList.add('show');
+    searchTipTimer = setTimeout(hideSearchTip, 4500);
+  }
+}
+// v732: the box opens to full width while focused or while its list is showing; the list attaches flush underneath.
+(function(){
+  const sw = document.getElementById('searchWrap'), input = document.getElementById('tlSearch'), box = document.getElementById('sResults');
+  const sync = () => {
+    const listOn = box.style.display === 'block';
+    const open = document.activeElement === input || listOn;
+    sw.classList.toggle('open', open);
+    sw.classList.toggle('hasList', listOn);
+    if(!listOn){ sw.classList.remove('showCtl', 'showCount'); }   // v733: list closed (timeline scrolled, tap elsewhere): the count/toggle go with it, so the typed text gets its room back
+    document.body.classList.toggle('searchOpen', open);
+    if(listOn) hideSearchTip();
+  };
+  input.addEventListener('focus', sync);
+  input.addEventListener('blur', () => {
+    hideSearchTip(); setTimeout(sync, 0);
+    // v747: leaving the box always puts the Name / All text switch back to Name, so the next tap starts as a name search
+    // (ignored when the blur came from tapping the switch itself, which keeps the box focused)
+    setTimeout(() => {
+      if(document.activeElement === input || Date.now() - searchModeTapAt < 800) return;
+      if(searchAllTextMode){ searchAllTextMode = false; if(typeof syncModeUi === 'function') syncModeUi(false); }
+    }, 120);
+  });
+  new MutationObserver(sync).observe(box, {attributes:true, attributeFilter:['style']});
+  sync();
+})();
+let searchModeTapAt = 0;
 let searchAllTextMode = false;   // v704: all-text mode is a flag; the "=" is never left showing in the box
 function runSearch(){
   const inputEl = document.getElementById('tlSearch');
@@ -7871,7 +8506,7 @@ function runSearch(){
     raw = raw.trim().slice(1).replace(/^\s+/, '');
     inputEl.value = raw;
   }
-  else if(!raw.trim()) searchAllTextMode = false;   // empty box: back to the default, search by name
+  // v734: an empty box no longer resets the mode: the Name / All text pill is the user's own choice and stays put
   document.getElementById('searchClear').classList.toggle('show', raw.length > 0);
   const box = document.getElementById('sResults');
   const prevH = box.offsetHeight;   // v708: height before this render (0 while closed), so the dropdown can glide open
@@ -7880,6 +8515,10 @@ function runSearch(){
   // changes — the normal name-then-tag/description passes run exactly as before.
   const trimmed = searchAllTextMode ? ('=' + raw.trim()) : raw.trim();   // internal form: the "=" prefix only lives here, never in the box
   const isDeep = searchAllTextMode;
+  syncModeUi(isDeep);
+  scheduleModeCounts();
+  setSearchCtl('none', isDeep, 0);          // v732: each branch below turns the count/toggle on only where it belongs
+  updateSearchTip(raw, isDeep);
   const sw = document.querySelector('.searchwrap');
   if(sw){
     sw.classList.toggle('deepOn', isDeep);          // v695: all-text search is on (yellow ring)
@@ -7898,7 +8537,7 @@ function runSearch(){
   const romanOnly = isRomanPair(queryText);   // v640 (names), v641 (also "=" deep: every field)
 
   // Empty box → offer the recent terms instead of results.
-  if(!trimmed){
+  if(!raw.trim()){          // v734: test the box text itself: in all-text mode `trimmed` is '=' even when the box is empty
     const hadHits = searchHits.size > 0 || !!searchFocusId;   // v620: redraw the timeline only when something was lit
     searchHits = new Set(); searchFocusId = null;
     renderRecent(box);
@@ -7909,16 +8548,15 @@ function runSearch(){
   if(isDeep && !romanOnly && qLen < 3){
     // v695: "=" typed but no word yet: say that global search is on, instead of showing nothing
     const hadHits0 = searchHits.size > 0 || !!searchFocusId; searchHits = new Set(); searchFocusId = null;
-    box.innerHTML = '<div class="sresultsCount sdeepHint"><b>Searching all text.</b> Type a word to search every article, quote and fact.</div>';
-    box.style.display = 'block';
+    box.style.display = 'none'; box.innerHTML = '';   // v744: no hint note
+    setSearchCtl('none', true, 0);
     if(hadHits0) render();
     return;
   }
-  if(!isDeep && !romanOnly && qLen < 3){
-    // v701: a short query shows no results yet, so use the space for a tip
+  if(!isDeep && !romanOnly && (qLen < 3 || SEARCH_TIP_RE.test(raw))){
+    // v732: a short query (or only "Saint"/"St."/"Eucharistic Miracle") shows no list; the small tip bubble (updateSearchTip) covers it
     const hadHitsT = searchHits.size > 0 || !!searchFocusId; searchHits = new Set(); searchFocusId = null;
-    box.innerHTML = '<div class="sresultsCount sdeepHint"><b>Tip:</b> no need to type \u201CSaint\u201D, \u201CSt.\u201D or \u201CEucharistic Miracle\u201D. Just the name.</div>';
-    box.style.display = 'block';
+    box.style.display = 'none'; box.innerHTML = '';
     if(hadHitsT) render();
     return;
   }
@@ -7926,6 +8564,7 @@ function runSearch(){
 
   const pool = filtered();
   let results, nameHitIds, fuzzyUsed = false;
+  const altShown = new Map();   // v756: entry id -> the alternate names that matched (shown after the name)
   if(romanOnly){
     // v640: case-sensitive whole-word match on the name (and alternate names); with "=" (v641) on every field
     const hitsR = pool.filter(d => (isDeep ? fieldsDeep(d) : nameOnlyFields(d)).some(f => romanPairInText(queryText, f)));
@@ -7938,8 +8577,16 @@ function runSearch(){
   }else{
     // v700: name only. No alternate names, no tag/description fallback; those belong to all-text search.
     const hitsA = pool.filter(d => matchesQuery(nameOnlyFields(d), parsed));
-    nameHitIds = new Set(hitsA.map(d => d.id));
-    results = sortResults(hitsA.slice());
+    // v756: alternate names count too; the ones that matched are tacked on after the display name
+    const nameIdsA = new Set(hitsA.map(d => d.id));
+    const altHits = [];
+    pool.forEach(d => {
+      if(nameIdsA.has(d.id) || !Array.isArray(d.alt)) return;
+      const ms = d.alt.map(String).filter(a => matchesQuery([a], parsed));
+      if(ms.length){ altShown.set(d.id, ms); altHits.push(d); }
+    });
+    nameHitIds = new Set(hitsA.concat(altHits).map(d => d.id));
+    results = sortResults(hitsA.concat(altHits));
     if(!results.length){
       // v701: nothing matched exactly, so look for close spellings
       const close0 = fuzzyNameMatches(pool, parsed);
@@ -7958,36 +8605,36 @@ function runSearch(){
   // inconsistent about clipping/scrolling a `vh`-based max-height once content actually grows
   // past it (harmless before the SEARCH_HARD_CAP change above, since 8 rows never got that
   // tall) — an explicit pixel value tied to the real viewport can't have that ambiguity.
-  box.style.maxHeight = Math.max(160, Math.round(window.innerHeight * 0.5)) + 'px';
-  // v702: ONE sticky bar: "N found" on the left, a two-part Name | All text toggle on the right. It replaces the count line
-  // and the v699/v700 switch rows, and stays at the top of the dropdown while the results scroll under it.
-  const bar = document.createElement('div');
-  bar.className = 'sresultsCount sbar';
-  const cnt = document.createElement('span');
-  cnt.className = 'sbarCount';
-  cnt.textContent = total + ' found';
-  const tog = document.createElement('button');
-  tog.type = 'button';
-  tog.className = 'sbarToggle' + (isDeep ? ' allOn' : '');
-  tog.setAttribute('aria-label', isDeep ? 'Searching all text. Tap to search by name only.' : 'Searching by name. Tap to search all text.');
-  tog.innerHTML = '<span class="sbarThumb"></span><span class="sbarSeg' + (isDeep ? '' : ' on') + '">Name</span><span class="sbarSeg' + (isDeep ? ' on' : '') + '">All text</span>';
-  tog._thumbFrom = sbarPrevDeep;   // v706: the highlight slides from where it was (the bar is rebuilt on every search)
-  sbarPrevDeep = isDeep;
-  ['mousedown','pointerdown'].forEach(ev => tog.addEventListener(ev, e => e.preventDefault()));   // keep the keyboard up
-  tog.addEventListener('click', () => {
-    const input = document.getElementById('tlSearch');
-    searchModeAnim = { w: box.getBoundingClientRect().width };
-    searchAllTextMode = !isDeep;
-    input.value = isDeep ? queryText : trimmed;
-    runSearch();
-    try{ input.focus(); }catch(e){}
-  });
-  bar.appendChild(tog); bar.appendChild(cnt);
-  box.appendChild(bar);
+  fitSearchList(box);
+  // v732: the count and the Name | All text toggle are in the search box's own row (see setSearchCtl), not in a bar here.
+  setSearchCtl('full', isDeep, total);
   if(!shown.length){
     const empty = document.createElement('div');
-    empty.className = 'sresult sempty';
-    empty.textContent = 'No matches';
+    empty.className = 'sresult sempty sZero';
+    const zl = document.createElement('span'); zl.textContent = isDeep ? '0 matches found' : '0 name matches found'; empty.appendChild(zl);
+    // v755: Name search is empty: quietly count all-text matches and offer them (tap flips the switch)
+    if(!isDeep){
+      let deepN = 0;
+      try{ deepN = pool.filter(d => matchesQuery(fieldsDeep(d), parsed)).length; }catch(e){}
+      if(deepN > 0){
+        const zr = document.createElement('button'); zr.type = 'button'; zr.className = 'sZeroGo';
+        zr.innerHTML = deepN + ' all text match' + (deepN === 1 ? '' : 'es') + ' <svg class="sZeroArrow" viewBox="0 0 12 16" width="14" height="19" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14.5V2M1.8 6.2L6 2l4.2 4.2"/></svg>';
+        ['mousedown','pointerdown'].forEach(ev => zr.addEventListener(ev, e => e.preventDefault()));   // keep the keyboard up
+        zr.addEventListener('click', () => { searchAllTextMode = true; runSearch(); try{ document.getElementById('tlSearch').focus(); }catch(e){} });
+        empty.appendChild(zr);
+        // v763: slide the whole link left so its arrow points straight up at the middle of the "All text" half of the switch
+        const alignArrow = () => { try{
+          if(!zr.isConnected) return;
+          const seg = document.querySelectorAll('#sMode .sbarSeg')[1], ar = zr.querySelector('.sZeroArrow');
+          if(!seg || !ar) return;
+          zr.style.marginRight = '0px';
+          const sr = seg.getBoundingClientRect(), ur = ar.getBoundingClientRect();
+          const dx = (ur.left + ur.width/2) - (sr.left + sr.width/2);
+          if(dx > 0 && dx < 200) zr.style.marginRight = dx + 'px';
+        }catch(e){} };
+        requestAnimationFrame(alignArrow); setTimeout(alignArrow, 250);   // again once the switch labels have taken their counts
+      }
+    }
     box.appendChild(empty);
   }
   let prevType = null;
@@ -8024,13 +8671,15 @@ function runSearch(){
     const yrTxt = !d.y ? '' : (d.y < 0 ? (-d.y) + ' BC' : String(d.y));   // no year (0) stays blank, like the card
     r.innerHTML =
       '<span class="syr' + (yrTxt.length > 4 ? ' syrLong' : '') + '">' + yrTxt + '</span>' +
-      '<span class="scol"><span class="sline1"><span class="sname">' + esc(d.n) + (isDeep ? '' : why) + '</span></span>' +
+      '<span class="scol"><span class="sline1"><span class="sname">' + esc(d.n) + (isDeep ? '' : why) + '</span>' +
+        (altShown.has(d.id) ? '<span class="smatch sTag">(' + esc(altShown.get(d.id).join(', ')) + ')</span>' : '') +
+        (fuzzyUsed && !isDeep ? '<span class="smatch sSpell sTag">spelling?</span>' : '') + '</span>' +
       (isDeep ? why : '') + '</span>';
     r._snipData = fitQueue.length && fitQueue[fitQueue.length - 1].id === d.id ? fitQueue[fitQueue.length - 1].snip : null;
     r.addEventListener('click', () => {
       // A deep query is only meaningful re-run in full ("=smart boy"), not as the single word
       // that happened to match, so store it verbatim instead of resolving a term from the entry.
-      pushRecent(isDeep ? (trimmed.charAt(0) === '=' ? trimmed : '=' + trimmed) : (fuzzyUsed ? d.n : recentTermFor(d, frags)));
+      pushPick(d.id);   // v735: keep the story that was chosen, not the words typed
       // Deep hits can be buried anywhere in a long article, so carry the words through to the
       // article render, which highlights them and scrolls the first one into view.
       pendingSearchHighlight = isDeep ? parsed : null;
@@ -8057,9 +8706,22 @@ function runSearch(){
   { const rowsY = Array.from(box.querySelectorAll('.sresult')); const ws = rowsY.map(r => { const y = r.querySelector('.syr'); return y && y.textContent ? y.getBoundingClientRect().width : 0; });
     rowsY.forEach((r, i) => { r._yrPx = ws[i]; yrPx = Math.max(yrPx, ws[i]); }); }
   box.style.setProperty('--yrW', (Math.max(16, Math.ceil(yrPx)) + 10) + 'px');
+  // v758: a row with a tag ("spelling?" / "(Cephas)") keeps the tag whole; the name gives way instead: the full name first,
+  // then "Miracle of/at ..." (without "Eucharistic"), then just the place or person
+  try{
+    box.querySelectorAll('.sresult').forEach(r => {
+      const nm = r.querySelector('.sname'), tg = r.querySelector('.sTag'); if(!nm || !tg) return;
+      const full = nm.textContent;
+      const v2 = full.replace(/^Eucharistic\s+(Miracle\s+(?:of|at)\s+)/i, '$1');
+      const v3 = full.replace(/^(?:Eucharistic\s+)?Miracle\s+(?:of|at)\s+/i, '');
+      for(const v of [v2, v3]){
+        if(nm.scrollWidth <= nm.clientWidth + 1) break;
+        if(v && v !== nm.textContent) nm.textContent = v;
+      }
+    });
+  }catch(e){}
   // v714: trim each snippet to whole words so it fits its line with no "…"; the matched word is always kept
   try{
-    box.style.width = '';
     let todo = Array.from(box.querySelectorAll('.sresult.deepHit')).filter(r => r._snipData);
     for(let pass = 0; pass < 14 && todo.length; pass++){
       const over = todo.filter(r => { const m = r.querySelector('.smatch'); return m && m.scrollWidth > m.clientWidth + 1; });
@@ -8079,45 +8741,24 @@ function runSearch(){
   // v715: from here the year column follows what is on screen (see updateYearCol)
   try{
     if(!box._yrScroll){ box._yrScroll = true; box.addEventListener('scroll', () => { if(!box._yrRaf){ box._yrRaf = requestAnimationFrame(() => { box._yrRaf = 0; updateYearCol(box); }); } }, {passive:true}); }
-    box.style.minWidth = ''; box.style.minWidth = Math.ceil(box.getBoundingClientRect().width) + 'px';   // freeze the width at its widest-column size so the box doesn't resize while the year column does
     box.querySelectorAll('.sresult').forEach(r => { r.style.transition = 'none'; });
     updateYearCol(box);
     box.offsetWidth;
     box.querySelectorAll('.sresult').forEach(r => { r.style.transition = ''; });
   }catch(e){}
-  // v706: place the toggle's highlight, sliding from the previous mode; glide the dropdown to its new width
+  // v732: height glide only (the list is always the box's own width now)
   try{
-    const tgl = box.querySelector('.sbarToggle');
-    if(tgl){
-      const thumb = tgl.querySelector('.sbarThumb'), segs = tgl.querySelectorAll('.sbarSeg');
-      const place = (deepMode) => { const sg = segs[deepMode ? 1 : 0]; thumb.style.left = sg.offsetLeft + 'px'; thumb.style.width = sg.offsetWidth + 'px'; };
-      const cur = tgl.classList.contains('allOn');
-      if(tgl._thumbFrom !== cur){
-        thumb.style.transition = 'none'; place(tgl._thumbFrom); thumb.offsetWidth;
-        thumb.style.transition = 'left .5s cubic-bezier(.4,0,.2,1), width .5s cubic-bezier(.4,0,.2,1)';
-      }
-      else thumb.style.transition = 'none';
-      place(cur);
-    }
-    // v708: the sticky section headers sit just under the sticky count bar
-    const barEl = box.querySelector('.sbar');
-    if(barEl) box.style.setProperty('--sbarH', (barEl.offsetHeight - 3) + 'px');   // tucks 3px under the bar (z-index 5) so no row text peeks through the seam
     // glide to the new size: width on a mode switch (v706), height whenever it changes, so a long list opens slowly downward
-    let oldW = 0, newW = 0, wAnim = false;
-    if(searchModeAnim){ oldW = searchModeAnim.w; searchModeAnim = null; box.style.width = ''; newW = box.getBoundingClientRect().width; wAnim = oldW > 0 && Math.abs(oldW - newW) > 2; }
     box.style.height = '';
     const newH = box.offsetHeight;
     const hAnim = Math.abs(prevH - newH) > 2;
-    if(wAnim || hAnim){
-      const tok = ++searchHeightToken, tr = [];
+    if(hAnim){
+      const tok = ++searchHeightToken;
       box.style.transition = 'none';
-      if(wAnim) box.style.width = oldW + 'px';
-      if(hAnim) box.style.height = prevH + 'px';
+      box.style.height = prevH + 'px';
       box.offsetWidth;
-      if(wAnim){ tr.push('width .5s cubic-bezier(.4,0,.2,1)'); box.style.width = newW + 'px'; }
-      if(hAnim){ tr.push('height .6s cubic-bezier(.4,0,.2,1)'); box.style.height = newH + 'px'; }
-      box.style.transition = tr.join(', ');
-      setTimeout(() => { if(tok === searchHeightToken){ box.style.transition = ''; box.style.width = ''; box.style.height = ''; } }, 680);
+      box.style.transition = 'height .6s cubic-bezier(.4,0,.2,1)'; box.style.height = newH + 'px';
+      setTimeout(() => { if(tok === searchHeightToken){ box.style.transition = ''; box.style.height = ''; } }, 680);
     }
   }catch(e){}
   render();
@@ -8413,9 +9054,39 @@ function findTodaysSaint(){
 }
 function goToFeastOfDay(d){
   if(ppy < 1.8){ ppy = Math.min(8, Math.max(fitPpy(), 1.8)); }
-  // Slower, more deliberate than a search jump — this is a "here's who we celebrate
-  // today" welcome moment, not a quick lookup.
-  centerAndFocus(d, {onDone: () => showDetail(d), scrollOpts: {durationScale: 2.4}});
+  // v764: a welcome SWEEP at normal link speed. It starts way down in the Eucharistic Miracles lane at whichever end of the
+  // timeline is farthest from today's saint, so the trip crosses as many lanes and icons as possible (a first-time visitor sees
+  // all the categories go by), then settles on the saint and opens the card.
+  welcomeStart(d.y);
+  setTimeout(() => centerAndFocus(d, {onDone: () => showDetail(d)}), 450);
+}
+// Puts the timeline at the bottom (Eucharistic lane), at the left or right end - whichever is farther from year y.
+function welcomeStart(y){
+  render();
+  const maxL = Math.max(0, viewport.scrollWidth - viewport.clientWidth), maxT = Math.max(0, viewport.scrollHeight - viewport.clientHeight);
+  const goalLeft = yearToX(y) - viewport.clientWidth / 2;
+  viewport.scrollLeft = goalLeft < maxL / 2 ? maxL : 0;
+  const u = bandVInfo['u'];
+  viewport.scrollTop = u ? Math.max(0, Math.min(maxT, u.top - 60)) : maxT;
+}
+// No saint to celebrate today: still show some movement. Start in the Eucharistic lane and glide up to the busiest stretch of the
+// Saints lane (the screen-wide window of years holding the most saints), without opening anything.
+function welcomeToSaintsHotspot(){
+  if(ppy < 1.8){ ppy = Math.min(8, Math.max(fitPpy(), 1.8)); }
+  const ys = db.entries.filter(e => e.t === 's' && !isReview(e)).map(e => e.y).sort((a, b) => a - b);
+  if(!ys.length) return;
+  const vw = viewport.clientWidth;
+  let best = 0, bestY = ys[0], j = 0;
+  for(let i = 0; i < ys.length; i++){
+    const x0 = yearToX(ys[i]);
+    while(j < ys.length && yearToX(ys[j]) - x0 <= vw) j++;
+    if(j - i > best){ best = j - i; bestY = ys[i]; }
+  }
+  const midX = yearToX(bestY) + vw / 2;
+  welcomeStart(xToYear(midX));
+  const s = bandVInfo['s'], maxT = Math.max(0, viewport.scrollHeight - viewport.clientHeight);
+  const top = s ? Math.max(0, Math.min(maxT, s.top - 60)) : viewport.scrollTop;
+  setTimeout(() => animateScroll(midX - vw / 2, top, null, {}), 450);
 }
 
 // ---- Return-to-app routing ----
@@ -8445,6 +9116,9 @@ function routeToFeastOrLastCard(){
       setTimeout(() => goToFeastOfDay(todaysSaint), 600);
       return;
     }
+    // v764: a new day with no feast: sweep up to the thick part of the Saints lane instead of reopening the last card
+    setTimeout(welcomeToSaintsHotspot, 600);
+    return;
   }
   // No feast to jump to (or it's the same day as last visit) — fall back to the last card
   // viewed, if any. The card's own recent-position memory (see openArticle) then decides
@@ -14472,6 +15146,7 @@ function fillArticleBody(d, peek){
     (articleBackStack.length ? '<button type="button" class="artBackBtn" id="artBackBtn" aria-label="Back to previous entry"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H6"/><path d="M11.5 5.5 5 12l6.5 6.5"/></svg></button>' : '') +
     (fmtYear(d.y) ? '<span class="ahYear">' + esc(fmtYear(d.y)) + '</span>' : '') +   // v554: no year, no line
     feastPillHtml(d) +   // v597: saints, Review Mode only (CSS)
+    topActsHtml(d.id) +   // v742: heart + share at the top of the card
     (d.t === 'u' ? '<span class="ahKind">Miracle</span>' : '') + '</div>' +   // v556; v561: just "Miracle"
     '<div class="ahName">' + esc(d.n) +
       // v556: ", Italy" after a Eucharistic miracle's name — hidden by fitHeaderPlace() if it won't fit on one line
@@ -14587,6 +15262,7 @@ function fillArticleBody(d, peek){
     html += '</ul>';
   }
   // v552: share moved here from the top corner, with words beside it
+  html += favRowHtml(d.id);   // v740: "Add to favorites" heart, just above Share
   html += '<button type="button" class="artShareRow" id="artShareEndBtn">' +   // v557: heading style, icon after
     '<span>Share this article</span>' +
     '<span class="artShareIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11"/><path d="M8 7.5l4-4 4 4"/><path d="M8.5 10.5H7a2 2 0 0 0-2 2V19a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6.5a2 2 0 0 0-2-2h-1.5"/></svg></span></button>';
@@ -24620,11 +25296,25 @@ spListEl.addEventListener('click', (e) => {
 // crosses into the top or bottom clone, landing on a pixel-identical row in the middle copy so
 // the jump is never visible. A plain threshold check on every scroll event is cheap enough not
 // to need debouncing.
-spListEl.addEventListener('scroll', () => {
+// v759: the jump used to fire the instant the scroll crossed a copy boundary. On iPhone that happens mid-fling, and changing
+// scrollTop during momentum scrolling stops the fling and leaves the list blank for a second at New Year (Dec 31 / Jan 1).
+// Now it waits until the scrolling has been still for a moment (each copy is thousands of px tall, so a fling can't outrun the
+// spare copy); only a hard stop at the very top/bottom of the three copies forces an immediate jump.
+let spLoopTimer = 0;
+function spLoopTeleport(){
+  spLoopTimer = 0;
   if(!spLoopable || spCopyHeight <= 0) return;
   const st = spListEl.scrollTop;
   if(st < spCopyHeight) spListEl.scrollTop = st + spCopyHeight;
   else if(st >= spCopyHeight * 2) spListEl.scrollTop = st - spCopyHeight;
+}
+spListEl.addEventListener('scroll', () => {
+  if(!spLoopable || spCopyHeight <= 0) return;
+  const st = spListEl.scrollTop, maxTop = spListEl.scrollHeight - spListEl.clientHeight;
+  if(st <= 40 || st >= maxTop - 40){ clearTimeout(spLoopTimer); spLoopTeleport(); return; }
+  clearTimeout(spLoopTimer); spLoopTimer = 0;
+  if(st >= spCopyHeight && st < spCopyHeight * 2) return;   // in the middle copy: nothing to do
+  spLoopTimer = setTimeout(spLoopTeleport, 160);
 }, {passive:true});
 document.addEventListener('keydown', (e) => { if(e.key === 'Escape') closeSaintsPanel(); });
 
