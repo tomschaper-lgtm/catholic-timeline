@@ -15,7 +15,7 @@ Warm, personalist, theologically rich prose — not a dry encyclopedia entry. Ad
 
 Every article is narrated as well as read, so sentences must work for the ear.
 
-- **Hard limit: 40 words per sentence** in article sections — no exceptions. This is the same limit the sentence-reword service enforces afterward; writing within it means no rework. The reword service skips paragraphs that contain an `entry:` link, so a long sentence there is never fixed later — get those right the first time.
+- **Hard limit: 40 words per sentence** in article sections — no exceptions. Nothing fixes long sentences afterward (the automatic rewording step was removed), so get every sentence right the first time.
 - **Aim for an average of about 18–22 words.** Mix lengths: a long sentence followed by a short one carries the voice; three long ones in a row lose the listener.
 - **One main idea per sentence.** If a sentence needs two em-dash asides or a semicolon to hold together, split it.
 - **Keep the subject close to its verb.** Don't park a long clause between them ("Gregory, who had for decades served as the power behind several popes and who…, was acclaimed").

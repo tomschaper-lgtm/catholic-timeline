@@ -91,8 +91,9 @@
 //
 // DATA.JSON BATCH COMMITS: a handler returning `dataDirty: true` (instead of `filesToCommit`) is
 // saying "I already mutated dataJson in place, but don't commit it just yet — batch me." Right
-// now that's only sentence-reword's autoApprove branch (see its own file), which used to have no
-// server-side apply path at all; every other content-writing handler (image-generate, audio-
+// now that's no handler at all (its only user, the sentence-reword service, was removed 2026-12-24; the
+// mechanism is kept as is) — it used to be for a branch with no
+// server-side apply path; every other content-writing handler (image-generate, audio-
 // generate) still uses filesToCommit and still commits immediately after its own task, exactly as
 // the COMMITTING CONTENT FILES note above describes — this is a second, narrower mechanism
 // alongside that one, not a replacement for it. pendingDataCommits counts how many dataDirty
@@ -144,7 +145,6 @@ import { execSync } from 'node:child_process';
 import { runAgeBackfillScan } from './services/age-backfill.mjs';
 import { runImageGenerate } from './services/image-generate.mjs';
 import { runImageFinalize } from './services/image-finalize.mjs';
-import { runSentenceReword } from './services/sentence-reword.mjs';
 import { runAudioGenerate } from './services/audio-generate.mjs';
 import { runArbitrate } from './services/arbitrate.mjs';
 import { runFactResearch } from './services/fact-research.mjs';
@@ -185,7 +185,6 @@ const SERVICE_HANDLERS = {
   'age-backfill-scan': runAgeBackfillScan,
   'image-generate': runImageGenerate,
   'image-finalize': runImageFinalize,
-  'sentence-reword': runSentenceReword,
   'audio-generate': runAudioGenerate,
   'arbitrate': runArbitrate,
   'fact-research': runFactResearch,
@@ -474,7 +473,7 @@ async function main(){
   function flushDataCommitBatch(triggeringTask, label){
     if(!pendingDataCommits) return true;
     const names = pendingDataCommitTasks.map(t => (t.result && t.result.name) || t.entityId || t.id);
-    const msg = 'Auto-approved sentence-reword: ' + pendingDataCommits + ' entit' +
+    const msg = 'Auto-approved batch: ' + pendingDataCommits + ' entit' +
       (pendingDataCommits === 1 ? 'y' : 'ies') + ' \u2014 ' + names.join(', ');
     const ok = commitFiles(dataJson, [DATA_PATH], msg);
     if(ok){
