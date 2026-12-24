@@ -1,6 +1,6 @@
 <!--
-VERSION: 779
-DATE: 2026-12-24T15:20:00-06:00
+VERSION: 780
+DATE: 2026-12-24T16:10:00-06:00
 NOTE: Full changelog moved to CHANGELOG.md (repo root) as of v418 — see it for history and the
 current entry format (a short "Ask" separated from technical "Implementation" notes). Kept in
 this VERSION/DATE/CHANGES shape rather than trimmed further, because the GitHub Action that
@@ -23,6 +23,9 @@ touches nothing else in this file. Each sentinel must stay alone on its own line
 job finds them, and why this paragraph can describe them without matching itself). Keep the
 `## vNNN — YYYY-MM-DD` heading shape; it is what both the job and CHANGELOG.md key off.
 CHANGELOG:BEGIN
+## v780 — 2026-12-24
+Ask: remove sentence rewording everywhere.
+Implementation: removed the Reword long sentences task (Add Task picker, model row), its review screen and Fixed sections filter, the auto-approve checkbox, and the Progress/Next-step wording. Recording is still blocked for any article with a sentence over 40 words; the message now says to shorten it in the editor. The 40-word counter itself is unchanged.
 ## v779 — 2026-12-24
 Ask: Recents should show the last 5.
 Implementation: the Recents section (search panel) lists 5 stories instead of 6.
@@ -856,7 +859,7 @@ CHANGELOG:END
      previously one blended column mixed "St. Andrew" (an entry name) with "Finalize image for
      St. John Chrysostom" (a description with the entry baked in), which read inconsistently and
      couldn't be scanned or sorted by either piece cleanly on its own. Task gets a fixed width
-     (service names are short and few — "Reword long sentences" is the longest and just ellipses
+     (service names are short and few — "Record audio narration" is the longest and just ellipses
      rather than pushing Entry's flexible column around) with a plain, non-sortable header label,
      since there's nothing useful to alphabetize among four service names. Entry keeps the old
      column's flexible width and is what "sort by name" now actually sorts. Header and row widths
@@ -937,7 +940,7 @@ CHANGELOG:END
   .tkBatchNote{color:#8A6D1C; font-style:italic;}
   #tkBatchFields.hidden, #tkPlainFields.hidden{display:none;}
   #tkBatchOrder.hidden, #tkBatchOrderLabel.hidden{display:none;}
-  #tkBatchOverwriteRow.hidden, #tkRewordProviderRow.hidden, #tkBatchSkipListenedRow.hidden{display:none;}
+  #tkBatchOverwriteRow.hidden, #tkBatchSkipListenedRow.hidden{display:none;}
   /* Review view: scrolling entry above, locked options below.
      `color` is set explicitly here and NOT left to inherit: the panel sits inside the app's
      dark theme, whose body colour is parchment, so any element that didn't name its own colour
@@ -950,7 +953,7 @@ CHANGELOG:END
   .tkReviewScroll p{color:#2B2F3A; margin:0 0 10px;}
   .tkReviewScroll b{color:#111827;}
   .tkRvName{font-size:19px; font-weight:700; color:#111827; line-height:1.25; margin:2px 0 2px;}
-  /* Sentence-reword review's own sticky header — pinned to the top of #tkReviewScroll's own
+  /* Review sticky header — pinned to the top of #tkReviewScroll's own
      scroll context (that element is the overflow:auto ancestor, so position:sticky here tracks
      ITS scrolling, not the page's) rather than the plain tkRvName/tkRvMeta every other review
      type uses. This review runs long — a whole article, scrolled section by section — so losing
@@ -965,8 +968,8 @@ CHANGELOG:END
   }
   .tkRvYearBig{font-size:28px; font-weight:800; color:var(--gold-deep,#9A7B22); line-height:1.15;}
   /* Arbitrate-only header tightening: less empty space above the year/name line than the shared
-     .tkRvSticky default (scoped here, not changed globally, since sentence-reword's review uses
-     the same base class and wasn't part of this ask). The name rides at a smaller, black,
+     .tkRvSticky default (scoped here, not changed globally, since other reviews use
+     the same base class). The name rides at a smaller, black,
      single-line size next to the gold year rather than sharing its size/color — a true
      shrink-to-fit would need JS measurement, which felt like overkill for a name line; this
      fixed smaller size plus an ellipsis safety net covers the practical case. */
@@ -977,31 +980,7 @@ CHANGELOG:END
     font-family:system-ui,-apple-system,'Segoe UI',sans-serif; font-size:18px; font-weight:700;
     color:#111827; line-height:1.25; margin-top:1px;
   }
-  /* "Fixed sections" checkbox + the "N of M fixed" count, one line, inside the sticky header so
-     the filter stays reachable without scrolling back up. */
-  .tkSentFixedRow{display:flex; align-items:center; gap:10px; margin-top:7px;}
-  .tkSentHideRow{margin:0;}
-  .tkSentFixedCount{font-size:12px; font-weight:600; color:#8A90A0;}
-  .tkSentErrNote{font-size:12.5px; color:#96291A; line-height:1.4; margin:6px 0 0;}
-  /* Sentence-reword review: each section's own block. Every section renders both its original
-     and reworded text up front (see tkRenderSentenceRewordReview) — but which one shows is ONE
-     shared state for the whole article (#tkSentSections' own data-mode), not per section: Tom's
-     ask was that swapping any one section's button swaps all of them together, so the article
-     always reads as either fully corrected or fully original, never a mix. A section's own
-     button just labels whichever is currently showing — tapping it flips the shared state (and
-     every other button's label) via the delegated listener near tkChips' own. Pure CSS/attribute
-     toggle, never a re-render, so scroll position survives untouched. Scoped to .tkSentHasFix
-     specifically: a section with nothing to compare only ever renders tkSentVCorr and must stay
-     visible regardless of the shared mode, or toggling to "original" would blank it out. */
   .tkSentSecHead{display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin:16px 0 5px;}
-  .tkSentToggle{
-    flex:0 0 auto; font-size:12px; font-weight:700; font-family:system-ui,-apple-system,sans-serif;
-    color:var(--gold-deep,#9A7B22); background:#F5F1E4; border:none; border-radius:12px;
-    padding:4px 11px; cursor:pointer; -webkit-tap-highlight-color:transparent;
-  }
-  .tkSentSections[data-mode="corrected"] .tkSentHasFix .tkSentVOrig{display:none;}
-  .tkSentSections[data-mode="original"] .tkSentHasFix .tkSentVCorr{display:none;}
-  .tkSentSections.tkHideUnfixed .tkSentSection:not(.tkSentHasFix){display:none;}
   /* Audio review: native player plus a plain highlight on whichever sentence is currently
      playing — a simpler cousin of the public article view's glowing edge-bar (see the comment on
      tkSetActiveCue in JS for why this doesn't just reuse that system directly). */
@@ -1038,15 +1017,7 @@ CHANGELOG:END
     box-shadow:0 0 6px rgba(201,165,66,.65), 0 0 14px rgba(201,165,66,.35);
   }
   .tkTarget .tkFactValue{font-weight:700;}
-  /* Sentence-reword review: every sentence gets one of these three treatments — plain (every
-     other one, so length is visible without counting words), or one of two yellow shades for a
-     sentence a patch actually touches, alternating per patch so two edits near each other in the
-     same paragraph read as clearly separate blocks rather than one blur of yellow. */
-  .tkSentAlt{background:#EFEFEA; border-radius:3px;}
-  .tkSentYellowA{background:#FBF3DC; border-radius:3px;}
-  .tkSentYellowB{background:#F5DFA0; border-radius:3px;}
-  /* Arbitrate Review — pale-yellow debate highlight (same tone as tkSentYellowB above, on
-     purpose: "a change under discussion" reads consistently with sentence-reword's own yellow),
+  /* Arbitrate Review — pale-yellow debate highlight 
      grey preview when tapped to show the original, and a heavier ring on whichever debate the
      sticky footer currently describes. */
   .tkDebateSent{cursor:pointer;}
@@ -1065,7 +1036,7 @@ CHANGELOG:END
   .tkDebateCard.tkDebateCurrent{border-color:var(--gold-deep,#9A7B22); box-shadow:0 0 0 2px var(--gold-deep,#9A7B22);}
   /* Story text bumped noticeably from the base .tkPara size, scoped to Arbitrate Review only
      (via the extra .tkArbSections class on the wrapper) rather than raising .tkPara itself,
-     which sentence-reword's review also uses and wasn't part of this ask. */
+     which other reviews also use. */
   .tkArbSections .tkPara{font-size:17px; line-height:1.65;}
   /* Header: year + name share one line and one size (tkRvYearBig used for both, unchanged) with
      the Proposed/Original pill pinned top-right — a real button (see the delegated tap handler
@@ -1345,17 +1316,6 @@ CHANGELOG:END
     border:1px solid #C7CAD3; border-radius:9px; padding:9px 8px;
   }
   .tkRunCount:focus, .tkRunType:focus{outline:none; border-color:#8A6D1C;}
-  /* Auto-approve toggle: its own row directly under Refresh/Run so the choice sits right where
-     Run is pressed, not buried in a settings screen. Deliberately named/worded around "split
-     sentences" specifically — this only ever resolves sentence-reword proposals (see
-     tkAutoApproveSentenceRewords in JS), never image-generate/finalize or arbitrate proposals,
-     which still need an actual look. */
-  .tkAutoApproveChk{
-    display:flex; align-items:flex-start; gap:8px;
-    font-family:system-ui,-apple-system,'Segoe UI',sans-serif; font-size:12.5px; font-weight:600;
-    color:#4B5266; line-height:1.4; cursor:pointer; -webkit-tap-highlight-color:transparent;
-  }
-  .tkAutoApproveChk input{width:17px; height:17px; margin:1px 0 0; flex:none; accent-color:#2F6B31;}
   /* Deferral banner — work the backend put down rather than failed. Amber, not red: nothing
      is broken, the items are simply still waiting. */
   .tkNotice{
@@ -4653,13 +4613,6 @@ CHANGELOG:END
           <!-- v619: re-record every recorded article that contains one word, whatever its pronunciation stamp -->
           <div class="hidden" id="tkWordFixRow" style="margin:8px 0;"><label for="tkWordFix" style="display:block;font-size:14px;margin-bottom:4px;">Re-record every recorded article containing this word</label><input type="text" id="tkWordFix" placeholder="e.g. IX" autocapitalize="off" autocomplete="off" style="width:100%;box-sizing:border-box;"></div>
           <label class="tkCheck hidden" id="tkPronFixRow"><input type="checkbox" id="tkPronFix"><span>Only re-record entries recorded before the pronunciation fix that contain Roman numerals</span></label>
-          <div id="tkRewordProviderRow" class="hidden">
-            <label class="tkLabel" for="tkRewordProvider">Model</label>
-            <select id="tkRewordProvider">
-              <option value="">Claude</option>
-              <option value="openai">GPT-5.6 Luna (OpenAI)</option>
-            </select>
-          </div>
           <label class="tkLabel">Will queue</label>
           <div class="tkBatchList" id="tkBatchList"></div>
         </div>
@@ -4685,12 +4638,6 @@ CHANGELOG:END
         <button class="tkBtn" id="tkUnstick" style="display:none;">Reset stuck</button>
         <button class="tkBtn" id="tkSelBtn" style="display:none;">Select</button>
         <button class="tkBtn no" id="tkClearAll" style="display:none;">Clear all</button>
-      </div>
-      <div class="tkBar" style="padding-top:0; padding-bottom:6px;">
-        <label class="tkAutoApproveChk" for="tkAutoApprove">
-          <input type="checkbox" id="tkAutoApprove">
-          <span>Auto-approve split sentences &mdash; applies and publishes on its own, no phone needed once a run is going</span>
-        </label>
       </div>
       <div class="tkNotice" id="tkNotice"></div>
       <div class="tkRunWrap">
@@ -5997,7 +5944,7 @@ const DB_KEY = 'catholic-timeline-db';
 // Bumped by hand each time a new build is produced — matches the HTML comment at the very
 // top of the file. Shown in the Manage top bar so it's easy to confirm which build a given
 // site is actually running, without having to view source.
-const APP_VERSION = 'v779';
+const APP_VERSION = 'v780';
 const LL_ICON = 'data:image/png;base64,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';
 
 document.getElementById('mgmtVersion').textContent = APP_VERSION;
@@ -9358,7 +9305,7 @@ async function publishToGitHubAttempt(branch, api, hdr){
   // loadWorkLog/saveWorkLog/triggerWorkflow, which this function was never brought in line
   // with because it used to only ever run once per manual tap. Same fix, same reason it matters
   // now: one stalled connection here would otherwise freeze not just this publish but
-  // tkAutoApproveSentenceRewords's caller (loadWorkLog's poll cycle) right along with it.
+  // the poll cycle right along with it.
   // v505: this used fetchTimeout's 15-second default for BOTH requests here. That default was chosen
   // for the small workLog.json calls; data.json is now over a megabyte, so the PUT below uploads
   // roughly 3 MB of base64. On Wi-Fi that finishes in a second or two; on a weak cellular signal
@@ -9547,7 +9494,7 @@ function wlGh(){
 // That's always been true here, but it was a minor exposure when the only fetches on this path
 // were a single manual Refresh tap or a one-shot save. It became a real bug once loadWorkLog() and
 // saveWorkLog() started getting called repeatedly, every few seconds, for the length of an entire
-// Run (see triggerWorkflow's onPoll and tkAutoApproveSentenceRewords) — now ANY one stalled
+// Run (see triggerWorkflow's onPoll) — now ANY one stalled
 // request among the hundreds a long batch makes freezes the whole watch loop permanently, since
 // `await` on a promise that never settles just blocks there forever. That's the actual explanation
 // for "I watched it the whole time and it still got stuck on Loading…, elapsed time frozen" —
@@ -9624,7 +9571,6 @@ async function loadWorkLog(){
     // renderWorkLog() rewrites the count line itself, so it runs last — otherwise the freshly
     // rendered summary would be immediately overwritten by a stale "Loading…".
     renderWorkLog();
-    await tkAutoApproveSentenceRewords();
     await tkAutoApproveFinals();   // v631
     await tkAutoRetrySafety();     // v632
     await tkAutoRecoverFinalSafety();   // v633
@@ -9769,13 +9715,6 @@ let tkFinalShowOriginal = false;   // final-review's toggle: false = final image
 let tkFinalShowOriginalFor = null; // task id the toggle above applies to; renderTaskReview resets
                                     // the toggle itself the moment this stops matching the task
                                     // on screen, so nothing else has to remember to reset it
-// Sentence-reword review's "show only fixed sections" filter. Unlike the toggles above, this is
-// a real remembered preference (Tom's ask), not a per-task view reset, so it lives in
-// localStorage rather than a plain variable — same pattern as gh-config/audio-gen-settings.
-// Per-section Original/Corrected toggles need no JS state at all: both versions render into the
-// DOM up front and a click just flips a data-mode attribute via CSS, so toggling one section (or
-// this filter) never re-renders the panel and never moves anything else on screen.
-let tkSentenceHideUnfixed = localStorage.getItem('tk-sentence-hide-unfixed') === '1';
 // Audio review's own sentence-highlighting player — the same underlying idea as the public
 // article view's wireSentenceCues()/setActiveCue() (a "light bar" that follows the active
 // sentence), but that system is tightly bound to the main article view's own DOM (#artStoryText,
@@ -9882,7 +9821,6 @@ const TK_SERVICES = [
   // entry fixes — a queued image-finalize task had no way to be selected and run on its own,
   // only reachable via "Any service" (see tkNewType population below for the addable filter).
   { id: 'image-finalize', label: 'Finalize images', addable: false },
-  { id: 'sentence-reword', label: 'Reword long sentences' },
   { id: 'audio-generate', label: 'Record audio narration' },
   // v493: adds "…, pray for us." to the end of an EXISTING Saint recording without re-recording
   // the article (scripts/services/audio-invocation.mjs). New recordings already include it.
@@ -9897,14 +9835,13 @@ const TK_SERVICES = [
 // Services that queue one task per entity (Category/Start/Quantity picker) rather than a single
 // scan task (plain description). Add a new entry here — and a pool function below, following
 // imageCandidatePool()'s shape — when a future service (proofread, pronunciation-fix) joins this.
-const TK_BATCH_TYPES = { 'image-generate': true, 'sentence-reword': true, 'audio-generate': true, 'arbitrate': true, 'audio-invocation': true, 'ledger-build': true };
+const TK_BATCH_TYPES = { 'image-generate': true, 'audio-generate': true, 'arbitrate': true, 'audio-invocation': true, 'ledger-build': true };
 // Batch types whose overwrite checkbox actually does something, and what it should say — the
 // concept is the same (include entries a bulk sweep would otherwise skip as "already done") but
 // what "already done" means differs: an image already generated, audio already recorded, etc.
-const TK_BATCH_HAS_OVERWRITE = { 'image-generate': true, 'sentence-reword': true, 'audio-generate': true, 'arbitrate': true, 'ledger-build': true };
+const TK_BATCH_HAS_OVERWRITE = { 'image-generate': true, 'audio-generate': true, 'arbitrate': true, 'ledger-build': true };
 const TK_BATCH_OVERWRITE_LABEL = {
   'image-generate': 'Regenerate even entries that already have one',
-  'sentence-reword': 'Include entries that already have recorded audio (approving a fix there will delete that audio)',
   'audio-generate': 'Regenerate even entries that already have audio',
   'arbitrate': 'Re-check entries already proofread',
   'ledger-build': 'Rebuild ledgers already built'
@@ -9920,11 +9857,11 @@ function tkIsFeastMode(){
 // year/feast value itself): pool composition shifts as tasks get approved and reword/recording
 // pools fill in, so a remembered position would go stale fast — this always resets to "start at
 // the earliest eligible" instead, which stays correct no matter how the pool has changed.
-const TK_ADD_FORM_FIELDS = { tkNewType: 'select', tkBatchCategory: 'select', tkBatchOrder: 'select', tkBatchCount: 'text', tkBatchOverwrite: 'checkbox', tkBatchSkipListened: 'checkbox', tkRewordProvider: 'select' };
+const TK_ADD_FORM_FIELDS = { tkNewType: 'select', tkBatchCategory: 'select', tkBatchOrder: 'select', tkBatchCount: 'text', tkBatchOverwrite: 'checkbox', tkBatchSkipListened: 'checkbox' };
 function prefillTkAddForm(){
   let c = {};
   try{ c = JSON.parse(localStorage.getItem('tk-add-form-settings') || '{}'); }catch(e){}
-  ['tkNewType', 'tkBatchCategory', 'tkBatchOrder', 'tkBatchCount', 'tkRewordProvider'].forEach(id => {
+  ['tkNewType', 'tkBatchCategory', 'tkBatchOrder', 'tkBatchCount'].forEach(id => {
     const el = document.getElementById(id);
     if(el && (id in c)) el.value = c[id];
   });
@@ -10055,34 +9992,9 @@ function entryHasLongSentence(e){ return SentenceRules.entryHasLongSentence(read
 // Actual longest count instead of a >40 boolean — for the Review Mode status readout ("largest
 // sentence: NN words"), not an eligibility check.
 function longestSentenceWordCount(e){ return SentenceRules.analyzeEntry(readingEntry(e)).longestWords; }
-function sentenceRewordPool(){
-  const category = document.getElementById('tkBatchCategory').value;
-  const includeRecorded = document.getElementById('tkBatchOverwrite').checked;
-  const pool = db.entries
-    .filter(e => articleStats(e).wordCount > 0)
-    .filter(e => !category || e.t === category)
-    .filter(e => !tkHasPendingTask(e.id, ['sentence-reword']))
-    // Skipped by default: approving a reword purges the entity's recorded audio, so a routine
-    // bulk sweep must not silently do that to entries someone already spent time narrating.
-    // Ticking "Include entries that already have recorded audio" opts back in for a deliberate,
-    // one-at-a-time pass where that trade-off is intentional.
-    .filter(e => includeRecorded || !e.audio)
-    .filter(entryHasLongSentence)
-    .slice();
-  if(tkIsFeastMode()){
-    return pool.sort((a, b) => {
-      const ka = feastSortKeyOf(a), kb = feastSortKeyOf(b);
-      return (ka.month - kb.month) || (ka.day - kb.day) || a.n.localeCompare(b.n);
-    });
-  }
-  return pool.sort((a, b) => a.y - b.y);
-}
 // The "ready for recording" pool — this is genuinely a NEW selection this app didn't have before:
 // an entry with article text, nothing left over 40 words (entryHasLongSentence, same check
-// sentenceRewordPool uses — recording a sentence that's about to get reworded again would just
-// mean re-recording it), and no audio yet. Together with sentenceRewordPool this gives two
-// distinct, complementary pools — "still needs reword" vs. "ready to record" — where before
-// there was no selection for either beyond scrolling the full entry list by eye.
+// the audio pool uses — an article with a sentence over 40 words isn't ready to record), and no audio yet.
 // v495: the audio service's pronunciation rules (pronunciation/catholic-timeline-pronunciation.
 // json), loaded once, matched exactly the way scripts/services/audio-generate.mjs applies them:
 // case-sensitive, whole words, first rule to match at a position wins.
@@ -10186,7 +10098,7 @@ function pronQueueMessage(base, r){
   const bits = [];
   if(r.listened) bits.push(r.listened + ' left out: Listened');
   if(r.pending) bits.push(r.pending + ' already queued');
-  if(r.held) bits.push(r.held + ' waiting on rewording');
+  if(r.held) bits.push(r.held + ' have a sentence over 40 words');
   return m + (bits.length ? ' (' + bits.join(', ') + ')' : '');
 }
 // v577: shows "Leave out entries marked Listened (N)" for Record audio when it can matter (regenerating recorded
@@ -10310,7 +10222,6 @@ function ledgerPool(){
 function tkBatchPool(){
   const type = document.getElementById('tkNewType').value;
   if(type === 'image-generate') return imageCandidatePool();
-  if(type === 'sentence-reword') return sentenceRewordPool();
   if(type === 'audio-generate') return audioGeneratePool();
   if(type === 'arbitrate') return arbitratePool();
   if(type === 'audio-invocation') return audioInvocationPool();
@@ -10338,19 +10249,12 @@ function tkRenderBatchStartPreview(){
   const catVal = document.getElementById('tkBatchCategory').value;
   const catLabel = catVal ? (TYPE_NAMES[catVal] + 's') : 'entries';
   const feastMode = tkIsFeastMode();
-  // v504: for rewording, also say how many still have a long sentence but were left out of this list
-  let heldNote = '';
-  if(document.getElementById('tkNewType').value === 'sentence-reword'){
-    const all = db.entries.filter(e => (!catVal || e.t === catVal) && articleStats(e).wordCount > 0 && entryHasLongSentence(e));
-    const held = all.length - pool.length;
-    if(held > 0) heldNote = ' \u00b7 ' + held + ' more held back (recorded audio or already queued)';
-  }
-  if(!pool.length){ preview.textContent = 'No ' + catLabel + ' currently eligible.' + heldNote; tkBatchStartIdx = -1; return; }
-  if(tkBatchStartIdx < 0){ preview.textContent = 'Will start at the earliest eligible ' + (feastMode ? 'feast' : (catVal ? TYPE_NAMES[catVal].toLowerCase() : 'entry')) + ' \u2014 ' + pool.length + ' eligible' + heldNote; return; }
+  if(!pool.length){ preview.textContent = 'No ' + catLabel + ' currently eligible.'; tkBatchStartIdx = -1; return; }
+  if(tkBatchStartIdx < 0){ preview.textContent = 'Will start at the earliest eligible ' + (feastMode ? 'feast' : (catVal ? TYPE_NAMES[catVal].toLowerCase() : 'entry')) + ' \u2014 ' + pool.length + ' eligible'; return; }
   if(tkBatchStartIdx >= pool.length) tkBatchStartIdx = pool.length - 1;
   const e = pool[tkBatchStartIdx];
   const posLabel = feastMode ? fmtMonthDay(feastSortKeyOf(e)) : fmtYear(e.y);
-  preview.textContent = e.n + ' (' + posLabel + ') \u2014 #' + (tkBatchStartIdx + 1) + ' of ' + pool.length + ' ' + catLabel + ' eligible' + heldNote;
+  preview.textContent = e.n + ' (' + posLabel + ') \u2014 #' + (tkBatchStartIdx + 1) + ' of ' + pool.length + ' ' + catLabel + ' eligible';
 }
 function tkRenderBatchList(){
   const listEl = document.getElementById('tkBatchList');
@@ -10365,18 +10269,14 @@ function tkRenderBatchList(){
   const feastMode = tkIsFeastMode();
   listEl.innerHTML = batch.map((e, i) => {
     const note = overwrite
-      ? (type === 'sentence-reword' && e.audio ? ' <span class="tkBatchNote">(will erase recorded audio)</span>'
-        : type === 'image-generate' && e.img ? ' <span class="tkBatchNote">(regenerating)</span>' : '')
+      ? (type === 'image-generate' && e.img ? ' <span class="tkBatchNote">(regenerating)</span>' : '')
       : '';
     const posLabel = feastMode ? fmtMonthDay(feastSortKeyOf(e)) : fmtYear(e.y);
     // v495: in the pronunciation-fix view, show which numerals were found
     const pron = (type === 'audio-generate' && tkWordFixValue()) ? ' <span class="tkBatchNote">\u2014 ' + esc(tkWordFixValue()) + '</span>'
       : (type === 'audio-generate' && document.getElementById('tkPronFix').checked)
       ? ' <span class="tkBatchNote">\u2014 ' + esc(entryPronHits(e).join(', ')) + '</span>' : '';
-    // v502: for rewording, show what qualified it — same counter the service and Progress use
-    const longNote = (type === 'sentence-reword')
-      ? ' <span class="tkBatchNote">\u2014 ' + SentenceRules.analyzeEntry(readingEntry(e)).long.length + ' long, longest ' + longestSentenceWordCount(e) + ' words</span>' : '';
-    return '<div class="tkBatchRow">' + (startIdx + i + 1) + '. ' + esc(e.n) + ' (' + posLabel + ')' + longNote + pron + note + '</div>';
+    return '<div class="tkBatchRow">' + (startIdx + i + 1) + '. ' + esc(e.n) + ' (' + posLabel + ')' + pron + note + '</div>';
   }).join('');
 }
 function tkRefreshBatchPreview(){
@@ -10401,7 +10301,6 @@ function tkUpdateAddFormMode(){
     document.getElementById('tkBatchOverwriteRow').classList.toggle('hidden', !hasOverwrite);
     if(hasOverwrite) document.getElementById('tkBatchOverwriteLabel').textContent = TK_BATCH_OVERWRITE_LABEL[type];
     document.getElementById('tkBatchOverwrite').checked = false;
-    document.getElementById('tkRewordProviderRow').classList.toggle('hidden', type !== 'sentence-reword');
     document.getElementById('tkPronFixRow').classList.toggle('hidden', type !== 'audio-generate'); // v495
     document.getElementById('tkPronFix').checked = false;
     document.getElementById('tkWordFixRow').classList.toggle('hidden', type !== 'audio-generate');   // v619
@@ -10482,7 +10381,6 @@ document.getElementById('tkBatchOverwrite').addEventListener('change', saveTkAdd
 document.getElementById('tkBatchSkipListened').addEventListener('change', saveTkAddFormSettings);   // v577
 document.getElementById('tkBatchSkipListened').addEventListener('change', () => { tkBatchStartIdx = -1; tkRefreshBatchPreview(); });
 document.getElementById('tkBatchCount').addEventListener('input', saveTkAddFormSettings);
-document.getElementById('tkRewordProvider').addEventListener('change', saveTkAddFormSettings);
 document.getElementById('tkBatchOverwrite').addEventListener('change', () => { tkUpdateSkipListenedRow(); tkRefreshBatchPreview(); });   // v577: also shows/hides the Listened row
 document.getElementById('tkBatchCount').addEventListener('input', tkRenderBatchList);
 // One glyph per state, no label. Green check = settled, amber ring = waiting to run, half-ring
@@ -10912,97 +10810,14 @@ function tkRenderFactResearchReview(entry, t){
       : '');
 }
 
-// ==================== Sentence-reword review — whole article, Before/After ====================
-// Unlike a single-patch task (age-backfill, tkRenderArticle above), a sentence-reword task can
-// carry many patches for one entity, and the point of review is to read the WHOLE article with
-// every fix visible at once, not one screen per sentence.
-
-// Given the entity's real sections and every patch this task proposes, computes both views
-// without touching the entry: where each patch's ORIGINAL sentence sits in the untouched
-// sections (beforeSpans), a full working copy with every patch actually spliced in
-// (afterSections), and where each patch's REPLACEMENT text landed in that copy (afterSpans).
-// Patches are applied in array order against the working copy — same "each sees the previous
-// one's result" rule the patches format itself defines — so occurrence-numbered matches still
-// resolve correctly even after an earlier patch has changed the text around them.
-function tkPreviewSentencePatches(sections, patches){
-  const beforeSpans = [];
-  const afterSections = sections.map(s => ({ h: s.h, b: String(s.b || '') }));
-  const afterSpans = [];
-  patches.forEach((p, pi) => {
-    const parsed = patchParseElementOccurrence(p[1]);
-    const value = String(p[3] == null ? '' : p[3]);
-    const beforeHit = locateTextInSections(sections, parsed.text, parsed.occurrence);
-    if(beforeHit) beforeSpans.push(Object.assign({ patchIndex: pi }, beforeHit));
-    const afterHit = locateTextInSections(afterSections, parsed.text, parsed.occurrence);
-    if(afterHit){
-      const body = afterSections[afterHit.sectionIndex].b;
-      afterSections[afterHit.sectionIndex].b = body.slice(0, afterHit.start) + value + body.slice(afterHit.end);
-      afterSpans.push({ patchIndex: pi, sectionIndex: afterHit.sectionIndex, start: afterHit.start, end: afterHit.start + value.length });
-    }
-  });
-  return { beforeSpans, afterSections, afterSpans };
-}
-
-// v502: sentence boundaries now come from SentenceRules.splitSentences (the same splitter the
-// counters and scripts/services/sentence-reword.mjs use), replacing this file's private
+// v502: sentence boundaries come from SentenceRules.splitSentences (the same splitter the
+// counters use), replacing this file's private
 // SENTENCE_ABBREVIATIONS list and regex. Returns exact substrings of `text`, trimmed, so the
 // callers' indexOf(sentence, cursor) offset logic keeps working.
 function tkSplitSentencesForDisplay(text){
   return SentenceRules.splitSentences(text);
 }
 
-// Renders one (sections, spans) pairing into per-section {html, hasFix} pieces. Called once for
-// the untouched original and once for the fully-reworded copy, so the caller can lay both
-// versions of every section into the DOM side by side. counterRef threads ONE running sentence
-// count across the whole article (shared by both grey and yellow), so alternation is purely by
-// sentence position — a multi-sentence replacement from a single patch still alternates shade
-// sentence to sentence, the same way the surrounding unchanged prose alternates grey to plain,
-// rather than sharing one solid block of color for the whole edit.
-function tkRenderSentenceSectionSet(sections, spans, counterRef){
-  return sections.map((sec, si) => {
-    const secSpans = spans.filter(sp => sp.sectionIndex === si);
-    const hasFix = secSpans.length > 0;
-    const paras = String(sec.b || '').split('\n\n');
-    let paraOffset = 0;
-    const html = paras.map(rawPara => {
-      const toPlainOffset = raw => rawPara.slice(0, raw).replace(/<[^>]*>/g, '').length;
-      const plain = rawPara.replace(/<[^>]*>/g, '');
-      const localSpans = secSpans
-        .filter(sp => sp.start >= paraOffset && sp.start < paraOffset + rawPara.length)
-        .map(sp => ({
-          start: toPlainOffset(sp.start - paraOffset),
-          end: toPlainOffset(Math.min(sp.end, paraOffset + rawPara.length) - paraOffset)
-        }));
-      paraOffset += rawPara.length + 2; // '\n\n' separator
-      if(!plain.trim()) return '';
-      let cursor = 0;
-      const inner = tkSplitSentencesForDisplay(plain).map(sent => {
-        const found = plain.indexOf(sent, cursor);
-        const s = found === -1 ? cursor : found;
-        const e = s + sent.length;
-        cursor = e;
-        const changed = localSpans.some(ls => s < ls.end && e > ls.start);
-        const even = counterRef.n % 2 === 0;
-        const cls = changed ? (even ? 'tkSentYellowA' : 'tkSentYellowB') : (even ? 'tkSentAlt' : '');
-        counterRef.n++;
-        return '<span class="' + cls + '">' + esc(sent) + '</span>';
-      }).join(' ');
-      return '<p class="tkPara">' + inner + '</p>';
-    }).join('');
-    return { html, hasFix };
-  });
-}
-
-// Every section renders once, in full, up front — both its original and reworded text where it
-// has a fix, both permanently in the DOM. Which one shows is ONE shared state for the whole
-// article (#tkSentSections' own data-mode) rather than per section — swapping any one section's
-// button swaps them all together, so the article always reads as fully corrected or fully
-// original, never a mix. Each button just labels whichever is currently showing; tapping it
-// flips the shared state and every button's label via the delegated listener near tkChips' own.
-// "Fixed sections" flips a class on the wrapper that hides sections with no fix at all. Neither
-// ever re-renders the panel, so neither ever moves anything on screen or disturbs scroll
-// position. Returns the sticky filter row and the section blocks separately, since the caller
-// places the former inside the sticky name/year header and the latter in the normal scroll body.
 // ---------------------------------------------------------------------------------------------
 // Arbitrate Review — helpers. A task's t.result.debates (from scripts/services/arbitrate.mjs)
 // is a flat array; "resolved" state (approved/overridden) is written directly onto each debate
@@ -11498,66 +11313,6 @@ function tkRenderArbitrateReview(entry, t){
     tkRenderArbitrateSideCards(openOther, currentIdx);
 }
 
-function tkRenderSentenceRewordReview(entry, patches, taskResult){
-  const sections = (entry.art && entry.art.sections) || [];
-  // Computes where each patch's original text sits in the untouched sections, and a working
-  // copy with every patch spliced in plus where each replacement landed — see
-  // tkPreviewSentencePatches's own comment. Was missing entirely (this function referenced a
-  // bare, never-declared `preview` below instead of computing it), which threw a ReferenceError
-  // the instant any sentence-reword review tried to render, before the article ever reached the
-  // screen — that's the blank/stuck Review panel.
-  const preview = tkPreviewSentencePatches(sections, patches);
-  const beforeCounter = { n: 0 }, afterCounter = { n: 0 };
-  const beforeSet = tkRenderSentenceSectionSet(sections, preview.beforeSpans, beforeCounter);
-  const afterSet = tkRenderSentenceSectionSet(preview.afterSections, preview.afterSpans, afterCounter);
-  const fixedCount = afterSet.filter(s => s.hasFix).length;
-
-  const sectionsHtml = sections.map((sec, si) => {
-    const before = beforeSet[si], after = afterSet[si];
-    const headingHtml = '<span class="tkSectionH">' + esc(sec.h || '') + '</span>';
-    if(!after.hasFix){
-      return '<div class="tkSentSection"><div class="tkSentSecHead">' + headingHtml + '</div>' +
-        '<div class="tkSentBody"><div class="tkSentV tkSentVCorr">' + after.html + '</div></div></div>';
-    }
-    return '<div class="tkSentSection tkSentHasFix">' +
-      '<div class="tkSentSecHead">' + headingHtml +
-        '<button class="tkSentToggle" type="button">Corrected</button></div>' +
-      '<div class="tkSentBody">' +
-        '<div class="tkSentV tkSentVOrig">' + before.html + '</div>' +
-        '<div class="tkSentV tkSentVCorr">' + after.html + '</div>' +
-      '</div></div>';
-  }).join('');
-
-  const fixedRowHtml = '<div class="tkSentFixedRow">' +
-    '<label class="tkCheck tkSentHideRow"><input type="checkbox" id="tkHideUnfixedChk"' +
-      (tkSentenceHideUnfixed ? ' checked' : '') + '><span>Fixed sections</span></label>' +
-    '<span class="tkSentFixedCount">' + fixedCount + ' of ' + sections.length + ' sections fixed' +
-      (taskResult && taskResult.providerLabel ? ' \u00b7 ' + esc(taskResult.providerLabel) : '') + '</span>' +
-    '</div>' +
-    // Two gaps that were previously invisible — a sentence just never becoming a patch reads
-    // identically whether it wasn't actually long, failed its API call, or sat in a paragraph
-    // the tool is never allowed to touch. Old tasks predate these result fields and simply won't
-    // show either note, which is correct — there's nothing new to report for them.
-    (taskResult && taskResult.apiErrors
-      ? '<p class="tkSentErrNote">' + taskResult.apiErrors + ' sentence' + (taskResult.apiErrors === 1 ? '' : 's') +
-        ' couldn\u2019t be reworded and ' + (taskResult.apiErrors === 1 ? 'is' : 'are') +
-        ' not included here \u2014 reject this and requeue ' + esc(entry.n) + ' to retry.' +
-        (taskResult.apiErrorSamples && taskResult.apiErrorSamples.length
-          ? '<br>' + taskResult.apiErrorSamples.map(m => esc(m)).join('<br>')
-          : '') + '</p>'
-      : '') +
-    (taskResult && taskResult.linkNotPreserved
-      ? '<p class="tkSentErrNote">' + taskResult.linkNotPreserved + ' long sentence' + (taskResult.linkNotPreserved === 1 ? '' : 's') +
-        ' contain' + (taskResult.linkNotPreserved === 1 ? 's' : '') + ' a cross-reference link that didn\u2019t come through the rewording unchanged, so ' +
-        (taskResult.linkNotPreserved === 1 ? 'it was' : 'they were') + ' left untouched rather than risk the link \u2014 fix by hand if it needs shortening.</p>'
-      : '');
-  const sectionsWrapHtml = '<div class="tkSentSections' + (tkSentenceHideUnfixed ? ' tkHideUnfixed' : '') + '" id="tkSentSections" data-mode="corrected">' +
-      (sectionsHtml || '<p class="tkRvEmpty">No sections in this article.</p>') +
-    '</div>';
-  return { fixedRowHtml, sectionsHtml: sectionsWrapHtml };
-}
-
-
 // The scan/summary fallback — a task with nothing to point at. Rendered as stat tiles plus a
 // breakdown list rather than a sentence: these tasks carry a handful of numbers and nothing
 // else, and on a full-screen panel a two-line paragraph left the screen looking empty.
@@ -11699,10 +11454,6 @@ function renderTaskReview(){
   // above) — not a debate, so none of the arbitrate state above applies. tkFactSelectedIdx/
   // tkFactReasonOpen are reset elsewhere (declared with tkImgSide), same "local view state" pattern.
   const isFactResearchReview = t.type === 'fact-research' && t.status === 'awaiting_review';
-  // A sentence-reword task bundles every long-sentence fix for the entity into one review — the
-  // whole article, Before/After toggle — rather than the single-paragraph-marked view the generic
-  // entry branch below gives other patch-based tasks (age-backfill etc).
-  const isSentenceRewordReview = t.type === 'sentence-reword' && t.status === 'proposed';
   // Checked ahead of the entry/summary branches below regardless of type, so a failed task never
   // falls into "show the article as if nothing happened" just because it has a valid entityId.
   const isErrorReview = t.status === 'error';
@@ -11774,28 +11525,6 @@ function renderTaskReview(){
     body = tkRenderArbitrateReview(entry, t);
   } else if(isFactResearchReview && entry){
     body = tkRenderFactResearchReview(entry, t);
-  } else if(isSentenceRewordReview && entry){
-    const hasBundledPatches = t.result && Array.isArray(t.result.patches);
-    // A task queued before this whole-article review existed carries the old single result.patch
-    // shape (one task per sentence) instead of the array this screen reads. Rather than silently
-    // rendering as if zero sentences needed fixing — confusing, and indistinguishable from a task
-    // that genuinely found nothing — say plainly what's going on and what to do about it.
-    const isLegacyShape = !hasBundledPatches && t.result && Array.isArray(t.result.patch);
-    // Sticky, larger year+name in place of the plain tkRvName/tkRvMeta this review type normally
-    // gets — this review runs long enough (a whole article, scrolled section by section) that
-    // losing track of which entity you're looking at is a real risk the other review types don't
-    // have. position:sticky against #tkReviewScroll's own scroll context (see its CSS), not the
-    // page, so it stays put exactly while scrolling THIS content. Year leads (big, gold — the
-    // main timeline article view's own hierarchy) with name underneath in the panel-title
-    // sans-serif; the "Fixed sections" filter rides along in the same sticky block, so it too
-    // stays reachable without scrolling back up.
-    const rv = isLegacyShape ? null : tkRenderSentenceRewordReview(entry, hasBundledPatches ? t.result.patches : [], t.result);
-    body = '<div class="tkRvSticky"><div class="tkRvYearBig">' + esc(fmtYear(entry.y)) + '</div>' +
-      '<div class="tkRvNameBig">' + esc(entry.n) + '</div>' +
-      (rv ? rv.fixedRowHtml : '') + '</div>' +
-      (isLegacyShape
-        ? '<p class="tkNote">This proposal was created before the whole-article review — its data is in the old one-sentence-at-a-time shape, so it can\u2019t be displayed here. Nothing on the entry has changed either way. Reject this, then requeue ' + esc(entry.n) + ' from Add Task to get a fresh, fully-reviewable version.</p>'
-        : rv.sectionsHtml);
   } else if(entry){
     const patch = (t.result && Array.isArray(t.result.patch)) ? t.result.patch : null;
     const audioNote = (t.type === 'audio-generate' && entry.audio)
@@ -12111,28 +11840,17 @@ function renderTaskReview(){
   // itself (see .tkLockBar:empty), giving its height back to the content.
   if(t.status !== 'proposed'){ lock.innerHTML = ''; return; }
 
-  // Follow-up "Next step" dropdown. Two cases offer it: a task that created a whole new entry
-  // with no audio yet (the original case this control was built for), and approving a
-  // sentence-reword fix — which always clears the entity's existing audio (see
-  // wlApplyTaskToDb), so offering to queue a fresh follow-up right here is the whole point of
-  // "approve straight into the next stage." A dropdown rather than a single "Record audio"
-  // checkbox, since audio is only one of several sensible next steps (proofreading via Arbitrate
-  // is just as often the real next step after a reword pass). Defaults to whatever was last
-  // picked for THIS task's type (tk-next-step-choices, keyed by t.type — see
-  // tkLoadNextStepChoices), so choosing "Proofread article" after a sentence-reword once makes
-  // that the default every time a sentence-reword comes up for Approve after, not just the first
-  // time. Before any choice has ever been remembered for a type, falls back to the old default:
-  // audio for the reword case (the routine path), none for the rarer new-entry case.
+  // Follow-up "Next step" dropdown: offered when an approved task created a whole new entry with no audio yet.
+  // Defaults to whatever was last picked for this task's type (tk-next-step-choices), else none.
   const createdEntry = !!(t.result && t.result.entryCreated);
   const needsAudioNewEntry = createdEntry && entry && !entry.audio;
-  const isRewordWithEntry = t.type === 'sentence-reword' && !!entry;
-  const offerNextStep = needsAudioNewEntry || isRewordWithEntry;
+  const offerNextStep = needsAudioNewEntry;
   const hasVoiceId = !!document.getElementById('audioVoiceId').value.trim();
   let opts = '';
   if(offerNextStep){
     const candidates = TK_NEXT_STEP_CANDIDATES.filter(id => id !== t.type);
     const remembered = tkLoadNextStepChoices();
-    const fallbackDefault = isRewordWithEntry ? 'audio-generate' : '';
+    const fallbackDefault = '';
     const chosen = remembered.hasOwnProperty(t.type) ? remembered[t.type] : fallbackDefault;
     const selected = candidates.includes(chosen) ? chosen : '';
     const optionHtml = ['<option value="">None</option>'].concat(candidates.map(id => {
@@ -12143,7 +11861,6 @@ function renderTaskReview(){
     })).join('');
     opts = '<label class="tkCheck tkNextStepRow"><span>Next step</span>' +
       '<select id="tkOptNextStep" class="tkNextStepSelect">' + optionHtml + '</select>' +
-      (isRewordWithEntry ? '<span class="tkCheckNote">This fix just cleared the entry\u2019s existing narration.</span>' : '') +
     '</label>';
   }
   lock.innerHTML =
@@ -13201,14 +12918,8 @@ document.getElementById('tkChips').addEventListener('click', (e) => {
   tkFilter = btn.dataset.filter;
   renderTaskList();
 });
-// Sentence-reword review: the Corrected/Original toggle (one shared state for the whole
-// article — tapping any section's button flips #tkSentSections' own data-mode and relabels every
-// button, not just the one tapped) and the "Fixed sections" filter. Both versions of every
-// section are already in the DOM (see tkRenderSentenceRewordReview) — these just flip an
-// attribute or a class, never call renderTaskPanel(), so neither ever re-renders the panel,
-// moves anything else on screen, or disturbs scroll position. Bound once here rather than inside
-// renderTaskReview, since delegating from the stable #tkReviewScroll container means it keeps
-// working across every future re-render (switching tasks) without needing to be re-attached.
+// Review panel clicks (photo lightbox, audio cue seek, arbitrate debate focus). Delegated from the stable
+// #tkReviewScroll container so it keeps working across re-renders.
 document.getElementById('tkReviewScroll').addEventListener('click', (e) => {
   // v603: tap a review photo to see it full screen (tap again to close).
   const rvImg = e.target.closest('.tkImgWrap img');
@@ -13216,17 +12927,6 @@ document.getElementById('tkReviewScroll').addEventListener('click', (e) => {
     const lb = document.getElementById('imgLightbox'), lbImg = document.getElementById('imgLightboxImg');
     lbImg.src = rvImg.src; lbImg.alt = rvImg.alt || '';
     lb.classList.add('open');
-    return;
-  }
-  const btn = e.target.closest('.tkSentToggle');
-  if(btn){
-    const container = document.getElementById('tkSentSections');
-    if(!container) return;
-    const showingCorrected = container.dataset.mode !== 'original';
-    const newMode = showingCorrected ? 'original' : 'corrected';
-    container.dataset.mode = newMode;
-    const label = newMode === 'original' ? 'Original' : 'Corrected';
-    container.querySelectorAll('.tkSentToggle').forEach(b => { b.textContent = label; });
     return;
   }
   // Audio review: tapping a sentence seeks the player there directly — handy for jumping
@@ -13257,14 +12957,6 @@ document.getElementById('tkReviewScroll').addEventListener('click', (e) => {
     renderTaskPanel();
     return;
   }
-});
-document.getElementById('tkReviewScroll').addEventListener('change', (e) => {
-  const chk = e.target.closest('#tkHideUnfixedChk');
-  if(!chk) return;
-  tkSentenceHideUnfixed = chk.checked;
-  localStorage.setItem('tk-sentence-hide-unfixed', chk.checked ? '1' : '0');
-  const container = document.getElementById('tkSentSections');
-  if(container) container.classList.toggle('tkHideUnfixed', chk.checked);
 });
 // Task List swipe-to-delete — same axis-lock idea the review view's own swipe (just below) uses:
 // the gesture is left alone until it's clearly more horizontal than vertical, so a normal
@@ -13702,7 +13394,7 @@ async function rtTap(type, entry, btnEl, noteEl){
       }
       if(entryHasLongSentence(entry)){
         rtSay(entry.id, type, 'A sentence is over 40 words', 'err', 15000);
-        if(noteEl) noteEl.textContent = 'Reword the long sentence first (Automation \u2192 Split long sentences), then record.';
+        if(noteEl) noteEl.textContent = 'Shorten the sentence over 40 words in the editor first, then record.';
         return;
       }
     }
@@ -13864,28 +13556,13 @@ document.getElementById('tkAdd').addEventListener('click', async () => {
     const nowIso = new Date().toISOString();
     const audioPayload = (type === 'audio-generate' || type === 'audio-invocation') ? tkAudioPayload() : null; // v493: the prayer uses the same voice settings
     if(audioPayload) saveAudioGenSettings(); // remembered for next time, same as every other change to these fields
-    const rewordPayload = type === 'sentence-reword'
-      ? {
-          provider: document.getElementById('tkRewordProvider').value || 'anthropic',
-          // Read once, at queue time, not left to be decided later by whatever this checkbox
-          // happens to say when the task eventually runs (which could be hours from now, on a
-          // different visit). A task queued with this true is handled ENTIRELY server-side —
-          // scripts/services/sentence-reword.mjs applies its own patches straight to data.json
-          // and the orchestrator batch-commits every TK_AUTO_PUBLISH_BATCH_SIZE — never reaching
-          // 'proposed', never touching this client at all. The checkbox itself still lives here
-          // (that's the "approval logic belongs in the index" half of what Tom asked for); only
-          // the EXECUTION for an auto-approved task moved server-side, matching how image-
-          // generate/audio-generate already work — no review needed, no phone required.
-          autoApprove: !!(document.getElementById('tkAutoApprove') && document.getElementById('tkAutoApprove').checked)
-        }
-      : null;
     const ledgerPayload = type === 'ledger-build' ? { force: !!document.getElementById('tkBatchOverwrite').checked } : null;   // v562
     const newTasks = batch.map(e => {
       const id = 'task-' + type + '-' + e.id + '-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
       return {
         id: id, type: type, entityId: e.id, batchId: null, status: 'queued',
         description: (TK_SERVICES.find(s => s.id === type) || {}).label + ' \u2014 ' + e.n,
-        payload: audioPayload || rewordPayload || ledgerPayload || {}, result: null, createdAt: nowIso, updatedAt: nowIso, error: null
+        payload: audioPayload || ledgerPayload || {}, result: null, createdAt: nowIso, updatedAt: nowIso, error: null
       };
     });
     wlData.tasks.push(...newTasks);
@@ -13952,102 +13629,12 @@ function wlApplyTaskToDb(task){
 
   if(anyOk){
     dirtyEntryIds.add(task.entityId);
-    // A reworded sentence changes the narrated words, so any existing recording is now stale.
-    // Clearing entry.audio here means it travels to GitHub in the SAME data.json commit as the
-    // text change (both ride dirtyEntryIds together) — the actual audio/timing files are only
-    // deleted afterward, once that commit has actually succeeded (see purgeStaleAudioFiles(),
-    // called from publishToGitHub()), so there's never a window where a live entry points at an
-    // already-deleted file.
-    if(task.type === 'sentence-reword' && entry.audio){
-      audioPurgeQueue.add(task.entityId);
-      entry.audio = '';
-    }
-    // PARTIAL APPLY: some of this task's patches landed but at least one didn't — most often the
-    // sentence it targeted no longer matches verbatim (drift since the patch was drafted, or two
-    // sentence-reword tasks queued for the same entity before the first was resolved). Silently
-    // discarding that (the old behavior — anyOk alone decided "applied", the failed sub-notes
-    // were computed and then thrown away) meant a task could read as a clean "approved" while the
-    // article still carried an over-length sentence, which then reappeared in a LATER batch with
-    // no explanation — reported as "done but not marked as being done." Flagging the entry here,
-    // through the same review mechanism content-authoring-skill.md already defines, makes the gap
-    // visible immediately in Review Mode, even for an unattended auto-approve run nobody was
-    // watching the status line for. Appended rather than overwritten, since the entry may already
-    // carry an unrelated reviewNote (thin sourcing, etc).
-    if(task.type === 'sentence-reword' && failNotes.length){
-      entry.review = true;
-      const flag = 'Sentence-reword left ' + failNotes.length + ' sentence(s) unfixed \u2014 it will be re-queued next scan: ' + failNotes.join('; ');
-      entry.reviewNote = entry.reviewNote ? entry.reviewNote + ' \u2014 ' + flag : flag;
-    }
   }
   return { ok: anyOk, note: notes.join('; '), partial: anyOk && failNotes.length > 0 };
 }
 
-// Auto-approve: the checkbox next to Run/Refresh (#tkAutoApprove), remembered on this device.
-// Deliberately narrow — only ever resolves 'sentence-reword' proposals, since that's the one
-// review Tom asked to be able to skip; image-generate/finalize (picking a candidate) and
-// arbitrate (a real editorial debate) still always need an actual look, checkbox or not. Reuses
-// wlResolveTasks() exactly as tapping Approve on each one individually would — same patch
-// application, same "approved, not yet live" outcome (workLog.json is saved to GitHub right
-// away, but the content change still waits for an explicit Publish, same as manual approval
-// always has). Called from loadWorkLog() itself (not just the Run button's own handler) so it
-// also catches proposals from a run someone else triggered, or a run whose workflow finished
-// before this session's poll did — anywhere the app freshly learns about a 'proposed'
-// sentence-reword task with the box checked.
-const TK_AUTO_APPROVE_KEY = 'tk-auto-approve-sentence-reword';
-(function(){
-  const chk = document.getElementById('tkAutoApprove');
-  if(!chk) return;
-  chk.checked = localStorage.getItem(TK_AUTO_APPROVE_KEY) === '1';
-  chk.addEventListener('change', () => {
-    localStorage.setItem(TK_AUTO_APPROVE_KEY, chk.checked ? '1' : '0');
-  });
-})();
-// PUBLISH BATCHING: every 10 approved articles, not one commit per poll. Auto-approve used to
-// call wlResolveTasks() with its default (immediate-publish) behavior, which under a live Run
-// meant a real GitHub commit on nearly every ~3-9s poll as new 'proposed' tasks trickled in — Tom
-// asked for fewer, larger commits instead. Always defers now (deferPublish: true), and this
-// function alone decides when to actually flush: once dirtyEntryIds — everything approved but not
-// yet published, across however many poll cycles it took to get there — reaches this many. Reuses
-// tkDeferredPublish/tkFlushDeferredPublish exactly as manual approve and proofread already do
-// (v398/v400), so the same safety net applies for free: finishing the run, backing out of Review,
-// or closing the panel all flush whatever's pending, so a partial batch (fewer than 10 when the
-// run ends) is never left stranded unpublished — same failure mode v395/v396 exist to prevent.
-//
-// LEGACY FALLBACK, as of the payload.autoApprove change above: a task queued with autoApprove
-// true is now handled entirely server-side — sentence-reword.mjs applies its own patches and the
-// orchestrator batch-commits data.json directly (see DATA_COMMIT_BATCH_SIZE in orchestrator.mjs),
-// which means it goes straight to 'done' and this function never even sees it; the 'proposed'
-// status this scans for simply never happens for a task queued the new way. This still exists,
-// unchanged, to finish off any task queued the OLD way, before this split — including the ones
-// already sitting in workLog.json from earlier sessions. Nothing to migrate: the two mechanisms
-// naturally partition by whether a 'proposed' task exists at all, so there's no double-handling
-// to guard against.
-const TK_AUTO_PUBLISH_BATCH_SIZE = 10;
-async function tkAutoApproveSentenceRewords(){
-  const chk = document.getElementById('tkAutoApprove');
-  if(!chk || !chk.checked || !wlData) return;
-  const ids = wlData.tasks
-    .filter(t => t.status === 'proposed' && t.type === 'sentence-reword' && !tkAutoApproveFailedIds.has(t.id))
-    .map(t => t.id);
-  if(!ids.length) return;
-  const res = await wlResolveTasks(ids, true, { deferPublish: true });
-  if(res && res.failedIds) res.failedIds.forEach(id => tkAutoApproveFailedIds.add(id));
-  if(dirtyEntryIds.size >= TK_AUTO_PUBLISH_BATCH_SIZE) await tkFlushDeferredPublish();
-}
-// Ids that have already failed an auto-approve attempt THIS SESSION. tkAutoApproveSentenceRewords
-// runs on every poll of a live Run (triggerWorkflow's onPoll — see there), and a task that fails
-// to apply will never succeed on a bare retry: wlApplyTaskToDb failing means the patch's "old
-// text" doesn't exist in the article anymore, almost always because the article was already
-// edited since the task was drafted (by an earlier patch, a manual edit, or a duplicate task for
-// the same entity). That's a real, permanent mismatch, not a flaky timing issue — retrying it
-// doesn't help. Without this, the exact same permanently-failing tasks got re-attempted every few
-// seconds for the rest of the run: burying the actual "orchestrator running Xs" status under a
-// repeating wall of "text not found" notes, AND needlessly re-saving workLog.json on every single
-// attempt even though nothing ever changed — see the applied.length guard in wlResolveTasks below,
-// which is the other half of this fix. One failed attempt is enough to know a task needs a human,
-// not another identical retry three seconds later. Session-scoped (a plain in-memory Set, not
-// written back to workLog.json) — reopening the app tries once more, which is fine; the point is
-// stopping the SAME session's live-watch loop from hammering the same dead end forever.
+// Ids that have already failed an auto-approve attempt THIS SESSION (image finalize/candidate recovery below):
+// a task that failed to apply won't succeed on a bare retry, so the live poll loop skips it. Session-only, not saved.
 const tkAutoApproveFailedIds = new Set();
 
 // v633: a finalize task refused by OpenAI's safety system keeps its candidate: the Winner Tom already chose goes live as the
@@ -14342,7 +13929,6 @@ function tkRunWords(rows){
   if(one === 'audio-generate' || one === 'audio-invocation') return { head: 'Articles', doing: 'recording\u2026', did: 'recorded' };
   if(one === 'image-generate') return { head: 'Images', doing: 'generating\u2026', did: 'generated' };
   if(one === 'image-finalize') return { head: 'Images', doing: 'refining\u2026', did: 'refined' };
-  if(one === 'sentence-reword') return { head: 'Articles', doing: 'rewording\u2026', did: 'reworded' };
   return { head: 'Tasks', doing: 'working\u2026', did: 'done' };
 }
 function tkRunArticleRows(){
@@ -14663,7 +14249,7 @@ document.getElementById('runResizeWorkflow').addEventListener('click', () => tri
 document.getElementById('runConvertWorkflow').addEventListener('click', () => triggerWorkflow('convert-photo-pngs.yml'));
 // One sortable position per Saint: the earliest feast date on the entry, or a value past
 // December so a saint with no parseable Feast day fact sorts to the very end — same convention
-// as the Saints panel's own Feast order (see spRows()). Shared by sentenceRewordPool() and
+// as the Saints panel's own Feast order (see spRows()). Shared by the Add Task pools and
 // audioGeneratePool()'s own feast-mode sort, not just the audio settings card this used to live
 // under exclusively.
 function feastSortKeyOf(e){
@@ -15258,12 +14844,12 @@ function fillArticleBody(d, peek){
     const audioPending = tkHasPendingTask(d.id, ['audio-generate']);
     const proofPending = tkHasPendingTask(d.id, ['arbitrate']);
     const hasVoiceId = !!document.getElementById('audioVoiceId').value.trim();
-    const needsReword = entryHasLongSentence(d);
-    const audioDisabled = audioPending || !hasVoiceId || needsReword;
+    const needsShorten = entryHasLongSentence(d);
+    const audioDisabled = audioPending || !hasVoiceId || needsShorten;
     const imgTitle = imgPending ? 'Already queued for images.' : (d.img ? 'Will regenerate the existing image.' : 'Generate images');
     const audioTitle = audioPending ? 'Already queued for recording.'
       : !hasVoiceId ? 'Set a Voice ID under Import \u2192 Voice & pacing settings first.'
-      : needsReword ? 'Has a sentence over 40 words \u2014 reword it first.'
+      : needsShorten ? 'Has a sentence over 40 words \u2014 shorten it first.'
       : (d.audio ? 'Will replace the existing recording.' : 'Record audio');
     const longest = longestSentenceWordCount(d);
     const qc = d.qc || {};
@@ -21548,7 +21134,7 @@ function mExportFilteredEntries(){
 // (whatever mExportFilteredEntries() currently returns) — same eligibility checks the batch pools
 // themselves use for each service, so these numbers can't drift from what tapping Add Task for
 // that service would actually queue. "Done" is always computed live from the current entry data,
-// never from whether a task once completed — a reword task finishing doesn't mean a long sentence
+// never from whether a task once completed — a task finishing doesn't mean a long sentence
 // can't reappear later (new content, a later edit), which is exactly the drift Tom described
 // losing track of.
 const PROGRESS_ROWS = [
@@ -21559,7 +21145,7 @@ const PROGRESS_ROWS = [
     inPool: e => articleStats(e).wordCount > 0,
     done:   e => !!e.audio,
     hold:   e => tkHasPendingTask(e.id, ['audio-generate']) ? 'already queued'
-               : (entryHasLongSentence(e) ? 'wait on rewording' : null) },
+               : (entryHasLongSentence(e) ? 'has a sentence over 40 words' : null) },
   { key: 'image',      label: 'Images',                    service: 'image-generate',   category: '',
     inPool: e => articleStats(e).wordCount > 0,
     done:   e => !!e.img },
@@ -21604,11 +21190,10 @@ function renderProgressStatsInto(el, stats, idPrefix, allowJump){
       '</div>' +
       (s.held && s.held.total ? '<div class="progHeld">' + s.ready + ' ready to queue \u00b7 ' + s.held.total + ' held back: ' +
         Object.keys(s.held.reasons).map(k => s.held.reasons[k] + ' ' + k).join(', ') +
-        (s.key === 'reword' && s.held.reasons['have recorded audio'] ? '. Tick \u201cInclude entries that already have recorded audio\u201d in Add Task to queue them (approving a fix erases the recording).' : '') +
         '</div>' : '') +
       (allowJump && s.service && s.pending.length ? '<div class="progActions"><button type="button" class="mbtn sm" data-jump="' + s.key + '">Batch add\u2026</button></div>' : '') +
       '<div class="progList" id="' + listId + '">' +
-        s.pending.map(e => '<div class="progListRow"><span>' + esc(e.n) + '</span><span>' + (s.key === 'reword' ? longestSentenceWordCount(e) + ' words \u00b7 ' : '') + 'AD ' + e.y + '</span></div>').join('') +
+        s.pending.map(e => '<div class="progListRow"><span>' + esc(e.n) + '</span><span>' + 'AD ' + e.y + '</span></div>').join('') +
       '</div>' +
     '</div>';
   }).join('');
