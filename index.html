@@ -1,6 +1,6 @@
 <!--
-VERSION: 765
-DATE: 2026-12-23T11:50:00-06:00
+VERSION: 773
+DATE: 2026-12-23T19:40:00-06:00
 NOTE: Full changelog moved to CHANGELOG.md (repo root) as of v418 — see it for history and the
 current entry format (a short "Ask" separated from technical "Implementation" notes). Kept in
 this VERSION/DATE/CHANGES shape rather than trimmed further, because the GitHub Action that
@@ -23,6 +23,30 @@ touches nothing else in this file. Each sentinel must stay alone on its own line
 job finds them, and why this paragraph can describe them without matching itself). Keep the
 `## vNNN — YYYY-MM-DD` heading shape; it is what both the job and CHANGELOG.md key off.
 CHANGELOG:BEGIN
+## v773 — 2026-12-23
+Ask: swiping the search list jitters on the first tries after typing new text, then frees up; new text resets it.
+Implementation: the list's touchstart handler set overflow:hidden when the list looked short at that instant (it is still growing right after new results), and that stayed until the next touch, so a drag on a scrollable list fell through to the page. Removed that; touchmove already blocks drags that cannot scroll, using live sizes. (?diag=1 readout kept.)
+## v772 — 2026-12-23
+Ask: the ?diag=1 readout sat under the keyboard and could not be seen.
+Implementation: readout moved to the top of the screen (below the status bar).
+## v771 — 2026-12-23
+Ask: remove the "Using an iPhone/Android phone? Show ... steps" link; the app should work out the phone type itself.
+Implementation: removed the switch link and its CSS. The steps are chosen automatically (Android checked first via user agent and userAgentData, then iPhone/iPad browsers).
+## v770 — 2026-12-23
+Ask: the search-shift bug is still there on the phone after v769.
+Implementation: no behavior change. Adds a live viewport readout at the bottom of the screen, shown only when the address ends in ?diag=1, so a recording shows the real visual-viewport offset, page scroll and header position at the moment the page shifts.
+## v769 — 2026-12-23
+Ask: (screen recording) with the keyboard up in All text results the page shifts and sticks until the keyboard is closed.
+Implementation: removed the v765 position:fixed lock on html/body (pinning the document is a known cause of an iPhone page staying panned until the keyboard drops). Instead, touch drags that start on the search bar or the Name/All text pill are cancelled so they cannot pan the page; the results list keeps its own edge guard.
+## v768 — 2026-12-23
+Ask: a friend using the DuckDuckGo browser on Android saw iPhone install steps.
+Implementation: Android is now also detected through navigator.userAgentData.platform (not only the user-agent text, which privacy browsers can sanitise). The Android steps add a note for DuckDuckGo: it only makes a home-screen shortcut, and Chrome > Install app gives the full app. The iPhone/Android switch link from v767 stays.
+## v767 — 2026-12-23
+Ask: a friend on Android was shown the iPhone install steps.
+Implementation: the install-steps picker is now renderInstallSteps(kind) with installKind() checking Android first, and every set of steps ends with a one-tap link to the other phone's steps (Using an Android phone? / Using an iPhone?). Chrome on Android still gets the real one-tap install prompt when the browser offers it.
+## v766 — 2026-12-23
+Ask: remove Browser voice from Settings and from the code; fold Hands-free Pronunciation Check's related rows under a caret.
+Implementation: Browser voice row, its CSS, the whole browser text-to-speech read-aloud fallback (voice picker, sentence cueing, stand-in player, initTts and callers) and the isTts branches are gone; recorded audio is untouched. The short spoken confirmation in the hands-free check keeps using the phone's own speech and is separate. Hands-free Pronunciation Check now has a caret like Offline Access: tapping the caret opens/closes Flagged Pronunciations and Next Unlistened Story (the switch still turns the check on/off). Manage stays on its own row.
 ## v765 — 2026-12-23
 Ask: (test branch search-unify-test) page wobbles up and down a few px for about 1.5 s after tapping the search box (keyboard rising), repeatable; the tutorial hand's right edge looks cut off.
 Implementation: html and body are position:fixed with overflow hidden so iOS has no document scroll to apply while the keyboard opens (the old scrollTo(0,0) correction ran after the page had already moved, which is what showed). Hand SVG viewBox widened with overflow visible so the right-hand stroke is not clipped; fingertip anchor unchanged.
@@ -1669,16 +1693,6 @@ CHANGELOG:END
     font-size:13.5px; line-height:1.55; color:#7C8598;
   }
   .pNote:empty{display:none;}
-  /* v523: Browser voice on one line — "Browser voice … Samantha ⌄". The native select covers the
-     whole row invisibly, so a tap anywhere opens the phone's own picker. 16px keeps iOS from zooming. */
-  #ttsVoiceRow{position:relative; cursor:pointer;}
-  .pVoiceVal{flex:0 1 auto; min-width:0; display:flex; align-items:center; gap:6px; color:#111827;}
-  .pVoiceVal span{overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:9.5em;}
-  .pVoiceVal svg{flex:0 0 auto; width:15px; height:15px; color:#9AA1B0;}
-  .pVoiceSel{
-    position:absolute; inset:0; width:100%; height:100%; opacity:0; font-size:16px;
-    -webkit-appearance:none; appearance:none; border:0; cursor:pointer;
-  }
   /* v422: was a full-width button on its own row below (.pUpdateAction) — moved inline, on the
      same row as the label, in place of the version/chevron it replaces while pending (see
      setPendingReload() below). Sized as a pill rather than the old full-row button since it
@@ -1758,6 +1772,11 @@ CHANGELOG:END
     flex:1 1 auto; min-width:0; align-self:stretch; cursor:pointer;
     display:flex; align-items:center; justify-content:flex-end;
   }
+  /* v766: Flagged Pronunciations + Next Unlistened Story fold under the Hands-free row (caret opens them). */
+  #pronDisclose{flex:0 1 auto; min-width:0;}
+  #pronDisclose .pName{flex:0 1 auto; min-width:0; line-height:1.25;}
+  .pronGroup[hidden]{display:none;}
+  .pronGroup{display:block;}
   .pNote.pNoteCollapsed{display:none;}
   .sw{
     flex:0 0 auto; width:44px; height:26px; border-radius:999px;
@@ -4365,10 +4384,6 @@ CHANGELOG:END
   .searchwrap.open #tlSearch::placeholder{color:#8F9BB5; opacity:1;}
   @keyframes modeWiggle{0%{transform:translateX(0);} 45%{transform:translateX(25%);} 100%{transform:translateX(0);}}
   .sbarToggle.nudge .sbarThumb{animation:modeWiggle .5s ease-in-out 1;}   /* v764: a hint that the switch slides */
-  /* v765: iOS scrolled the whole page a few px up and back while the keyboard slid in (the visible wobble of header, box and list).
-     Pin the document itself so there is nothing for iOS to scroll; the app already sizes itself to the visible area. */
-  html{position:fixed; inset:0; width:100%; overflow:hidden; overscroll-behavior:none;}
-  body{position:fixed; inset:0; width:100%; overflow:hidden; overscroll-behavior:none;}
 </style>
 </head>
 <body>
@@ -4487,23 +4502,21 @@ CHANGELOG:END
           <input type="checkbox" id="reviewModeToggle" autocomplete="off"><i class="sw"></i>
         </label>
       </div>
-      <div class="pRow" id="ttsVoiceRow" style="display:none;">
-        <span class="pTile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6"/><path d="M18 6.5a7.5 7.5 0 0 1 0 11"/></svg></span>
-        <span class="pName">Browser voice</span>
-        <span class="pVoiceVal"><span id="ttsVoiceVal">Automatic</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
-        <select id="ttsVoiceSel" class="pVoiceSel" aria-label="Browser voice for read-aloud (used for entries with no recording)"></select>
-      </div>
       <!-- Hands-free Pronunciation Check (v724): Review Mode only, same "owner tool, not a
            visitor feature" gating as the rows above — shown/hidden purely by the .review-on
            body class (see CSS), so no extra JS visibility sync is needed beyond what
            setReviewMode() already does. -->
       <div class="pRow pSwitch pronCheckRow" id="pronCheckRow">
-        <span class="pTile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><path d="M4 15a2 2 0 0 0 2 2h1v-6H6a2 2 0 0 0-2 2v2Z"/><path d="M20 15a2 2 0 0 1-2 2h-1v-6h1a2 2 0 0 1 2 2v2Z"/><path d="M15 19a2 2 0 0 1-2 2h-1"/></svg></span>
-        <span class="pName">Hands-free Pronunciation Check</span>
+        <button type="button" class="pDisclose" id="pronDisclose" aria-expanded="false" aria-controls="pronGroup">
+          <span class="pTile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><path d="M4 15a2 2 0 0 0 2 2h1v-6H6a2 2 0 0 0-2 2v2Z"/><path d="M20 15a2 2 0 0 1-2 2h-1v-6h1a2 2 0 0 1 2 2v2Z"/><path d="M15 19a2 2 0 0 1-2 2h-1"/></svg></span>
+          <span class="pName">Hands-free Pronunciation Check</span>
+          <span class="pCaret"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 16 5 8h14z"/></svg></span>
+        </button>
         <label class="pSwitchHit" for="pronCheckToggle">
           <input type="checkbox" id="pronCheckToggle" autocomplete="off"><i class="sw"></i>
         </label>
       </div>
+      <div class="pronGroup" id="pronGroup" hidden>
       <button class="pRow pronCheckRow" id="pronFlagsBtn">
         <span class="pTile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v18"/><path d="M6 4h12l-3 4 3 4H6"/></svg></span>
         <span class="pName">Flagged Pronunciations <span id="pronFlagCountMeta"></span></span>
@@ -4518,6 +4531,7 @@ CHANGELOG:END
         <span class="pName">Next Unlistened Story <span id="pronUnlistenedCountMeta"></span></span>
         <span class="pChev"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></span>
       </button>
+      </div>
       <button class="pRow" id="manageBtn">
         <span class="pTile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="2" fill="currentColor" stroke="none"/><circle cx="8" cy="17" r="2" fill="currentColor" stroke="none"/></svg></span>
         <span class="pName">Manage</span>
@@ -6109,7 +6123,7 @@ const DB_KEY = 'catholic-timeline-db';
 // Bumped by hand each time a new build is produced — matches the HTML comment at the very
 // top of the file. Shown in the Manage top bar so it's easy to confirm which build a given
 // site is actually running, without having to view source.
-const APP_VERSION = 'v765';
+const APP_VERSION = 'v773';
 const LL_ICON = 'data:image/png;base64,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';
 
 document.getElementById('mgmtVersion').textContent = APP_VERSION;
@@ -6201,6 +6215,16 @@ if(offlineToggle){
 // v424: the explanatory note under Offline Access now collapses, and its open/closed state is
 // remembered per browser like the other panel preferences. Collapsed is the default for a
 // first-time reader — the note explains a switch whose label already says most of it.
+// v766: caret on the Hands-free Pronunciation Check row opens/closes the two rows under it.
+(function(){
+  const btn = document.getElementById('pronDisclose'), grp = document.getElementById('pronGroup');
+  if(!btn || !grp) return;
+  btn.addEventListener('click', () => {
+    const open = grp.hidden;           // hidden now -> opening
+    grp.hidden = !open;
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+})();
 const offlineDisclose = document.getElementById('offlineDisclose');
 const offlineNote = document.getElementById('offlineNote');
 if(offlineDisclose && offlineNote){
@@ -8027,8 +8051,11 @@ function fitSearchList(box, animate){
   let lastY = 0;
   box.addEventListener('touchstart', e => {
     lastY = e.touches[0].clientY;
-    // v753: a list that overflows by only a few px is treated as not scrollable at all (no tiny scroll to fight the page)
-    box.style.overflowY = (box.scrollHeight - box.clientHeight <= 4) ? 'hidden' : '';
+    // v773: no longer switches the list to overflow:hidden here. That choice was made from the list's size at the instant of
+    // the touch, and right after new results arrive the list is still growing, so it could lock itself while actually
+    // scrollable and stay locked until the next touch: the drag then fell through to the page (the first-swipe jitter that
+    // went away after a couple of tries). The touchmove check below decides on live sizes instead.
+    if(box.style.overflowY === 'hidden') box.style.overflowY = '';
   }, {passive: true});
   box.addEventListener('touchmove', e => {
     const y = e.touches[0].clientY, dy = y - lastY; lastY = y;
@@ -9181,6 +9208,35 @@ document.getElementById('tlSearch').addEventListener('focus', () => { setTimeout
   input.addEventListener('blur', () => { locked = false; });
   window.addEventListener('scroll', reset, {passive:true});
   if(vv){ vv.addEventListener('scroll', reset); vv.addEventListener('resize', reset); }
+})();
+// v769: a finger drag that starts on the search bar or the Name/All text pill (not on the results list, which has its own guard)
+// used to pan the whole page on iPhone while the keyboard was up, and the page stayed panned until the keyboard closed.
+(function(){
+  const wrap = document.querySelector('.searchwrap');
+  if(!wrap) return;
+  wrap.addEventListener('touchmove', (e) => {
+    if(e.target.closest && e.target.closest('#sResults')) return;
+    if(e.cancelable) e.preventDefault();
+  }, {passive:false});
+})();
+// v770: diagnostics for the iPhone search-shift bug. Only active when the address ends in ?diag=1. Shows live viewport numbers
+// (visual viewport offset/height, page scroll, header top, focused element) so a screen recording shows what is really moving.
+(function(){
+  if(!/[?&]diag=1/.test(location.search) || !window.visualViewport) return;
+  const vv = visualViewport, d = document.createElement('div');
+  d.style.cssText = 'position:fixed;left:0;right:0;top:env(safe-area-inset-top,0px);z-index:2147483647;background:rgba(0,0,0,.85);color:#7CFC00;font:11px/1.25 monospace;padding:3px 6px;pointer-events:none;white-space:pre';
+  document.body.appendChild(d);
+  let maxTop = 0, n = 0;
+  const upd = () => {
+    maxTop = Math.max(maxTop, Math.abs(vv.offsetTop)); n++;
+    const h = document.querySelector('header,.hdr,#hdr'), sb = document.getElementById('sBox'), a = document.activeElement;
+    d.textContent = 'vv.top ' + vv.offsetTop.toFixed(1) + ' (max ' + maxTop.toFixed(1) + ')  vv.h ' + Math.round(vv.height) + '  inner ' + innerHeight + '  ev ' + n + '\n' +
+      'pageY ' + (window.pageYOffset||0) + ' docT ' + document.documentElement.scrollTop + ' bodyT ' + document.body.scrollTop + '  hdrTop ' + (h ? h.getBoundingClientRect().top.toFixed(1) : '-') +
+      '  sBoxTop ' + (sb ? sb.getBoundingClientRect().top.toFixed(1) : '-') + '  focus ' + (a ? (a.id || a.tagName) : '-');
+  };
+  ['scroll','resize'].forEach(t => vv.addEventListener(t, upd));
+  window.addEventListener('scroll', upd, {passive:true});
+  setInterval(upd, 250); upd();
 })();
 document.getElementById('tlSearch').addEventListener('keydown', (e) => {
   if(e.key === 'Escape'){ e.target.value = ''; runSearch(); e.target.blur(); }
@@ -15342,7 +15398,7 @@ function fillArticleBody(d, peek){
   // Clearance for the fixed bottom audio bar (see .audioBottomBar) — it's always present once
   // the entry has audio (not just while playing, per Tom's spec), so this is unconditional on
   // d.audio too, not on play state, to avoid a layout jump when the bar's own visibility toggles.
-  if(d.audio || ttsAvailable()) html += '<div class="audioBottomSpacer"></div>';
+  if(d.audio) html += '<div class="audioBottomSpacer"></div>';
   document.getElementById('artBody').innerHTML = html;
   // v456: with no photo, Quick Facts takes the right-hand column in landscape instead — but only
   // when there ARE facts; otherwise the story keeps the full width. The class drives CSS only,
@@ -15453,7 +15509,6 @@ function fillArticleBody(d, peek){
   }
 
   if(d.audio){ initAudio(resolveAsset(d.audio, db.settings && db.settings.audioBase), pendingAudioResume); wireSentenceCues(d, 'article'); }
-  else if(ttsAvailable()) initTts(d, 'article'); // v506: no recording — read it with the browser's voice
   else stopAudio();
   pendingAudioResume = null; // consumed (or there was none) — never leak into a later entry
   syncStickyBackdrops();
@@ -15580,7 +15635,7 @@ function findRecentCard(id){
 function saveCurrentCardPosition(){
   if(!currentEntry || !article.classList.contains('open') || article.classList.contains('peek')) return;
   const rec = { id: currentEntry.id, scroll: article.scrollTop || 0, ts: Date.now() };
-  if(audioEl && !audioEl.isTts && isFinite(audioEl.currentTime) && audioEl.currentTime > 0){
+  if(audioEl && isFinite(audioEl.currentTime) && audioEl.currentTime > 0){
     rec.audioTime = Math.max(0, audioEl.currentTime - AUDIO_RESUME_BACKUP_SEC);
   }
   const list = getRecentCards().filter(c => c.id !== rec.id); // re-visiting promotes, never duplicates
@@ -16163,7 +16218,7 @@ function checkAudioBarScrollReveal(){
 function updateAudioBarPresence(){
   const bar = document.getElementById('audioBottomBar');
   if(!bar) return;
-  updateMediaSessionMetadata((audioEl && audioEl.isTts !== true) ? currentEntry : null);   // v720: CarPlay/lock-screen now-playing
+  updateMediaSessionMetadata(audioEl ? currentEntry : null);   // v720: CarPlay/lock-screen now-playing
   const articleShow = entryNarrated(currentEntry, 'article') &&
                article.classList.contains('open') &&
                !article.classList.contains('peek') &&
@@ -16179,7 +16234,7 @@ function updateAudioBarPresence(){
                // z-index, so without this the bar floats visibly over the CMS — Manage never
                // closes the article/About panel underneath it, it just layers on top.
   bar.classList.toggle('show', show);
-  bar.classList.toggle('recorded', !!audioEl && audioEl.isTts !== true); // v506: glow only for recorded audio
+  bar.classList.toggle('recorded', !!audioEl);
 }
 // Starts (or resumes) playback. Called from the bottom bar's own play/pause button (see
 // toggleAudioPlayback) and from the double-tap-to-play gesture on the story text (see the
@@ -16545,7 +16600,7 @@ function updateMediaSessionMetadata(d){
 function syncMediaSessionPlaybackState(){
   if(!mediaSessionAvailable()) return;
   navigator.mediaSession.playbackState = (audioEl && !audioEl.paused) ? 'playing' : 'paused';
-  if(!audioEl || audioEl.isTts || !isFinite(audioEl.duration) || audioEl.duration <= 0) return;
+  if(!audioEl || !isFinite(audioEl.duration) || audioEl.duration <= 0) return;
   try{
     navigator.mediaSession.setPositionState({
       duration: audioEl.duration,
@@ -16589,7 +16644,7 @@ function mediaNextStory(opts){ mediaGoToNeighborStory(1, opts); }
 const MEDIA_PREV_RESTART_THRESHOLD_SEC = 3;
 function mediaPrevStory(){
   if(audioHost !== 'article' || !currentEntry) return;
-  if(audioEl && !audioEl.isTts && (audioEl.currentTime || 0) > MEDIA_PREV_RESTART_THRESHOLD_SEC){
+  if(audioEl && (audioEl.currentTime || 0) > MEDIA_PREV_RESTART_THRESHOLD_SEC){
     audioEl.currentTime = 0;
     setActiveCue(cueIndexForTime(0));
     audioFollowLastHeading = null;
@@ -16818,7 +16873,7 @@ function syncPronCheckOverlay(articleShowing){
       document.getElementById('article').classList.contains('open') &&
       !document.getElementById('article').classList.contains('peek');
   }
-  const show = pronCheckMode && reviewMode && articleShowing && !!audioEl && audioEl.isTts !== true;
+  const show = pronCheckMode && reviewMode && articleShowing && !!audioEl;
   document.body.classList.toggle('pron-check-active', show);
   if(show) layoutPronCheckTarget();   // v727: the masthead can have moved/resized since the overlay last showed
 }
@@ -17053,7 +17108,7 @@ function pronGuessWords(t){
 // confirmation chirp, not a substitute for a recording, so it has no reason to be gated the
 // same way.
 function pronSpeakConfirm(text, after){
-  if(!TTS_API || !text){ setTimeout(after, 900); return; }
+  if(!(('speechSynthesis' in window) && (typeof SpeechSynthesisUtterance !== 'undefined')) || !text){ setTimeout(after, 900); return; }
   try{
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
@@ -17374,399 +17429,12 @@ updatePronFlagCountUi();
 updatePronFixedCountUi();
 updatePronUnlistenedCountUi();
 
-// ---- Browser text-to-speech narration (v506) ----
-// Entries WITHOUT recorded audio can still be read aloud when the browser has a speech-synthesis
-// voice. The play button appears only if one exists (ttsAvailable()); with no voice, no button.
-// Recorded audio always wins when an entry has it. Nothing here downloads or stores audio.
-//
-// How it plugs in without touching the rest of the player: the sentences are cut from the
-// article's own text and handed to the SAME cue system recorded audio uses (currentCues /
-// applyCueMarkup / setActiveCue / follow-scroll / tap-to-seek / the white bar). A cue's
-// start/end are simply its position in the list (start = n, end = n + 1), and audioEl is a tiny
-// stand-in object whose "currentTime" is the current sentence number — so seekToCue(),
-// cueIndexForTime(), startAudioPlayback(), stopAudioPlaybackInPlace(), audJumpSection() and the
-// tap-to-pause / double-tap-to-play gestures all work on it unchanged. The stand-in speaks one
-// sentence at a time and moves the bar as each one begins.
-//
-// `var` (not let) on purpose: stopAudio() can run before this block's line is reached, and a
-// hoisted var stays readable (undefined) where a let would throw.
-var TTS_API = ('speechSynthesis' in window) && (typeof SpeechSynthesisUtterance !== 'undefined');
-var TTS_RATE = 1.0;
-var ttsVoice = null;
-var ttsVoicesReady = false;
-var ttsToken = 0;          // bumped on every cancel/seek; a late callback from an old utterance sees a stale token and does nothing
-var ttsUtt = null;         // keeps the live utterance referenced — Chrome can garbage-collect it mid-speech and never fire onend
-var ttsWatchdog = null;
-var ttsErrStreak = 0;
-var ttsPronRules = null;   // [{from, to}] — the same pronunciation aliases the audio recorder uses
-
-function ttsAvailable(){ return !!TTS_API && ttsVoicesReady && reviewMode === true; } // v507: Review Mode only — the voice is too robotic for visitors
-// True when the entry has something to play in the given host ('article' | 'about'): recorded
-// audio on the entry, or the browser-voice stand-in currently wired to that host.
+// ---- Recorded narration only. (The browser text-to-speech fallback and its Settings picker were removed in v766.) ----
+// True when the entry has something to play in the given host ('article' | 'about'): its own recording, or an older one found (v540).
 function entryNarrated(entry, host){
   if(!entry) return false;
   if(entry.audio) return true;
-  if(audioPlayFallback.get(entry.id) && !!audioEl && audioEl.isTts !== true && audioHost === host) return true;   // v541: older recording found (v540)
-  return !!audioEl && audioEl.isTts === true && audioHost === host;
-}
-
-// ---- Voice choice: English only (the articles are English), best-sounding first ----
-function ttsPickVoice(list){
-  const novelty = /albert|bad news|bahh|bells|boing|bubbles|cellos|good news|jester|organ|superstar|trinoids|whisper|wobble|zarvox|deranged|hysterical|fred|junior|ralph|kathy/i;
-  let best = null, bestScore = -1;
-  list.forEach(v => {
-    const lang = String(v.lang || '').toLowerCase().replace('_', '-');
-    if(lang.indexOf('en') !== 0 || novelty.test(v.name || '')) return;
-    let s = 1;
-    if(lang === 'en-us') s += 4; else if(lang === 'en-gb') s += 3; else if(/^en-(au|ca|ie|za|in)$/.test(lang)) s += 2;
-    if(/natural|neural|premium|enhanced/i.test(v.name || '')) s += 6;
-    if(/siri/i.test(v.name || '')) s += 4;
-    if(/google|microsoft/i.test(v.name || '')) s += 1;
-    if(v.default) s += 1;
-    if(s > bestScore){ best = v; bestScore = s; }
-  });
-  return best;
-}
-function ttsRefreshVoices(){
-  if(!TTS_API) return;
-  let list = [];
-  try{ list = speechSynthesis.getVoices() || []; }catch(e){}
-  let v = null;
-  if(list.length){
-    let saved = null;
-    try{ saved = localStorage.getItem('tts-voice'); }catch(e){}
-    if(saved) v = list.find(x => (x.voiceURI || x.name) === saved && String(x.lang || '').toLowerCase().indexOf('en') === 0) || null;
-    if(!v) v = ttsPickVoice(list);
-  }
-  const was = ttsVoicesReady;
-  ttsVoice = v;
-  ttsVoicesReady = !!v;
-  ttsFillVoiceSelect(list);
-  ttsUpdateVoiceRow();
-  if(ttsVoicesReady && !was) ttsOnAvailable();
-}
-// Voices often arrive a moment AFTER the page loads (Chrome). If a card is already open with no
-// recorded audio when the first voice shows up, wire it now rather than waiting for the next open.
-function ttsOnAvailable(){
-  if(!ttsAvailable()) return;
-  try{
-    const art = document.getElementById('article');
-    if(currentEntry && art && art.classList.contains('open') && !currentEntry.audio && !audioEl){
-      const body = document.getElementById('artBody');
-      if(body && !body.querySelector('.audioBottomSpacer')){
-        const sp = document.createElement('div'); sp.className = 'audioBottomSpacer'; body.appendChild(sp);
-      }
-      initTts(currentEntry, 'article');
-    }
-    const ap = document.getElementById('aboutPanel');
-    if(currentAboutEntry && ap && ap.classList.contains('open') && !currentAboutEntry.audio && !audioEl){
-      const body = document.getElementById('aboutBody');
-      if(body && !body.querySelector('.audioBottomSpacer')){
-        const sp = document.createElement('div'); sp.className = 'audioBottomSpacer'; body.appendChild(sp);
-      }
-      initTts(currentAboutEntry, 'about');
-    }
-    updateAudioBarPresence();
-  }catch(e){}
-}
-
-// v507: Review Mode flipped while a card is open. On: wire the browser voice for an entry with no
-// recording. Off: if the browser voice is what's wired, stop it and take its sentence spans out.
-function ttsSyncReviewMode(){
-  try{
-    if(reviewMode){ ttsOnAvailable(); return; }
-    if(audioEl && audioEl.isTts){
-      stopAudio();
-      document.querySelectorAll('#artStoryText .sentCue, #aboutStoryText .sentCue').forEach(sp => {
-        const par = sp.parentNode; if(!par) return;
-        while(sp.firstChild) par.insertBefore(sp.firstChild, sp);
-        par.removeChild(sp); par.normalize();
-      });
-      document.querySelectorAll('#artStoryText [data-cue-idx], #aboutStoryText [data-cue-idx]').forEach(el => el.removeAttribute('data-cue-idx'));
-      ttsResetPlayIcon();
-    }
-    updateAudioBarPresence();
-  }catch(e){}
-}
-// ---- v508: voice picker (Settings, Review Mode only) ----
-var ttsVoiceSig = '';
-function ttsVoiceId(v){ return v.voiceURI || v.name; }
-function ttsEnglishVoices(list){
-  return (list || []).filter(v => String(v.lang || '').toLowerCase().indexOf('en') === 0)
-    .sort((a, b) => String(a.name).localeCompare(String(b.name)));
-}
-function ttsFillVoiceSelect(list){
-  const sel = document.getElementById('ttsVoiceSel');
-  if(!sel) return;
-  const eng = ttsEnglishVoices(list);
-  let saved = ''; try{ saved = localStorage.getItem('tts-voice') || ''; }catch(e){}
-  const sig = eng.map(ttsVoiceId).join('|') + '#' + saved;
-  if(sig === ttsVoiceSig) return;
-  ttsVoiceSig = sig;
-  sel.innerHTML = '';
-  const auto = document.createElement('option');
-  auto.value = ''; auto.textContent = 'Automatic (best available)';
-  sel.appendChild(auto);
-  eng.forEach(v => {
-    const o = document.createElement('option');
-    o.value = ttsVoiceId(v);
-    o.textContent = v.name + ' (' + String(v.lang || '').replace('_', '-') + ')';
-    sel.appendChild(o);
-  });
-  sel.value = eng.some(v => ttsVoiceId(v) === saved) ? saved : '';
-  ttsShowVoiceVal();
-}
-// v523: the one-line row shows the chosen voice's short name ("Samantha", not "Samantha (en-US)").
-function ttsShowVoiceVal(){
-  const sel = document.getElementById('ttsVoiceSel'), out = document.getElementById('ttsVoiceVal');
-  if(!sel || !out) return;
-  const o = sel.options[sel.selectedIndex];
-  out.textContent = !o || !o.value ? 'Automatic' : o.textContent.replace(/\s*\([^)]*\)\s*$/, '');
-}
-function ttsUpdateVoiceRow(){
-  const row = document.getElementById('ttsVoiceRow');
-  const note = document.getElementById('ttsVoiceNote');
-  if(!row) return;
-  const show = !!TTS_API && ttsVoicesReady && reviewMode === true;
-  row.style.display = show ? '' : 'none';
-  if(note) note.style.display = show ? '' : 'none';
-}
-(function(){
-  const sel = document.getElementById('ttsVoiceSel');
-  if(!sel) return;
-  sel.addEventListener('change', () => {
-    ttsShowVoiceVal();
-    try{
-      if(sel.value) localStorage.setItem('tts-voice', sel.value); else localStorage.removeItem('tts-voice');
-    }catch(e){}
-    ttsVoiceSig = '';               // force the select to re-sync with the stored choice
-    ttsRefreshVoices();
-    if(!ttsVoice) return;
-    if(audioEl && audioEl.isTts && !audioEl.paused){
-      ttsSpeakFrom(audioEl, audioEl._idx);   // playing: hear the new voice from the current sentence
-      return;
-    }
-    // Not playing: a short sample, spoken straight from this tap (iOS needs the gesture).
-    ttsCancel();
-    const u = new SpeechSynthesisUtterance('Saint Augustine, pray for us.');
-    u.voice = ttsVoice; u.lang = ttsVoice.lang; u.rate = TTS_RATE;
-    try{ speechSynthesis.speak(u); }catch(e){}
-  });
-})();
-
-// ---- Pronunciation: reuse the recorder's alias rules so the browser voice says "Pius the Ninth"
-// the same way the recordings do. Case-sensitive, whole words, first rule to match wins — the
-// same matching as tkLoadPronRules()/entryPronHits(). Loaded once; no rules file = text as written.
-function ttsLoadPron(){
-  if(ttsPronRules !== null) return;
-  ttsPronRules = [];
-  try{
-    fetch('pronunciation/catholic-timeline-pronunciation.json').then(r => r.ok ? r.json() : null).then(j => {
-      if(!j || !Array.isArray(j.rules)) return;
-      ttsPronRules = j.rules
-        .filter(x => x && x.type === 'alias' && x.string_to_replace && typeof x.alias === 'string')
-        .map(x => ({from: x.string_to_replace, to: x.alias}));
-    }).catch(() => {});
-  }catch(e){}
-}
-function ttsSpeakable(text){
-  const rules = ttsPronRules;
-  if(!rules || !rules.length) return text;
-  const isW = (ch) => !!ch && /[A-Za-z0-9\u00C0-\u024F]/.test(ch);
-  let out = '';
-  for(let i = 0; i < text.length; i++){
-    if(!isW(text[i - 1])){
-      let hit = null;
-      for(let k = 0; k < rules.length; k++){
-        const r = rules[k];
-        if(text.startsWith(r.from, i) && !isW(text[i + r.from.length])){ hit = r; break; }
-      }
-      if(hit){ out += hit.to; i += hit.from.length - 1; continue; }
-    }
-    out += text[i];
-  }
-  return out;
-}
-
-// ---- Sentence splitting. Church prose is full of "St.", "Fr.", "Mt." and "Pius IX." — so a
-// period only ends a sentence when what follows starts like one (capital letter or opening
-// quote) AND the word before it isn't a known abbreviation or a lone initial. When unsure it
-// DOESN'T split: a slightly long sentence reads fine, a sentence cut after "St." does not.
-var TTS_ABBR = /^(?:st|sts|ste|mt|fr|br|dr|mr|mrs|ms|msgr|bl|bp|abp|card|rev|hon|jr|sr|vs|cf|viz|ibid|approx|ca|c|vol|vols|ch|chs|pp|p|fig|ed|eds|trans|lt|capt|sgt|gov|sen|prof|ven|pres|op|cit|esp|resp|gen)$/i;
-function ttsSplitSentences(text){
-  const out = [];
-  const re = /([.!?\u2026]+)(["'\u201d\u2019)\]]*)(\s+)/g;
-  let last = 0, m;
-  while((m = re.exec(text)) !== null){
-    const nextAt = m.index + m[0].length;
-    const after = text.charAt(nextAt);
-    if(!after) continue;
-    if(!/[A-Z\u00C0-\u00DE"'\u201c\u2018(\[]/.test(after)) continue;   // next thing isn't a sentence start
-    if(m[1] === '.'){
-      const before = text.slice(last, m.index);
-      const wm = before.match(/([A-Za-z\u00C0-\u024F.]+)$/);
-      const w = wm ? wm[1] : '';
-      if(/^(?:[A-Za-z]\.)+[A-Za-z]$/.test(w)){                        // e.g. / i.e. / U.S. / O.P. / A.D. / B.C.
-        if(!/^(?:a\.d|b\.c)$/i.test(w)) continue;                     // A.D./B.C. commonly END a sentence; the rest don't
-      } else if(w.length === 1 && /[A-Z]/.test(w)){                   // a lone initial: "John F. Kennedy"
-        const roman = /[IVX]/.test(w) && /[A-Z][a-z]+\s+$/.test(before.slice(0, before.length - 1));   // ...but "Pius V. He" ends one
-        if(!roman) continue;
-      } else if(TTS_ABBR.test(w)){
-        continue;
-      }
-    }
-    out.push(text.slice(last, m.index + m[1].length + m[2].length).trim());
-    last = nextAt;
-  }
-  const tail = text.slice(last).trim();
-  if(tail) out.push(tail);
-  return out.filter(Boolean);
-}
-// Very long sentences are spoken in clause-sized pieces: some browsers' voices cut off after
-// roughly 15 seconds of one utterance. The highlight stays on the whole sentence.
-function ttsChunks(text, max){
-  max = max || 200;
-  if(text.length <= max) return [text];
-  const cuts = [];
-  const re = /[,;:\u2014]\s+/g;
-  let m;
-  while((m = re.exec(text)) !== null) cuts.push(m.index + m[0].length);
-  cuts.push(text.length);
-  const parts = [];
-  let start = 0, lastCut = 0;
-  cuts.forEach(c => {
-    if(c - start > max && lastCut > start){ parts.push(text.slice(start, lastCut).trim()); start = lastCut; }
-    lastCut = c;
-  });
-  parts.push(text.slice(start).trim());
-  return parts.filter(Boolean);
-}
-// Cuts the story container into cues, in document order: each section heading is one cue, each
-// prose block is split into sentences. Every cue's text is an exact substring of the rendered
-// text, so applyCueMarkup() can wrap it exactly as it does for a timing file.
-function ttsBuildCues(container){
-  const cues = [];
-  let section = -1;
-  const norm = (s) => String(s || '').replace(/\\/g, '').replace(/\s+/g, ' ').trim();
-  const add = (text, type) => {
-    if(!/[A-Za-z0-9\u00C0-\u024F]/.test(text)) return;
-    const n = cues.length;
-    cues.push({ start: n, end: n + 1, type: type, text: text, section: Math.max(section, 0) });
-  };
-  Array.from(container.children).forEach(ch => {
-    if(ch.classList.contains('arth')){
-      section++;
-      add(norm(ch.textContent), 'heading');
-      return;
-    }
-    if(section < 0) section = 0;
-    const found = Array.from(ch.querySelectorAll('p, li, blockquote, h3, h4'))
-      .filter(b => !b.querySelector('p, li, blockquote, h3, h4'));   // innermost blocks only, so nothing is read twice
-    (found.length ? found : [ch]).forEach(b => {
-      ttsSplitSentences(norm(b.textContent)).forEach(s => add(s, 'sentence'));
-    });
-  });
-  return cues;
-}
-
-// ---- The stand-in for <audio> ----
-function makeTtsPlayer(count){
-  return {
-    isTts: true,
-    paused: true,
-    duration: count,
-    src: '',
-    preload: '',
-    _idx: 0,
-    get currentTime(){ return this._idx; },
-    set currentTime(v){
-      const n = Math.max(0, Math.min(count - 1, Math.floor(Number(v) || 0)));
-      this._idx = n;
-      if(!this.paused) ttsSpeakFrom(this, n);      // seeking while playing restarts speech at that sentence
-    },
-    play(){ this.paused = false; ttsSpeakFrom(this, this._idx); return Promise.resolve(); },
-    pause(){ this.paused = true; ttsCancel(); },      // stops speaking; _idx stays, so Play resumes from this sentence
-    addEventListener(){}
-  };
-}
-function ttsCancel(){
-  ttsToken++;
-  clearTimeout(ttsWatchdog); ttsWatchdog = null;
-  ttsUtt = null;
-  if(TTS_API){ try{ speechSynthesis.cancel(); }catch(e){} }
-}
-function ttsSpeakFrom(p, idx){
-  let busy = false;
-  try{ busy = !!(speechSynthesis.speaking || speechSynthesis.pending); }catch(e){}
-  ttsCancel();
-  const token = ttsToken;
-  p._idx = idx;
-  const go = () => { if(token !== ttsToken || audioEl !== p || p.paused) return; ttsSpeakCue(p, idx, token); };
-  // Speak in the same tick as the tap when nothing is queued (iOS only allows the first speak()
-  // from inside a user gesture); wait a beat only when a cancel() has to settle first.
-  if(busy) setTimeout(go, 80); else go();
-}
-function ttsSpeakCue(p, idx, token){
-  const cue = currentCues[idx];
-  if(!cue){ ttsFinish(p); return; }
-  p._idx = idx;
-  setActiveCue(idx);                                   // white bar to this sentence (and follow-scroll)
-  const chunks = ttsChunks(ttsSpeakable(cue.text));
-  let ci = 0;
-  const next = () => {
-    if(token !== ttsToken) return;
-    if(ci >= chunks.length){
-      if(idx + 1 < currentCues.length) ttsSpeakCue(p, idx + 1, token); else ttsFinish(p);
-      return;
-    }
-    const piece = chunks[ci++];
-    const u = new SpeechSynthesisUtterance(piece);
-    if(ttsVoice){ u.voice = ttsVoice; u.lang = ttsVoice.lang; } else { u.lang = 'en-US'; }
-    u.rate = TTS_RATE;
-    let done = false;
-    const adv = () => {
-      if(done) return;
-      done = true;
-      clearTimeout(ttsWatchdog);
-      if(token !== ttsToken) return;
-      next();
-    };
-    u.onend = () => { ttsErrStreak = 0; adv(); };
-    u.onerror = (ev) => {
-      const er = ev && ev.error;
-      if(er === 'canceled' || er === 'interrupted') return;
-      if(er === 'not-allowed'){ if(token === ttsToken) ttsFail(p, 'Tap play again to start the voice'); return; }
-      ttsErrStreak++;
-      if(ttsErrStreak >= 3){ if(token === ttsToken) ttsFail(p); return; }
-      adv();
-    };
-    ttsUtt = u;
-    clearTimeout(ttsWatchdog);
-    // Safety net for a browser that never fires onend: move on rather than stall silently.
-    ttsWatchdog = setTimeout(() => { try{ speechSynthesis.cancel(); }catch(e){} adv(); }, 8000 + piece.length * 160);
-    try{
-      if(speechSynthesis.paused) speechSynthesis.resume();
-      speechSynthesis.speak(u);
-    }catch(e){ adv(); }
-  };
-  next();
-}
-function ttsResetPlayIcon(){
-  if(apPlayBtn){ apPlayBtn.innerHTML = ICON_PLAY; apPlayBtn.setAttribute('aria-label', 'Play'); }
-  const art = document.getElementById('article');
-  if(art) art.classList.remove('audio-playing');
-}
-function ttsFinish(p){          // read to the end — same reset the recorded player does on 'ended'
-  p.paused = true; p._idx = 0;
-  ttsCancel();
-  ttsResetPlayIcon();
-  setActiveCue(-1);
-}
-function ttsFail(p, why){
-  p.paused = true;
-  ttsCancel();
-  ttsResetPlayIcon();
-  try{ setStatus(why || 'The browser voice couldn\u2019t start'); }catch(e){}
+  return !!(audioPlayFallback.get(entry.id) && !!audioEl && audioHost === host);   // v541
 }
 // v518: plays the start of the entry's recording (the name) up to entry.audioTitleEnd, on its own
 // player so the narration's position and state are left alone (it is paused if playing).
@@ -17774,7 +17442,7 @@ let namePlayer = null;
 function playEntryName(d, btn){
   const end = Number(d && d.audioTitleEnd) || 0;
   if(!d || !d.audio || !end) return;
-  try{ if(audioEl && !audioEl.isTts && !audioEl.paused) audioEl.pause(); }catch(e){}
+  try{ if(audioEl && !audioEl.paused) audioEl.pause(); }catch(e){}
   if(namePlayer){ try{ namePlayer.pause(); }catch(e){} }
   const a = new Audio(resolveAsset(d.audio, db.settings && db.settings.audioBase));
   namePlayer = a;
@@ -17789,61 +17457,6 @@ function playEntryName(d, btn){
   a.addEventListener('error', stop);
   if(btn) btn.classList.add('on');
   const p = a.play(); if(p && p.catch) p.catch(stop);
-}
-// v509: the spoken form of a Saint's name for the closing prayer. "St. Augustine" -> "Saint Augustine".
-function ttsSaintName(n){
-  let t = String(n || '').replace(/\s+/g, ' ').trim();
-  if(!t) return '';
-  t = t.replace(/^Sts\.\s+/i, 'Saints ').replace(/\bSts\.\s+/g, 'Saints ').replace(/\bSt\.\s+/g, 'Saint ').replace(/\s*&\s*/g, ' and ');
-  t = t.replace(/^Bl\.\s+/i, 'Blessed ').replace(/^Ven\.\s+/i, 'Venerable ');
-  if(!/^(Saints?|Pope|Blessed|Venerable)\b/i.test(t)) t = 'Saint ' + t;
-  return t;
-}
-// Wires the browser voice to the open article / About panel (the counterpart of
-// initAudio() + wireSentenceCues() for recorded entries). Silent no-op if there is no story text.
-function initTts(d, host){
-  stopAudio();
-  audioHost = host || 'article';
-  audioSessionToken++;                                  // a slow timing-file fetch from a previous entry must not land on this one
-  audioBroken = false;
-  document.querySelectorAll('.audioBrokenNote').forEach(n => { n.classList.remove('on'); n.textContent = ''; });
-  const container = audioStoryEl();
-  if(!container) return;
-  const cues = ttsBuildCues(container);
-  if(!cues.length) return;
-  if(audioHost === 'article' && d){                           // v509: closing prayer, as the recordings have
-    // v518: the article's own [prayer] if it has one, else the saint default.
-    const nm = d.t === 's' ? ttsSaintName(d.n) : '';
-    const prayer = customPrayerOf(d) || (d.t === 's' ? (nm ? nm + ', pray for us.' : '') : otherPrayerOf(d));   // v579: other categories too
-    if(prayer) cues.push({ start: cues.length, end: cues.length + 1, type: 'invocation', text: prayer, section: cues[cues.length - 1].section });
-  }
-  ttsLoadPron();
-  currentCues = cues;
-  cueEls = cues.map(() => []);
-  try{
-    applyCueMarkup(cues);
-    if(currentEntry) pronHighlightAllFlagsInDom(currentEntry.id);   // v727: re-show any still-open pronunciation flags
-    computeCueSectionHeadings();
-    if(artFindQuery) artFindRun();   // v583: the markup replaced the text pieces the highlights pointed at
-    reapplySearchHighlight(null);    // v687: same for the "=" search highlight
-  }catch(err){
-    currentCues = []; cueEls = []; cueSectionHeading = [];
-    return;
-  }
-  audioEl = makeTtsPlayer(cues.length);
-  wireScreenWake(audioEl);   // v590
-  ttsErrStreak = 0;
-  ttsResetPlayIcon();
-  updateAudioBarPresence();
-}
-if(TTS_API){
-  window.addEventListener('pagehide', () => { try{ speechSynthesis.cancel(); }catch(e){} });
-  try{
-    if(speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged', ttsRefreshVoices);
-    else speechSynthesis.onvoiceschanged = ttsRefreshVoices;
-  }catch(e){}
-  ttsRefreshVoices();
-  [300, 1200, 3000].forEach(ms => setTimeout(ttsRefreshVoices, ms));   // some browsers never fire voiceschanged
 }
 
 // ---- Sentence-sync: matches each entry's audioTiming cues into #artStoryText and lights the
@@ -18304,8 +17917,7 @@ let cueSeekHold = null;   // { idx, until } — keep the tapped sentence lit dur
 function seekToCue(idx){
   const cue = currentCues[idx];
   if(!cue || !audioEl) return;
-  if(audioEl.isTts){ audioEl.currentTime = cue.start; }
-  else{
+  {
     const prev = currentCues[idx - 1];
     const floor = prev && isFinite(prev.end) ? prev.end : 0;
     audioEl.currentTime = Math.max(floor, cue.start - CUE_LEAD_SEC, 0);
@@ -22266,7 +21878,6 @@ function setReviewMode(on){
   updateReviewUI();
   renderMList(false);
   render();
-  ttsSyncReviewMode(); // v507
   if(reviewMode) focalLoad();   // v601
   focalRefresh();
 }
@@ -22286,7 +21897,6 @@ function updateReviewUI(){
     cnt.textContent = pend + ' review + ' + (total - pend) + ' public = ' + total;
   }
   if(hamBox) hamBox.checked = reviewMode;
-  ttsUpdateVoiceRow(); // v508
   // Always shows a count, including "0 pending" — the row works the same at zero.
   if(hamMeta) hamMeta.textContent = String(pend);
   if(onlyBtn) onlyBtn.classList.toggle('on', reviewOnlyMode);
@@ -25139,11 +24749,10 @@ function renderAboutPanel(category){
   // Clearance for the fixed bottom audio bar, same reasoning as the real article's own
   // .audioBottomSpacer — unconditional on e.audio (not on play state), so there's no layout
   // jump when the bar's own visibility toggles.
-  if(e.audio || ttsAvailable()) html += '<div class="audioBottomSpacer"></div>';
+  if(e.audio) html += '<div class="audioBottomSpacer"></div>';
   bodyEl.innerHTML = html;
   currentAboutEntry = e;
   if(e.audio){ initAudio(resolveAsset(e.audio, db.settings && db.settings.audioBase), 0); wireSentenceCues(e, 'about'); }
-  else if(ttsAvailable()) initTts(e, 'about'); // v506
   else stopAudio();
 }
 function openAboutPanel(category){
@@ -25847,8 +25456,12 @@ function isIOS(){
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
 function isAndroid(){
-  return /Android/.test(navigator.userAgent);
+  // v768: the UA text alone can be missing "Android" in some browsers (privacy browsers like DuckDuckGo sanitise it);
+  // Chromium also reports the real platform through userAgentData, so trust either.
+  try{ if(navigator.userAgentData && navigator.userAgentData.platform === 'Android') return true; }catch(e){}
+  return /Android/i.test(navigator.userAgent);
 }
+function isDuckDuckGoAndroid(){ return /DuckDuckGo/i.test(navigator.userAgent) && isAndroid(); }
 // Every iOS browser is required by Apple to run on WebKit, so navigator.userAgent alone can't
 // distinguish them the way it can on desktop or Android — each third-party browser instead adds
 // its own token to an otherwise-Safari-looking string. This catches the well-known ones (Chrome,
@@ -25898,6 +25511,15 @@ installBtn.addEventListener('click', async (e) => {
     return;
   }
   installExpanded = true;
+  renderInstallSteps(installKind());
+});
+// v767: which set of steps fits this phone. Android is checked FIRST, so nothing on an Android phone can fall into the iPhone steps.
+function installKind(){
+  if(isAndroid()) return 'android';
+  if(isIOS()) return iosBrowserName() === 'safari' ? 'iosSafari' : 'iosOther';
+  return 'other';
+}
+function renderInstallSteps(kind){
   // No install API available — explain the manual route for this browser. The row's own
   // label becomes the instructions title (rather than adding a second title line below),
   // so there's exactly one heading either way — it just changes what it says.
@@ -25910,7 +25532,7 @@ installBtn.addEventListener('click', async (e) => {
     'stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' +
     '<rect x="3.4" y="3.4" width="17.2" height="17.2" rx="4.6"/>' +
     '<path d="M12 8.4v7.2M8.4 12h7.2"/></svg></span>';
-  if(isIOS() && iosBrowserName() === 'safari'){
+  if(kind === 'iosSafari'){
     installBtn.querySelector('.pName').textContent = 'iPhone App Instructions';
     // Drawn rather than named: the reader is hunting for a shape in a crowded share sheet,
     // so showing the actual glyph at text size is worth more than any description of it.
@@ -25934,7 +25556,7 @@ installBtn.addEventListener('click', async (e) => {
       '<li><span class="n">3</span><span>Press ' + addIcon + ' <b>Add to Home Screen</b> after ' + moreIcon + ' <b>View More</b> <b>(bottom)</b></span></li>' +
       '<li><span class="n">4</span><span>Press <b>Add</b> ' + addIcon + '</span></li>' +
       '</ul>';
-  } else if(isIOS()){
+  } else if(kind === 'iosOther'){
     // Confirmed working (as of iOS 16.4+ with an up-to-date Chrome): Chrome's own Share icon
     // next to the address bar, not its three-dot menu, has a real Add to Home Screen option —
     // this is a genuine install, not just a bookmark. Every other iOS browser we can actually
@@ -25958,7 +25580,7 @@ installBtn.addEventListener('click', async (e) => {
       installNote.innerHTML = 'On iPhone, ' + label + ' can\u2019t install this as an app \u2014 only Safari (and, separately, Chrome) can. ' +
         'Copy this page\u2019s address, open <b>Safari</b>, paste it in, then use ' + shareIcon + ' <b>Share \u2192 Add to Home Screen</b>.';
     }
-  } else if(isAndroid()){
+  } else if(kind === 'android'){
     installBtn.querySelector('.pName').textContent = 'Android Instructions';
     // Reached only when the browser didn't offer a one-tap beforeinstallprompt (e.g. Firefox
     // or Samsung Internet on Android) — walk through the manual overflow-menu route instead.
@@ -25973,13 +25595,14 @@ installBtn.addEventListener('click', async (e) => {
       '<li><span class="n">1</span><span>Press the three-dot menu ' + menuIcon + ' <b>(top right)</b></span></li>' +
       '<li><span class="n">2</span><span>Find and press <b>Add to Home screen</b> (or <b>Install app</b>)</span></li>' +
       '<li><span class="n">3</span><span>Press <b>Add</b> ' + addIcon + ' <b>(or Install)</b></span></li>' +
-      '</ul>';
+      '</ul>' +
+      (isDuckDuckGoAndroid() ? '<p style="margin-top:10px;">DuckDuckGo on Android adds only a home-screen <b>shortcut</b>, not a full app. For the full app, open this page in <b>Chrome</b> and press <b>Install app</b>.</p>' : '');
   } else {
     installBtn.querySelector('.pName').textContent = 'Install Instructions';
     installNote.innerHTML = 'No install prompt offered. Look for Install or Add to Home screen ' +
       'in the browser menu.';
   }
-});
+}
 refreshInstallUI();
 
 // ---- Check for updates ----
