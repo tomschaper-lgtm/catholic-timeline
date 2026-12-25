@@ -26,6 +26,7 @@
 // Other options:  --site https://example.org   check this site (default: settings.audioBase in data.json)
 //                 --no-site                    skip the live-site checks (repo checks only)
 //                 --fix N                      repair up to N stories (0 = list only)
+//                 --issues-json FILE           also write the ERROR findings to FILE as JSON (used by the daily issues log)
 //                 --concurrency 8   --strict (exit 1 if any ERROR)   --api-base URL (testing)
 //
 // Needs Node 18+ (built-in fetch). No packages.
@@ -39,7 +40,7 @@ import { execFileSync } from 'node:child_process';
 // ---------------------------------------------------------------------------------------------
 function parseArgs(argv){
   const o = { concurrency: 8, strict: false, site: null, noSite: false, github: null, root: '.', data: null,
-              apiBase: 'https://api.github.com', out: null, fix: null };
+              apiBase: 'https://api.github.com', out: null, fix: null, issuesJson: null };
   for(let i = 0; i < argv.length; i++){
     const a = argv[i], next = () => argv[++i];
     if(a === '--github') o.github = next();
@@ -51,6 +52,7 @@ function parseArgs(argv){
     else if(a === '--data') o.data = next();
     else if(a === '--api-base') o.apiBase = next();
     else if(a === '--out') o.out = next();
+    else if(a === '--issues-json') o.issuesJson = next();
     else if(a === '--fix'){ const v = next(); if(!/^\d+$/.test(String(v))){ console.error('--fix needs a whole number (0 = list only)'); process.exit(2); } o.fix = parseInt(v, 10); }
     else { console.error('Unknown option: ' + a); process.exit(2); }
   }
@@ -465,6 +467,11 @@ async function main(){
   console.log(text);
   if(process.env.GITHUB_STEP_SUMMARY){ await fs.appendFile(process.env.GITHUB_STEP_SUMMARY, render(result, 150) + '\n'); }
   if(o.out) await fs.writeFile(o.out, text + '\n');
+  // Machine-readable list of the ERROR findings, for the daily issues-log job (scripts/update-issues-log.mjs).
+  if(o.issuesJson){
+    const errors = result.findings.filter(f => f.sev === 'ERROR').map(f => ({ kind: f.kind, id: f.id, name: f.name, msg: f.msg }));
+    await fs.writeFile(o.issuesJson, JSON.stringify({ source: 'audio-links', errors }, null, 1) + '\n');
+  }
   if(o.strict && result.findings.some(f => f.sev === 'ERROR')) process.exit(1);
 }
 import { fileURLToPath } from 'node:url';
