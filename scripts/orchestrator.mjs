@@ -91,8 +91,9 @@
 //
 // DATA.JSON BATCH COMMITS: a handler returning `dataDirty: true` (instead of `filesToCommit`) is
 // saying "I already mutated dataJson in place, but don't commit it just yet — batch me." Right
-// now that's only sentence-reword's autoApprove branch (see its own file), which used to have no
-// server-side apply path at all; every other content-writing handler (image-generate, audio-
+// now that's no handler at all (its only user, the sentence-reword service, was removed 2026-12-24; the
+// mechanism is kept as is) — it used to be for a branch with no
+// server-side apply path; every other content-writing handler (image-generate, audio-
 // generate) still uses filesToCommit and still commits immediately after its own task, exactly as
 // the COMMITTING CONTENT FILES note above describes — this is a second, narrower mechanism
 // alongside that one, not a replacement for it. pendingDataCommits counts how many dataDirty
@@ -139,12 +140,12 @@
 // task claiming success for content that never actually reached GitHub.
 
 import { readFileSync, writeFileSync, mkdirSync } from 'fs';
+import { snapshotData, mergeDataOntoRemote } from './lib/data-merge.mjs';
 import { dirname } from 'path';
 import { execSync } from 'node:child_process';
 import { runAgeBackfillScan } from './services/age-backfill.mjs';
 import { runImageGenerate } from './services/image-generate.mjs';
 import { runImageFinalize } from './services/image-finalize.mjs';
-import { runSentenceReword } from './services/sentence-reword.mjs';
 import { runAudioGenerate } from './services/audio-generate.mjs';
 import { runArbitrate } from './services/arbitrate.mjs';
 import { runFactResearch } from './services/fact-research.mjs';
@@ -185,7 +186,6 @@ const SERVICE_HANDLERS = {
   'age-backfill-scan': runAgeBackfillScan,
   'image-generate': runImageGenerate,
   'image-finalize': runImageFinalize,
-  'sentence-reword': runSentenceReword,
   'audio-generate': runAudioGenerate,
   'arbitrate': runArbitrate,
   'fact-research': runFactResearch,
@@ -248,59 +248,6 @@ function sleepMs(ms){
 function readRemoteJson(branch, path){
   try{ return JSON.parse(shOut('git show origin/' + branch + ':' + path)); }
   catch(_e){ return null; }
-}
-
-// Snapshot of every id-bearing item in each top-level array, keyed by array name then id. Used to
-// work out which items THIS run actually changed — see DATA_BASELINE.
-function snapshotData(dataJson){
-  const snap = {};
-  for(const [key, val] of Object.entries(dataJson || {})){
-    if(!Array.isArray(val)) continue;
-    const m = new Map();
-    for(const item of val){
-      if(item && item.id != null) m.set(String(item.id), JSON.stringify(item));
-    }
-    snap[key] = m;
-  }
-  return snap;
-}
-
-// Three-way merge of data.json: start from the REMOTE's current version, then lay only the items
-// this run actually changed (compared against DATA_BASELINE) on top, by id. An item we never
-// touched keeps the remote's version, so a concurrent edit from the CMS or another process
-// survives instead of being overwritten by the stale copy we read at startup. Deletions are
-// deliberately not propagated — this runner never removes entries, so a missing item means "the
-// remote knows about something we don't," not "we deleted it."
-function mergeDataOntoRemote(remote, dataJson, baseline){
-  if(!remote || typeof remote !== 'object' || Array.isArray(remote)) return dataJson;
-  const out = { ...remote };
-  for(const [key, ourVal] of Object.entries(dataJson || {})){
-    if(!Array.isArray(ourVal)){
-      if(!(key in out)) out[key] = ourVal;
-      continue;
-    }
-    if(!Array.isArray(remote[key])){ out[key] = ourVal; continue; }
-
-    const base = (baseline && baseline[key]) || new Map();
-    const byId = new Map();
-    const order = [];
-    for(const item of remote[key]){
-      const id = item && item.id != null ? String(item.id) : null;
-      if(id === null){ continue; }
-      if(!byId.has(id)) order.push(id);
-      byId.set(id, item);
-    }
-    for(const item of ourVal){
-      if(!item || item.id == null) continue;
-      const id = String(item.id);
-      const changedByThisRun = base.get(id) !== JSON.stringify(item);
-      if(!changedByThisRun) continue;
-      if(!byId.has(id)) order.push(id);
-      byId.set(id, item);
-    }
-    out[key] = order.map(id => byId.get(id)).filter(Boolean);
-  }
-  return out;
 }
 
 // Merge of workLog.json, done IN PLACE so that live references held by main() (the `batch` array,
@@ -474,7 +421,7 @@ async function main(){
   function flushDataCommitBatch(triggeringTask, label){
     if(!pendingDataCommits) return true;
     const names = pendingDataCommitTasks.map(t => (t.result && t.result.name) || t.entityId || t.id);
-    const msg = 'Auto-approved sentence-reword: ' + pendingDataCommits + ' entit' +
+    const msg = 'Auto-approved batch: ' + pendingDataCommits + ' entit' +
       (pendingDataCommits === 1 ? 'y' : 'ies') + ' \u2014 ' + names.join(', ');
     const ok = commitFiles(dataJson, [DATA_PATH], msg);
     if(ok){
