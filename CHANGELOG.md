@@ -19,6 +19,34 @@ the time.
 
 ---
 
+## v785 — 2026-12-24
+Ask: single writer step 3 — refresh a stale phone, and show the data version next to the app version.
+Implementation: the Settings version row reads v785.N, where N is version.json's rev. When the app comes back to the front it checks rev; if it moved, it downloads the new data and folds it in, keeping the same story objects so open screens keep working. It never refreshes while there are unsaved edits. Nothing bumps rev yet, so N stays 0 for now.
+
+## v784 — 2026-12-24
+Ask: say so where I press Save when there is no GitHub token on this device.
+Implementation: when Publish cannot run (no token, or missing username/repository) or fails, a red banner at the top of the screen says so and what to do, above every panel. Tap it or wait 9 seconds to dismiss.
+
+## v783 — 2026-12-24
+Ask: the floating play button sat on top of the Settings menu; hide it while the menu is open.
+Implementation: opening Settings adds a hamOpen class on the page; the play bar fades out while it is set and returns when Settings closes.
+
+## v782 — 2026-12-24
+Ask: single writer step 2 — publish only the fields this phone changed.
+Implementation: Publish now compares each edited story to how it looked when the phone last matched GitHub, and lays only the changed fields over GitHub's current copy. Other fields (audio links, flags saved meanwhile by the recorder or other helpers) keep GitHub's values. New stories still go up whole. The session is updated only after the upload succeeds.
+
+## v781 — 2026-12-24
+Ask: start the single-writer work, test branch only.
+Implementation: added version.json (a counter file nothing writes yet) and one DataReader module that loads the site content. It reads version.json when present, then data.json exactly as before. No visible change.
+
+## v780 — 2026-12-24
+Ask: remove sentence rewording everywhere.
+Implementation: removed the Reword long sentences task (Add Task picker, model row), its review screen and Fixed sections filter, the auto-approve checkbox, and the Progress/Next-step wording. Recording is still blocked for any article with a sentence over 40 words; the message now says to shorten it in the editor. The 40-word counter itself is unchanged.
+
+## v779 — 2026-12-24
+Ask: Recents should show the last 5.
+Implementation: the Recents section (search panel) lists 5 stories instead of 6.
+
 ## v778 — 2026-12-23
 Ask: start the app at 2000 in Eucharistic Miracles, then move to the saint of the day, or to the 1900 Saints.
 Implementation: the first-open-of-the-day sweep now always starts in the Eucharistic Miracles lane centred on year 2000 (it used to pick whichever end was farther from the saint). Then it glides to today's saint and opens the card, or, with no feast today, up to the Saints lane centred on 1900 (it used to find the busiest stretch of saints).
