@@ -116,3 +116,15 @@ test('CLI: unreadable data.json exits 1 and touches nothing', () => {
   assert.throws(() => run(d), /Command failed/);
   assert.deepEqual(readdirSync(join(d, 'patches', 'pending')), ['1.json']);
 });
+
+test('top op: replaces settings / carloLinks whole; other keys refused; clash reported', () => {
+  const d = Object.assign(base(), { settings: { imageBase: 'a' }, carloLinks: [{ id: 1 }], changelog: [1] });
+  const r = applyPatches(d, [P('p1', '2026-12-25T10:00:00Z', [{ top: { settings: { imageBase: 'b' } } }]),
+                             P('p2', '2026-12-25T10:00:01Z', [{ top: { settings: { imageBase: 'c' }, carloLinks: [] } }])]);
+  assert.deepEqual(r.data.settings, { imageBase: 'c' }); assert.deepEqual(r.data.carloLinks, []);
+  assert.deepEqual(r.data.changelog, [1]); assert.equal(r.conflicts.length, 1); assert.equal(d.settings.imageBase, 'a');
+  const bad = applyPatches(d, [P('p', '2026-12-25T10:00:00Z', [{ top: { changelog: [] } }])]);
+  assert.match(bad.rejected[0].reason, /may only change/);
+  const bad2 = applyPatches(d, [P('p', '2026-12-25T10:00:00Z', [{ story: 'a-1', set: { n: 'x' } }, { top: { tasks: [] } }])]);
+  assert.equal(bad2.applied.length, 0);
+});

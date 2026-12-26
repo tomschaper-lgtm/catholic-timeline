@@ -6,16 +6,19 @@
 //     "ops": [ { "story": "st-augustine-430", "set": { "audio": "…", "audioTiming": "…" } },
 //              { "story": "st-augustine-430", "unset": ["oldField"] },
 //              { "add": { "id": "…", "n": "…", "y": 0, "t": "s", "r": "rome", … } },
-//              { "delete": "story-id" } ] }
+//              { "delete": "story-id" },
+//              { "top": { "settings": { … } } } ] }       (whole-value replace of an allowed top-level key, see TOP_KEYS)
 // A patch names a story id and a field. Never a file, a line, or an array position, so the later move to
 // one-file-per-story only changes the apply step, not the writers.
 //
 // Rules: a patch is applied whole or not at all (any bad op rejects the whole patch, with a reason).
 // Patches apply oldest "at" first (ties by file name). If two patches set the SAME field of the SAME story to
 // different values, the later one wins and the clash is reported. Only entries (data.json "entries") are
-// addressed; nothing else in data.json can be touched by a patch.
+// addressed, plus the whole-value "top" op for the few top-level keys the app edits (TOP_KEYS). Nothing else in
+// data.json can be touched by a patch.
 
 export const LIMITS = { fileBytes: 1_000_000, ops: 200, fieldsPerOp: 100 };
+export const TOP_KEYS = ['settings', 'carloLinks'];
 const FIELD_RE = /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$/;
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -57,7 +60,8 @@ function unsetPath(entry, path){
 
 // Apply ONE patch to `entries` (an array, changed in place only if every op succeeds). Throws Error(reason).
 // `touched` gets one "story|field" key per set/unset so the caller can spot clashes.
-function applyOne(entries, patch){
+function applyOne(entries, topIn, patch){
+  const topWork = Object.assign({}, topIn);
   const work = entries.map(e => e);                 // shallow copy of the list; entries cloned when first changed
   const changed = new Map();                        // id -> cloned entry
   const touched = [];
@@ -72,9 +76,15 @@ function applyOne(entries, patch){
     const at = 'op ' + (n + 1) + ': ';
     try{
       if(!isObj(op)) throw new Error('not an object');
-      const kinds = ['set', 'unset', 'add', 'delete'].filter(k => k in op);
-      if(kinds.length !== 1) throw new Error('needs exactly one of set / unset / add / delete');
-      if('add' in op){
+      const kinds = ['set', 'unset', 'add', 'delete', 'top'].filter(k => k in op);
+      if(kinds.length !== 1) throw new Error('needs exactly one of set / unset / add / delete / top');
+      if('top' in op){
+        if(!isObj(op.top) || !Object.keys(op.top).length) throw new Error('"top" must be an object with at least one key');
+        for(const [k, v] of Object.entries(op.top)){
+          if(!TOP_KEYS.includes(k)) throw new Error('"top" may only change: ' + TOP_KEYS.join(', ') + ' (not "' + k + '")');
+          topWork[k] = clone(v); touched.push({ story: '(top)', field: k, value: JSON.stringify(v) });
+        }
+      }else if('add' in op){
         const e = op.add;
         if(!isObj(e) || typeof e.id !== 'string' || !e.id) throw new Error('"add" needs a story object with an "id"');
         if(get(e.id)) throw new Error('story "' + e.id + '" already exists');
@@ -106,7 +116,7 @@ function applyOne(entries, patch){
   });
   const ids = new Set();
   for(const e of work){ if(!e || typeof e.id !== 'string') throw new Error('a story lost its id'); if(ids.has(e.id)) throw new Error('duplicate story id "' + e.id + '"'); ids.add(e.id); }
-  return { entries: work, touched };
+  return { entries: work, top: topWork, touched };
 }
 
 // patches: [{ file, patch }] (patch may be an unparsed string/Error marker as { file, parseError }).
@@ -123,13 +133,14 @@ export function applyPatches(data, items){
     ready.push(it);
   }
   ready.sort((a, b) => Date.parse(a.patch.at) - Date.parse(b.patch.at) || (a.file < b.file ? -1 : a.file > b.file ? 1 : 0));
+  let topState = {};
   const last = new Map();   // "story|field" -> { value, file }
   const seenIds = new Set();
   for(const it of ready){
     try{
       if(seenIds.has(it.patch.id)) throw new Error('patch id "' + it.patch.id + '" was already used in this run');
-      const r = applyOne(entries, it.patch);
-      entries = r.entries; seenIds.add(it.patch.id);
+      const r = applyOne(entries, topState, it.patch);
+      entries = r.entries; topState = r.top; seenIds.add(it.patch.id);
       for(const t of r.touched){
         const k = t.story + '|' + t.field, prev = last.get(k);
         if(prev && prev.value !== t.value) out.conflicts.push({ story: t.story, field: t.field, earlier: prev.file, later: it.file, winner: it.file });
@@ -138,6 +149,6 @@ export function applyPatches(data, items){
       out.applied.push({ file: it.file, id: it.patch.id, who: it.patch.who, ops: it.patch.ops.length });
     }catch(err){ out.rejected.push({ file: it.file, reason: err.message, patch: it.patch }); }
   }
-  out.data = out.applied.length ? Object.assign({}, data, { entries }) : data;
+  out.data = out.applied.length ? Object.assign({}, data, topState, { entries }) : data;
   return out;
 }
