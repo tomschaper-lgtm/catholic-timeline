@@ -1,0 +1,55 @@
+# .github/workflows/daily-issues-check.yml
+#
+# Once a day: scan every story's audio (repo files and the LIVE site), fold the ERRORS into
+# issues-log.json, and commit that file only if the list of open issues changed. The app's Issues
+# screen (Settings, with Owner Tools on) reads issues-log.json and shows a dot when something is open.
+# It only reads the site and writes issues-log.json; it never touches data.json.
+# Run it by hand any time: Actions -> "Daily issues check" -> Run workflow.
+name: Daily issues check
+
+on:
+  schedule:
+    - cron: '17 9 * * *'   # 09:17 UTC, about 3 AM US Central
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-issues-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Scan audio links
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO_REF: ${{ github.repository }}@${{ github.ref_name }}
+        run: node scripts/check-audio-links.mjs --github "$REPO_REF" --issues-json "$RUNNER_TEMP/scan.json"
+      - name: Update issues-log.json
+        id: fold
+        run: node scripts/update-issues-log.mjs "$RUNNER_TEMP/scan.json" issues-log.json
+      - name: Commit if changed
+        if: steps.fold.outputs.changed == 'true'
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add issues-log.json
+          git commit -m "Issues log: daily check"
+          for i in 1 2 3 4; do
+            git push && exit 0
+            git fetch origin "${GITHUB_REF_NAME}"
+            git rebase "origin/${GITHUB_REF_NAME}" || git rebase --abort
+            sleep $((i * 3))
+          done
+          echo "Could not push issues-log.json" >&2
+          exit 1
