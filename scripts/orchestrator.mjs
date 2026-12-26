@@ -141,6 +141,7 @@
 
 import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { snapshotData, mergeDataOntoRemote } from './lib/data-merge.mjs';
+import { snapshotTop, buildOps, writePatchFiles } from './lib/patch-build.mjs';
 import { dirname } from 'path';
 import { execSync } from 'node:child_process';
 import { runAgeBackfillScan } from './services/age-backfill.mjs';
@@ -180,6 +181,15 @@ const GIT_RETRY_BASE_MS = parseInt(process.env.GIT_RETRY_BASE_MS || '1200', 10);
 // the copy we happened to read at startup" — without it, re-applying our in-memory data.json onto
 // a fresher remote would silently clobber anyone else's concurrent edits. Set once in main().
 let DATA_BASELINE = null;
+let DATA_TOP_BASELINE = null;
+
+// SINGLE WRITER (stage 2, 2026-12-26): this script no longer rewrites data.json. What a task changed
+// in its in-memory copy goes out as small field-level patch files in patches/pending/, and the
+// "Apply patches" workflow is the only thing that writes data.json. ORCH_PATCHES=0 switches back to
+// the old whole-file path (kept as the fallback, and used by itself when something a patch cannot
+// carry changed).
+const USE_PATCHES = process.env.ORCH_PATCHES !== '0';
+const PATCHES_DIR = process.env.PATCHES_DIR || 'patches/pending';
 
 // Register each service's task type -> handler function here. A handler may be async.
 const SERVICE_HANDLERS = {
@@ -325,10 +335,24 @@ function pushWithResync(filePaths, message, ctx){
 // caller should treat this task as needing a rerun rather than as done.
 function commitFiles(dataJson, filePaths, message){
   if(!filePaths || !filePaths.length) return true;
+  let paths = filePaths;
+  let sentPatches = false;
   if(filePaths.includes(DATA_PATH)){
-    writeFileSync(DATA_PATH, JSON.stringify(dataJson, null, 1) + '\n');
+    const built = USE_PATCHES ? buildOps(dataJson, DATA_BASELINE, DATA_TOP_BASELINE) : { unsupported: 'patches switched off' };
+    if(built.unsupported){
+      console.warn('Writing data.json the old way: ' + built.unsupported);
+      writeFileSync(DATA_PATH, JSON.stringify(dataJson, null, 1) + '\n');
+    }else{
+      const files = writePatchFiles(built.chunks, PATCHES_DIR, message);
+      paths = filePaths.filter(p => p !== DATA_PATH).concat(files);
+      sentPatches = true;
+      if(files.length) console.log('data.json change goes out as ' + files.length + ' patch file' + (files.length === 1 ? '' : 's') + ': ' + files.join(', '));
+    }
   }
-  return pushWithResync(filePaths, message, { dataJson });
+  const ok = pushWithResync(paths, message, { dataJson });
+  // What was just sent is now the starting point for the next task's patch, so it only carries new changes.
+  if(ok && sentPatches){ DATA_BASELINE = snapshotData(dataJson); DATA_TOP_BASELINE = snapshotTop(dataJson); }
+  return ok;
 }
 
 // Same publishing path as commitFiles, but always for the one file, and best-effort rather than
@@ -347,6 +371,7 @@ async function main(){
   // Taken BEFORE any handler runs, so a later resync-and-retry can tell which entries this run
   // actually modified and merge only those onto the remote's current copy — see DATA_BASELINE.
   DATA_BASELINE = snapshotData(dataJson);
+  DATA_TOP_BASELINE = snapshotTop(dataJson);
 
   if(!Array.isArray(workLog.tasks)){
     throw new Error('workLog.json is missing a "tasks" array.');

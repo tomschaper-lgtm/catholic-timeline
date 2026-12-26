@@ -36,6 +36,7 @@ on:
 
 permissions:
   contents: write
+  actions: write   # to start "Apply patches" (a push made with this job's own token does not start other workflows)
 
 concurrency:
   group: orchestrator
@@ -191,4 +192,21 @@ jobs:
           else
             git commit -m "Orchestrator run: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
             git push
+          fi
+
+      # 2026-12-26 (single writer): the run no longer writes data.json; it leaves patch files in
+      # patches/pending/. A push made with this job's token does not start the "Apply patches" workflow
+      # by itself, so start it here when anything is waiting. (It also starts on its own whenever the
+      # app publishes, and by hand from the Actions tab.)
+      - name: Start Apply patches
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch origin main
+          if git ls-tree -r --name-only origin/main -- patches/pending | grep -q '\.json$'; then
+            echo "Patches are waiting - starting Apply patches"
+            gh workflow run apply-patches.yml --ref main
+          else
+            echo "No patches waiting"
           fi
