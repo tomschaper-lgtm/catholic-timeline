@@ -27,6 +27,9 @@ storage; served from the web it fetches `data.json`. **Do not remove that data.j
 - Do **not** add outbound network calls except to `api.anthropic.com` (used by the in-app AI
   buttons) and `api.github.com` (used by the in-app Publish button). Other fetches are blocked
   in the Claude artifact sandbox and should be avoided.
+- Same-site calls to `/api/report` and `/api/reports` are allowed (v789): `worker.js` + `wrangler.jsonc` keep
+  visitors' playback-failure reports. They go to this site's own worker, not another host. Never show
+  end users an error message for them; the owner decides how users see any error.
 - If you edit the `<script>`, sanity-check JS syntax (e.g. `node --check`) before committing.
 
 ## Entry schema (each object in data.json "entries")
