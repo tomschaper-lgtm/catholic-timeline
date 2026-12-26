@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<!--
+VERSION: 1
+DATE: 2026-12-25T23:05:00-06:00
+devices.html — owner's screen-size viewer. Shows this same site (index.html) inside a frame of an exact
+phone width, so a narrow phone can be checked from any phone or computer. It changes nothing in the app,
+loads nothing from any other site, and is not linked from the app. Delete the file any time.
+Note: a frame gives the page the right WIDTH and media queries, but it is still your own browser, so
+fonts and the notch/home-bar area are your phone's, not the other phone's.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Screen sizes</title>
+<style>
+  html,body{margin:0;background:#111;color:#eee;font:15px -apple-system,system-ui,sans-serif}
+  #bar{position:sticky;top:0;z-index:5;background:#1b1b1b;border-bottom:1px solid #333;padding:8px 10px}
+  #bar button{font:inherit;color:#eee;background:#2a2a2a;border:1px solid #555;border-radius:8px;padding:7px 10px;margin:3px 2px}
+  #bar button.on{background:#c9a24a;color:#111;border-color:#c9a24a;font-weight:700}
+  #info{margin:4px 2px 0;opacity:.8;font-size:13px}
+  #stage{display:flex;justify-content:center;padding:12px 0 40px}
+  #box{position:relative;transform-origin:top center;border:2px solid #555;border-radius:14px;overflow:hidden;background:#000}
+  iframe{display:block;border:0;background:#fff}
+</style>
+</head>
+<body>
+<div id="bar">
+  <div id="sizes"></div>
+  <div><button id="rot">Rotate</button><button id="reload">Reload</button></div>
+  <div id="info"></div>
+</div>
+<div id="stage"><div id="box"><iframe id="f" title="site" src="index.html"></iframe></div></div>
+<script>
+const SIZES = [
+  ['iPhone SE', 320, 568],
+  ['Small Android', 360, 740],
+  ['iPhone mini', 375, 812],
+  ['iPhone 15', 393, 852],
+  ['iPhone Pro Max', 430, 932]
+];
+let cur = 0, landscape = false;
+const sizes = document.getElementById('sizes'), box = document.getElementById('box'), f = document.getElementById('f'), info = document.getElementById('info');
+SIZES.forEach((s, i) => { const b = document.createElement('button'); b.textContent = s[0] + ' ' + s[1]; b.onclick = () => { cur = i; apply(); }; sizes.appendChild(b); });
+function apply(){
+  const s = SIZES[cur], w = landscape ? s[2] : s[1], h = landscape ? s[1] : s[2];
+  f.style.width = w + 'px'; f.style.height = h + 'px';
+  const room = document.documentElement.clientWidth - 8;
+  const k = Math.min(1, room / (w + 4));          // shrink to fit the screen, never grow
+  box.style.transform = k < 1 ? 'scale(' + k + ')' : 'none';
+  box.style.marginBottom = k < 1 ? (-(h + 4) * (1 - k)) + 'px' : '0';
+  [...sizes.children].forEach((b, i) => b.classList.toggle('on', i === cur));
+  info.textContent = s[0] + ' — page sees ' + w + ' × ' + h + (k < 1 ? ' (drawn at ' + Math.round(k * 100) + '% so it fits your screen)' : '');
+}
+document.getElementById('rot').onclick = () => { landscape = !landscape; apply(); };
+document.getElementById('reload').onclick = () => { f.src = f.src; };
+addEventListener('resize', apply);
+apply();
+</script>
+</body>
+</html>
