@@ -9703,7 +9703,7 @@ async function patchWait(cfg, name){
 }
 // After the patch(es) are sent: wait for the apply job; if a patch was refused or never applied, put this session
 // back as it was (edits stay on the phone, banner says why). Returns true only if everything was applied.
-async function patchFinish(cfg, sentJobs, firstError){
+async function patchFinish(cfg, sentJobs, firstError, retry){
   const st = document.getElementById('ghStatus');
   const results = await Promise.all(sentJobs.map(j => patchWait(cfg, j.name)));
   let bad = null;
@@ -9715,7 +9715,14 @@ async function patchFinish(cfg, sentJobs, firstError){
     bad = bad || (res === 'timeout' ? 'the site has not applied the change after ' + Math.round(PATCH_WAIT_MS / 60000 * 2) / 2 + ' minutes. Your edit is kept on this phone and goes out again at your next save'
                                     : 'the site refused the change \u2014 ' + res.rejected + '. Your edit is still on this phone');
   });
-  if(bad){ showPublishNotice('Not saved to the site: ' + bad); if(st) st.textContent = 'Publish failed: ' + bad; return false; }
+  if(bad){
+    // a quick save whose patch was only SLOW to apply (not refused) is sent again by itself, up to twice, before anyone is bothered
+    if(retry && retry.left > 0 && results.every(r => r === 'applied' || r === 'timeout')){
+      if(st) st.textContent = 'The site is slow to apply it \u2014 sending again\u2026';
+      return await publishViaPatches(retry.c, true, retry.left - 1);
+    }
+    showPublishNotice('Not saved to the site: ' + bad); if(st) st.textContent = 'Publish failed: ' + bad; return false;
+  }
   if(firstError) return false;
   dirtyEntryIds.clear(); deletedEntryIds.clear();
   try{ DataReader._lastAt = 0; await DataReader.refreshIfStale(); }catch(e){}
@@ -9730,7 +9737,8 @@ async function patchFinish(cfg, sentJobs, firstError){
 // quick = true: return as soon as the patch is SENT (about a second); the wait for the apply job continues in the
 // background and speaks up (owner banner) only if it fails. For plain content saves. Callers that start work which
 // needs data.json to already have the change (tasks, recordings, anything that then runs a workflow) do not pass it.
-async function publishViaPatches(c, quick){
+async function publishViaPatches(c, quick, left){
+  if(left === undefined) left = 2;
   const st = document.getElementById('ghStatus');
   const cfg = { branch: c.branch, hdr: { 'Authorization': 'Bearer ' + c.token, 'Accept': 'application/vnd.github+json' },
     base: 'https://api.github.com/repos/' + c.owner + '/' + c.repo + '/contents' };
@@ -9759,7 +9767,7 @@ async function publishViaPatches(c, quick){
   if(quick && !firstError){
     dirtyEntryIds.clear(); deletedEntryIds.clear();
     if(st) st.textContent = 'Saved \u2713 \u2014 the site is applying it now.';
-    patchFinish(cfg, sentJobs, null).catch(() => {});
+    patchFinish(cfg, sentJobs, null, { c: c, left: left }).catch(() => {});
     return true;
   }
   if(st) st.textContent = 'Sent \u2713 \u2014 waiting for the site to apply it\u2026';
