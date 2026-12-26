@@ -26,29 +26,14 @@ CHANGELOG:BEGIN
 ## v790 — 2026-12-26
 Ask: stage 2 of the single-writer plan: move the app's Publish onto patches.
 Implementation: Publish now works out which fields changed since this phone last matched the site and saves them as one small patch file in patches/pending/ (split into several if large), instead of uploading the whole data.json. Plain content saves (the editor's Save, review actions, link saves, the Publish button) return as soon as the patch is sent, about a second, and the app keeps watching in the background; tasks and recordings wait until data.json really has the change before going on. If the site refuses the patch or does not apply it within 2.5 minutes, the edits stay on the phone, go out again at the next save, and the owner banner says why. Settings and Carlo links are sent only when they changed. The older whole-file path is still in the code behind PUBLISH_VIA_PATCHES.
+
 ## v789 — 2026-12-25
 Ask: on small screens, when a search result name runs out of room, skip "St." and shorten "spelling?" to "sp?".
 Implementation: in a search row that carries a tag, if the name is still too wide after the existing shortening, a leading "St."/"Sts." is left off the display first, then "spelling?" becomes "sp?". Only what is shown changes; the stored names do not.
+
 ## v788 — 2026-12-25
 Ask: no error messages for end users at all; just log them for the owner.
 Implementation: removed the on-screen audio notes ("retrying" and "Audio unavailable") that Review mode showed at the end of an article. A failed narration now only hides the play button and writes to the error log.
-## v787 — 2026-12-25
-Ask: no new Settings row; put the error count after Manage and the list on the Progress screen.
-Implementation: removed the Issues row. With Owner Tools on, the Manage row reads "Manage · 2 errors" when anything is open, the Settings button keeps its red dot, and Manage → Progress opens with an Errors block (daily check results plus audio that failed on this phone).
-## v786 — 2026-12-25
-Ask: missing audio should only hide the play button; log it and show an indication in the app instead of messages or texts.
-Implementation: a daily GitHub job (daily-issues-check) scans every story's audio and writes problems to issues-log.json. With Owner Tools on, Settings has an Issues row and the Settings button shows a red dot when anything is open. The Issues screen lists what the daily check found plus audio that failed to load on this phone. Visitors see nothing. The play button already hides on a missing file (v542/v488).
-## v785 — 2026-12-24
-Ask: single writer step 3 — refresh a stale phone, and show the data version next to the app version.
-Implementation: the Settings version row reads v785.N, where N is version.json's rev. When the app comes back to the front it checks rev; if it moved, it downloads the new data and folds it in, keeping the same story objects so open screens keep working. It never refreshes while there are unsaved edits. Nothing bumps rev yet, so N stays 0 for now.
-
-## v784 — 2026-12-24
-Ask: say so where I press Save when there is no GitHub token on this device.
-Implementation: when Publish cannot run (no token, or missing username/repository) or fails, a red banner at the top of the screen says so and what to do, above every panel. Tap it or wait 9 seconds to dismiss.
-
-## v783 — 2026-12-24
-Ask: the floating play button sat on top of the Settings menu; hide it while the menu is open.
-Implementation: opening Settings adds a hamOpen class on the page; the play bar fades out while it is set and returns when Settings closes.
 CHANGELOG:END
 -->
 <!-- DRAFT IDEA, not implemented: the splash-screen concept and tagline pool moved to
