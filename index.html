@@ -1,6 +1,6 @@
 <!--
 VERSION: 790
-DATE: 2026-12-26T00:30:00-06:00
+DATE: 2026-12-26T00:50:00-06:00
 NOTE: Full changelog moved to CHANGELOG.md (repo root) as of v418 — see it for history and the
 current entry format (a short "Ask" separated from technical "Implementation" notes). Kept in
 this VERSION/DATE/CHANGES shape rather than trimmed further, because the GitHub Action that
@@ -25,7 +25,7 @@ job finds them, and why this paragraph can describe them without matching itself
 CHANGELOG:BEGIN
 ## v790 — 2026-12-26
 Ask: stage 2 of the single-writer plan: move the app's Publish onto patches.
-Implementation: Publish now works out which fields changed since this phone last matched the site and saves them as one small patch file in patches/pending/ (split into several if large), instead of uploading the whole data.json. It then waits for the Apply patches job and only reports saved once data.json has the change. If the site refuses the patch or does not apply it within 2.5 minutes, the edits stay on the phone, go out again at the next save, and the owner banner says why. Settings and Carlo links are sent only when they changed. The older whole-file path is still in the code behind PUBLISH_VIA_PATCHES.
+Implementation: Publish now works out which fields changed since this phone last matched the site and saves them as one small patch file in patches/pending/ (split into several if large), instead of uploading the whole data.json. Plain content saves (the editor's Save, review actions, link saves, the Publish button) return as soon as the patch is sent, about a second, and the app keeps watching in the background; tasks and recordings wait until data.json really has the change before going on. If the site refuses the patch or does not apply it within 2.5 minutes, the edits stay on the phone, go out again at the next save, and the owner banner says why. Settings and Carlo links are sent only when they changed. The older whole-file path is still in the code behind PUBLISH_VIA_PATCHES.
 ## v789 — 2026-12-25
 Ask: on small screens, when a search result name runs out of room, skip "St." and shorten "spelling?" to "sp?".
 Implementation: in a search row that carries a tag, if the name is still too wide after the existing shortening, a leading "St."/"Sts." is left off the display first, then "spelling?" becomes "sp?". Only what is shown changes; the stored names do not.
@@ -9617,8 +9617,9 @@ function showPublishNotice(msg){
 // works out which fields of which stories changed since this session last matched the site, writes them as a
 // small patch file in patches/pending/, and waits for the "Apply patches" job (the single writer) to apply it.
 // A new file never collides with anyone else's save. If the job refuses the patch, or does not apply it in time,
-// the edits stay on this phone (their baseline is put back) and the owner banner says so. Callers still get
-// "true" only once data.json really has the change, so everything that runs after a publish is unchanged.
+// the edits stay on this phone (their baseline is put back) and the owner banner says so. Callers get "true" only
+// once data.json really has the change (so everything that runs after a publish is unchanged), EXCEPT plain content
+// saves that pass { quick: true }: those return as soon as the patch is sent and the wait finishes in the background.
 // PUBLISH_VIA_PATCHES = false switches back to the older whole-file path (kept below, untouched).
 const PUBLISH_VIA_PATCHES = true;
 let PATCH_POLL_MS = 4000, PATCH_WAIT_MS = 150000, PATCH_MAX_BYTES = 600000, PATCH_MAX_OPS = 150;
@@ -9700,7 +9701,36 @@ async function patchWait(cfg, name){
   }
   return 'timeout';
 }
-async function publishViaPatches(c){
+// After the patch(es) are sent: wait for the apply job; if a patch was refused or never applied, put this session
+// back as it was (edits stay on the phone, banner says why). Returns true only if everything was applied.
+async function patchFinish(cfg, sentJobs, firstError){
+  const st = document.getElementById('ghStatus');
+  const results = await Promise.all(sentJobs.map(j => patchWait(cfg, j.name)));
+  let bad = null;
+  results.forEach((res, i) => {
+    if(res === 'applied') return;
+    const j = sentJobs[i];
+    j.prevEntry.forEach((prev, id) => { if(prev === undefined) entryBaseline.delete(id); else entryBaseline.set(id, prev); if(j.del.has(id)) deletedEntryIds.add(id); else dirtyEntryIds.add(id); });
+    Object.keys(j.prevTop).forEach(k => { topBaseline[k] = j.prevTop[k]; });
+    bad = bad || (res === 'timeout' ? 'the site has not applied the change after ' + Math.round(PATCH_WAIT_MS / 60000 * 2) / 2 + ' minutes. Your edit is kept on this phone and goes out again at your next save'
+                                    : 'the site refused the change \u2014 ' + res.rejected + '. Your edit is still on this phone');
+  });
+  if(bad){ showPublishNotice('Not saved to the site: ' + bad); if(st) st.textContent = 'Publish failed: ' + bad; return false; }
+  if(firstError) return false;
+  dirtyEntryIds.clear(); deletedEntryIds.clear();
+  try{ DataReader._lastAt = 0; await DataReader.refreshIfStale(); }catch(e){}
+  if(audioPurgeQueue.size){
+    if(st) st.textContent = 'Saved \u2713 \u2014 clearing stale audio for reworded entries\u2026';
+    const purged = await purgeStaleAudioFiles();
+    if(st) st.textContent = 'Saved \u2713 \u2014 your site updates in about a minute.' +
+      (purged.count ? ' Removed ' + purged.count + ' stale audio file(s) from ' + purged.entities + ' entit' + (purged.entities === 1 ? 'y' : 'ies') + '.' : '');
+  }else if(st) st.textContent = 'Saved \u2713 \u2014 your site updates in about a minute.';
+  return true;
+}
+// quick = true: return as soon as the patch is SENT (about a second); the wait for the apply job continues in the
+// background and speaks up (owner banner) only if it fails. For plain content saves. Callers that start work which
+// needs data.json to already have the change (tasks, recordings, anything that then runs a workflow) do not pass it.
+async function publishViaPatches(c, quick){
   const st = document.getElementById('ghStatus');
   const cfg = { branch: c.branch, hdr: { 'Authorization': 'Bearer ' + c.token, 'Accept': 'application/vnd.github+json' },
     base: 'https://api.github.com/repos/' + c.owner + '/' + c.repo + '/contents' };
@@ -9709,7 +9739,7 @@ async function publishViaPatches(c){
   const sentJobs = [];
   let firstError = null;
   for(const chunk of chunks){
-    if(st) st.textContent = 'Publishing\u2026 sending ' + chunk.items.reduce((n, i) => n + 1, 0) + ' change(s)';
+    if(st) st.textContent = 'Publishing\u2026 sending ' + chunk.items.length + ' change(s)';
     const r = await patchSend(cfg, chunk);
     if(!r.ok){ firstError = r.error; break; }
     // sent: this session now matches the site for these stories (as sent); remembered so it can be undone if refused
@@ -9726,33 +9756,17 @@ async function publishViaPatches(c){
     if(st) st.textContent = 'Publish failed: ' + firstError;
   }
   if(!sentJobs.length) return false;
-  if(st) st.textContent = 'Sent \u2713 \u2014 waiting for the site to apply it\u2026';
-  const results = await Promise.all(sentJobs.map(j => patchWait(cfg, j.name)));
-  let bad = null;
-  results.forEach((res, i) => {
-    if(res === 'applied') return;
-    const j = sentJobs[i];
-    // not applied: put this session back as it was, so the edits are still "unsaved" and go out again at the next save
-    j.prevEntry.forEach((prev, id) => { if(prev === undefined) entryBaseline.delete(id); else entryBaseline.set(id, prev); if(j.del.has(id)) deletedEntryIds.add(id); else dirtyEntryIds.add(id); });
-    Object.keys(j.prevTop).forEach(k => { topBaseline[k] = j.prevTop[k]; });
-    bad = bad || (res === 'timeout' ? 'the site has not applied the change after ' + Math.round(PATCH_WAIT_MS / 60000 * 2) / 2 + ' minutes. Your edit is kept on this phone and goes out again at your next save'
-                                    : 'the site refused the change \u2014 ' + res.rejected + '. Your edit is still on this phone');
-  });
-  if(bad || firstError){
-    if(bad){ showPublishNotice('Not saved to the site: ' + bad); if(st) st.textContent = 'Publish failed: ' + bad; }
-    return false;
+  if(quick && !firstError){
+    dirtyEntryIds.clear(); deletedEntryIds.clear();
+    if(st) st.textContent = 'Saved \u2713 \u2014 the site is applying it now.';
+    patchFinish(cfg, sentJobs, null).catch(() => {});
+    return true;
   }
-  dirtyEntryIds.clear(); deletedEntryIds.clear();
-  try{ DataReader._lastAt = 0; await DataReader.refreshIfStale(); }catch(e){}
-  if(audioPurgeQueue.size){
-    if(st) st.textContent = 'Saved \u2713 \u2014 clearing stale audio for reworded entries\u2026';
-    const purged = await purgeStaleAudioFiles();
-    if(st) st.textContent = 'Saved \u2713 \u2014 your site updates in about a minute.' +
-      (purged.count ? ' Removed ' + purged.count + ' stale audio file(s) from ' + purged.entities + ' entit' + (purged.entities === 1 ? 'y' : 'ies') + '.' : '');
-  }else if(st) st.textContent = 'Saved \u2713 \u2014 your site updates in about a minute.';
-  return true;
+  if(st) st.textContent = 'Sent \u2713 \u2014 waiting for the site to apply it\u2026';
+  return await patchFinish(cfg, sentJobs, firstError);
 }
-async function publishToGitHub(){
+async function publishToGitHub(opts){
+  const quick = !!(opts && opts.quick === true);   // v790: plain content saves return as soon as the patch is sent
   const v = id => document.getElementById(id).value.trim();
   const owner = v('ghOwner'), repo = v('ghRepo'), branch = v('ghBranch') || 'main', path = v('ghPath') || 'data.json', token = v('ghToken');
   const st = document.getElementById('ghStatus');
@@ -9763,7 +9777,7 @@ async function publishToGitHub(){
   }
   localStorage.setItem('gh-config', JSON.stringify({owner, repo, branch, path}));
   localStorage.setItem('gh-token', token);
-  if(PUBLISH_VIA_PATCHES) return await publishViaPatches({ owner, repo, branch, token });   // v790
+  if(PUBLISH_VIA_PATCHES) return await publishViaPatches({ owner, repo, branch, token }, quick);   // v790
   const api = 'https://api.github.com/repos/' + owner + '/' + repo + '/contents/' + path.split('/').map(encodeURIComponent).join('/');
   const hdr = { 'Authorization': 'Bearer ' + token, 'Accept': 'application/vnd.github+json' };
   st.textContent = 'Publishing…';
@@ -9813,7 +9827,7 @@ function ghConfigured(){
   const v = id => (document.getElementById(id).value || '').trim();
   return !!(v('ghOwner') && v('ghRepo') && v('ghToken'));
 }
-document.getElementById('ghPublish').addEventListener('click', publishToGitHub);
+document.getElementById('ghPublish').addEventListener('click', () => publishToGitHub({ quick: true }));
 
 // ==================== Work tab: workLog.json task queue + review cards ====================
 // The in-app half of the orchestrator pipeline. Backend services (GitHub Actions) draft work
@@ -20357,7 +20371,7 @@ async function confirmAndPublishLinks(queued){
   const lines = queued.map(q => [q.sourceId, q.text, q.targetId, q.occurrence].join(' :: ')).join('\n');
   await applyManualLinkList(lines, 'Triple-tap links', null);
   if(ghConfigured()){
-    const ok = await publishToGitHub();
+    const ok = await publishToGitHub({ quick: true });
     setStatus(ok
       ? n + ' link' + (n === 1 ? '' : 's') + ' saved and published \u2014 live in about a minute'
       : n + ' link' + (n === 1 ? '' : 's') + ' saved, but publish failed \u2014 open Manage \u2192 Publish to retry');
@@ -21230,7 +21244,7 @@ document.getElementById('mgmtSaveExit').addEventListener('click', async () => {
   btn.disabled = true;
   btn.textContent = 'Publishing…';
   msg.textContent = 'Saving and publishing to GitHub…';
-  const ok = await publishToGitHub();
+  const ok = await publishToGitHub({ quick: true });
   btn.disabled = false;
   btn.textContent = wasLabel;
   if(ok){
@@ -22004,7 +22018,7 @@ async function publishReviewAction(noteEl, successMsg){
     return false;
   }
   if(noteEl) noteEl.textContent = 'Publishing\u2026';
-  const ok = await publishToGitHub();
+  const ok = await publishToGitHub({ quick: true });
   if(noteEl) noteEl.textContent = ok ? successMsg : 'Saved on this device, but publishing failed \u2014 try again from Manage \u2192 Import.';
   return ok;
 }
