@@ -519,38 +519,11 @@
       "updatedAt": "2026-12-24T20:00:36.344Z"
     },
     {
-      "id": "task-audio-generate-election-of-leo-xiv-2025-1798341781825-393",
-      "type": "audio-generate",
-      "entityId": "election-of-leo-xiv-2025",
-      "batchId": null,
-      "status": "error",
-      "description": "Record audio narration — Election of Leo XIV",
-      "payload": {
-        "voiceId": "kokoro:af_heart",
-        "modelId": "eleven_multilingual_v2",
-        "stability": "0.5",
-        "similarityBoost": "0.75",
-        "style": "0",
-        "speed": ".95",
-        "prayerSpeed": "0.9",
-        "useSpeakerBoost": true,
-        "readHeadings": true,
-        "headingPauseMs": "500",
-        "sectionPauseMs": "700",
-        "sentencePauseMs": "200",
-        "titlePauseMs": "1300"
-      },
-      "result": null,
-      "createdAt": "2026-12-27T03:23:01.825Z",
-      "updatedAt": "2026-12-27T03:31:43.711Z",
-      "error": "Generated successfully but could not publish — the repo changed underneath this run. Rerun the orchestrator to retry (this will redo the generation)."
-    },
-    {
       "id": "task-audio-generate-election-of-leo-xiv-2025-1798340526503-261",
       "type": "audio-generate",
       "entityId": "election-of-leo-xiv-2025",
       "batchId": null,
-      "status": "error",
+      "status": "queued",
       "description": "Record audio narration — Election of Leo XIV",
       "payload": {
         "voiceId": "DrIa8xWRu2s3gTbGhVO4",
@@ -569,15 +542,15 @@
       },
       "result": null,
       "createdAt": "2026-12-27T03:02:06.503Z",
-      "updatedAt": "2026-12-27T03:06:08.095Z",
-      "error": "Error: ElevenLabs API 401: {\"detail\":{\"type\":\"authorization_error\",\"code\":\"subscription_required\",\"message\":\"Instantly cloned voices are not available on your current plan. Please upgrade your subscription.\",\"status\":\"ivc_not_permitted\",\"request_id\":\"ed2ad6c1875ec33800a07f76193a844e\"}}\n    at ttsWithTimestamps (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/services/audio-generate.mjs:544:11)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async narrateEntry (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/services/audio-generate.mjs:607:25)\n    at async runAudioGenerate (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/services/audio-generate.mjs:989:7)\n    at async runOne (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/orchestrator.mjs:510:20)\n    at async main (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/orchestrator.mjs:578:49)"
+      "updatedAt": "2026-12-27T18:12:43.689Z",
+      "error": null
     },
     {
       "id": "task-audio-generate-french-revolution-1793-1798393237022-398",
       "type": "audio-generate",
       "entityId": "french-revolution-1793",
       "batchId": null,
-      "status": "error",
+      "status": "queued",
       "description": "Record audio narration — French Revolution",
       "payload": {
         "voiceId": "DrIa8xWRu2s3gTbGhVO4",
@@ -596,8 +569,63 @@
       },
       "result": null,
       "createdAt": "2026-12-27T17:40:37.022Z",
-      "updatedAt": "2026-12-27T17:42:47.091Z",
-      "error": "Error: ElevenLabs API 400: {\"detail\":{\"type\":\"invalid_request\",\"code\":\"bad_request\",\"message\":\"An invalid ID has been received: 'kokoro:af_heart'. Make sure to provide a correct one.\",\"status\":\"invalid_uid\",\"request_id\":\"1c22fb3c7b3fc138a9ef2a0cf4950559\"}}\n    at ttsWithTimestamps (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/services/audio-generate.mjs:544:11)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async narrateEntry (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/services/audio-generate.mjs:607:25)\n    at async runAudioGenerate (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/services/audio-generate.mjs:989:7)\n    at async runOne (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/orchestrator.mjs:522:20)\n    at async main (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/orchestrator.mjs:590:49)"
+      "updatedAt": "2026-12-27T18:13:29.893Z",
+      "error": null
+    },
+    {
+      "id": "task-audio-generate-st-john-the-apostle-100-1798395245788-525",
+      "type": "audio-generate",
+      "entityId": "st-john-the-apostle-100",
+      "batchId": null,
+      "status": "done",
+      "description": "Record audio narration — St. John the Apostle",
+      "payload": {
+        "voiceId": "kokoro:af_heart",
+        "modelId": "kokoro:af_heart",
+        "stability": "0.5",
+        "similarityBoost": "0.75",
+        "style": "0",
+        "speed": "1.0",
+        "prayerSpeed": "0.9",
+        "useSpeakerBoost": true,
+        "readHeadings": true,
+        "headingPauseMs": "500",
+        "sectionPauseMs": "1200",
+        "sentencePauseMs": "600",
+        "titlePauseMs": "1200"
+      },
+      "result": {
+        "entityId": "st-john-the-apostle-100",
+        "name": "St. John the Apostle",
+        "audio": "audio/Saints/st-john-the-apostle-100-v5.mp3",
+        "durationSec": 244.75,
+        "cueCount": 35,
+        "link": "https://catholictimeline.org/audio/Saints/st-john-the-apostle-100-v5.mp3",
+        "pronunciationDecisions": [
+          "1. Spoken title: “Saint John the Apostle.” — from the entry name as written",
+          "2. Salome → sounds /səlˈOmi/ — dictionary word rule",
+          "3. Christ → sounds /kɹˈIst/ — dictionary word rule (×4)",
+          "4. Boanerges → sounds /bOɛnˈɜɹʤis/ — dictionary word rule",
+          "5. present → sounds /pɹˈɛzənt/ — two-sound word, chosen by AI for this sentence",
+          "6. Peter → sounds /pˈitəɹ/ — dictionary word rule (×3)",
+          "7. Jairus's → sounds /ʤˈIɹəsɪz/ — dictionary word rule",
+          "8. Gethsemane → sounds /ɡɛθsˈɛməni/ — dictionary word rule",
+          "9. Magdalen → sounds /mˈæɡdəlɪn/ — dictionary word rule",
+          "10. Tiberias → sounds /tIbˈɪɹiəs/ — dictionary word rule",
+          "11. Peter's → sounds /pˈitəɹz/ — dictionary word rule",
+          "12. Johannine → sounds /ʤOhˈænIn/ — dictionary word rule (×2)",
+          "13. St. → “Saint” — dictionary word rule (×2)",
+          "14. Irenaeus → sounds /ɪɹənˈAəs/ — dictionary word rule",
+          "15. Polycarp → sounds /pˈɑlikɑɹp/ — dictionary word rule",
+          "16. Patmos → sounds /pˈætməs/ — dictionary word rule (×2)",
+          "17. Domitian → sounds /dOmˈɪʃən/ — dictionary word rule",
+          "18. Jerome → sounds /ʤəɹˈOm/ — dictionary word rule",
+          "19. December 27 → December twenty-seventh — date read aloud"
+        ]
+      },
+      "createdAt": "2026-12-27T18:14:05.788Z",
+      "updatedAt": "2026-12-27T18:18:36.039Z",
+      "error": null
     }
   ]
 }
