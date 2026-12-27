@@ -19,6 +19,22 @@ the time.
 
 ---
 
+## v794 — 2026-12-26
+Ask: a red "Not saved to the site: ... is at ... but expected ..." message appeared after changing voice settings.
+Implementation: GitHub answers 409 when two writes to the branch land at the same moment; the patch upload treated that as a refusal. It now waits a moment and sends the same patch again, up to five tries, before showing anything. A patch that already landed on an earlier try is still recognised (422) and counts as saved.
+
+## v793 — 2026-12-26
+Ask: make the pauses Tom's real settings the defaults (read back from his recordings).
+Implementation: the blank-phone defaults for the voice pauses are now 1200 ms after the name, 600 ms between sentences and 1200 ms before a new section (heading pause stays 500). The recording service's own fallbacks and the orchestrator's KOKORO_SENTENCE_PAUSE_MS match. Settings already saved on a phone are not touched.
+
+## v792 — 2026-12-26
+Ask: the voice setting was lost on the phone and a recording went to ElevenLabs by mistake; make the default Kokoro and keep a copy of the settings on the site.
+Implementation: a phone with no saved voice settings now starts on kokoro:af_heart instead of the ElevenLabs voice. Voice & pacing settings are also saved in data.json (settings.audioGen) whenever they change, through the normal quick Publish, and a phone with nothing saved restores them from there when Manage opens. Settings saved on the phone still take priority.
+
+## v791 — 2026-12-26
+Ask: the jitter only shows in the installed app, where ?diag=1 can't be typed; need a way to see the numbers there.
+Implementation: the diagnostic bar (v770) can now be switched on and off inside the app by tapping the version number in Settings (Check for updates) five times quickly; the choice is remembered on that phone. The bar also shows the longest gap between screen frames and how many frames took over 34 ms. Nothing else changed, and it is off for everyone by default.
+
 ## v790 — 2026-12-26
 Ask: stage 2 of the single-writer plan: move the app's Publish onto patches.
 Implementation: Publish now works out which fields changed since this phone last matched the site and saves them as one small patch file in patches/pending/ (split into several if large), instead of uploading the whole data.json. Plain content saves (the editor's Save, review actions, link saves, the Publish button) return as soon as the patch is sent, about a second, and the app keeps watching in the background; tasks and recordings wait until data.json really has the change before going on. If the site refuses the patch or does not apply it within 2.5 minutes, the edits stay on the phone, go out again at the next save, and the owner banner says why. Settings and Carlo links are sent only when they changed. The older whole-file path is still in the code behind PUBLISH_VIA_PATCHES.
