@@ -172,6 +172,29 @@ jobs:
           git config user.name "orchestrator-bot"
           git config user.email "actions@users.noreply.github.com"
 
+      # 2026-12-27 (single writer): a run now starts by applying any patches still waiting from an earlier run
+      # (or the app), so it never reads a data.json that is a minute behind. Found in the first real run: a second
+      # run queued behind the first read the data before the first run's patch landed and tried to redo the work.
+      - name: Apply waiting patches first
+        run: |
+          set -eo pipefail
+          BR="${GITHUB_REF_NAME:-main}"
+          for i in 1 2 3 4 5; do
+            git fetch origin "$BR"
+            git reset --hard "origin/$BR"
+            if ! git ls-tree -r --name-only HEAD -- patches/pending | grep -q '\.json$'; then echo "No patches waiting."; exit 0; fi
+            : > "$RUNNER_TEMP/out"
+            GITHUB_OUTPUT="$RUNNER_TEMP/out" node scripts/apply-patches.mjs
+            git add -A data.json version.json patches
+            if git diff --cached --quiet; then echo "Nothing to commit."; exit 0; fi
+            git commit -m "Apply patches ($(date -u +%Y-%m-%dT%H:%MZ))"
+            git push origin "HEAD:$BR" && exit 0
+            echo "Push failed (branch moved); starting over (attempt $i)."
+            sleep $((i * 3))
+          done
+          echo "Could not apply waiting patches after 5 attempts." >&2
+          exit 1
+
       - name: Run orchestrator
         run: node scripts/orchestrator.mjs
         env:
