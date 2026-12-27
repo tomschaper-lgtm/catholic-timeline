@@ -104,7 +104,7 @@ const PRONUNCIATION_FILE = 'pronunciation/catholic-timeline-pronunciation.json';
 export const INVOCATION_PAUSE_SEC = 1.2;
 // 2026-10-01: every recording starts with the article's name ("Blessed Virgin Mary."), then this
 // pause. The app's speaker icon by the title plays just that part: 0 -> entry.audioTitleEnd.
-export const TITLE_PAUSE_SEC = 1.3;   // was 0.8; a little more room after the name (2026-10-01)
+export const TITLE_PAUSE_SEC = 1.2;   // was 1.3 (0.8 before 2026-10-01); 1.2 is what the recordings were actually made with (2026-12-26)
 const TYPE_FOLDERS = { s: 'Saints', c: 'Councils', p: 'Persecutions', m: 'Marian', u: 'Eucharistic', e: 'Events' };
 
 // Same format/bitrate rationale as the original: mp3 at this bitrate is plenty for spoken
@@ -970,8 +970,8 @@ export async function runAudioGenerate(task, dataJson){
   // a blank field means the default, and 0 is allowed).
   const ms = (v, def) => { const n = parseInt(v, 10); return (Number.isFinite(n) && n >= 0 ? Math.min(n, 10000) : def) / 1000; };
   const headingPauseSec = ms(p.headingPauseMs, 500);
-  const sectionPauseSec = ms(p.sectionPauseMs, 700);
-  const sentencePauseSec = ms(p.sentencePauseMs, parseInt(process.env.KOKORO_SENTENCE_PAUSE_MS, 10) || 200);
+  const sectionPauseSec = ms(p.sectionPauseMs, 1200);
+  const sentencePauseSec = ms(p.sentencePauseMs, parseInt(process.env.KOKORO_SENTENCE_PAUSE_MS, 10) || 600);
   const titlePauseSec = ms(p.titlePauseMs, TITLE_PAUSE_SEC * 1000);
 
   const folder = TYPE_FOLDERS[entry.t] || 'Other';
