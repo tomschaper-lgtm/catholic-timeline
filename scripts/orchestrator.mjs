@@ -139,7 +139,7 @@
 // after it already covers — from 'done' back to an honest 'error', rather than leaving a stale
 // task claiming success for content that never actually reached GitHub.
 
-import { readFileSync, writeFileSync, mkdirSync } from 'fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs';
 import { snapshotData, mergeDataOntoRemote } from './lib/data-merge.mjs';
 import { snapshotTop, buildOps, writePatchFiles } from './lib/patch-build.mjs';
 import { dirname } from 'path';
@@ -254,6 +254,11 @@ function sleepMs(ms){
   try{ execSync('sleep ' + (Math.max(ms, 0) / 1000).toFixed(2), { stdio: 'ignore' }); }catch(_e){}
 }
 
+function isTracked(path){
+  try{ execSync('git ls-files --error-unmatch -- ' + JSON.stringify(path), { stdio: 'ignore' }); return true; }
+  catch(_e){ return false; }
+}
+
 // The remote's current copy of a JSON file, or null if it isn't there / isn't parseable.
 function readRemoteJson(branch, path){
   try{ return JSON.parse(shOut('git show origin/' + branch + ':' + path)); }
@@ -283,13 +288,20 @@ function mergeWorkLogFromRemote(workLog, remote){
 function pushWithResync(filePaths, message, ctx){
   if(!filePaths || !filePaths.length) return true;
   const branch = currentBranch();
-  const addArgs = filePaths.map(p => JSON.stringify(p)).join(' ');
   const wantsWorkLog = filePaths.includes(WORKLOG_PATH);
   const wantsData = filePaths.includes(DATA_PATH);
 
   for(let attempt = 0; attempt <= GIT_PUSH_RETRIES; attempt++){
     try{
-      execSync('git add ' + addArgs, { stdio: 'inherit' });
+      // A file that is neither on disk nor tracked (an old recording that an earlier run already
+      // removed, say) has nothing to stage: skip it and carry on, instead of letting git's
+      // "pathspec did not match" fail the whole push. Worked out again each attempt, because a
+      // resync moves what is tracked.
+      const addable = filePaths.filter(p => existsSync(p) || isTracked(p));
+      const missing = filePaths.filter(p => !addable.includes(p));
+      if(missing.length) console.log('Nothing to stage for (already gone): ' + missing.join(', '));
+      const addArgs = addable.map(p => JSON.stringify(p)).join(' ');
+      if(addArgs) execSync('git add ' + addArgs, { stdio: 'inherit' });
       // Nothing staged is not an error — a handler can legitimately report success without having
       // changed a tracked file's bytes, and after a resync the remote may already hold our change.
       try{ execSync('git diff --cached --quiet'); return true; }
