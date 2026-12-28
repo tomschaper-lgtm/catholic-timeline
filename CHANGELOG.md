@@ -19,6 +19,22 @@ the time.
 
 ---
 
+## v798 — 2026-12-27
+Ask: remove the "Add closing prayer to recorded saints" step from the list.
+Implementation: it is gone from Add Task and from the Run service dropdown. New recordings already include the closing prayer. Nothing was queued for it; the code that ran it is left in place, unused.
+
+## v797 — 2026-12-27
+Ask: finished tasks should not show under All, only under Done; and finished tasks over a week old should be deleted.
+Implementation: the All tab now hides finished tasks (done, approved, rejected); they are listed only under Done. The recording job (orchestrator) drops finished tasks last touched more than 7 days ago each time it starts, as its own small commit. Failed, queued, running and review tasks are never dropped.
+
+## v796 — 2026-12-27
+Ask: a red "Not saved to the site: the site has not applied the change after 2.5 minutes" appeared when the phone had been locked or in the background.
+Implementation: the wait for the site to apply a save is now counted in time the page was really awake. When iOS freezes the page, the clock jump no longer counts as 2.5 minutes passing, and one last look at the site is always taken before giving up, so a change that was applied is never reported as not saved.
+
+## v795 — 2026-12-27
+Ask: a save showed a red box full of GitHub codes; show nothing until several tries fail, and then only plain words.
+Implementation: this phone's writes to the site (save patches and the task list) now go one at a time through a single line, so the phone cannot collide with itself. Retries wait a random time and the task list tries 5 times, not 3. If every try fails, the owner sees one plain sentence ("GitHub was busy with another save... your edit is kept on this phone") and the raw GitHub text goes into the error log (kind SAVE_FAILED).
+
 ## v794 — 2026-12-26
 Ask: a red "Not saved to the site: ... is at ... but expected ..." message appeared after changing voice settings.
 Implementation: GitHub answers 409 when two writes to the branch land at the same moment; the patch upload treated that as a refusal. It now waits a moment and sends the same patch again, up to five tries, before showing anything. A patch that already landed on an earlier try is still recognised (422) and counts as saved.
