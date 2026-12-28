@@ -141,6 +141,7 @@
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs';
 import { snapshotData, mergeDataOntoRemote } from './lib/data-merge.mjs';
+import { pruneOldFinished } from './lib/prune-tasks.mjs';
 import { snapshotTop, buildOps, writePatchFiles } from './lib/patch-build.mjs';
 import { dirname } from 'path';
 import { execSync } from 'node:child_process';
@@ -405,6 +406,13 @@ async function main(){
   // regardless of TASK_TYPE, not just this run's requested type — cheap to fix them all every
   // time rather than leaving some stranded. Committed on its own, immediately, so the reclaim is
   // visible even if this run then finds nothing new to do and exits early below.
+  // 2026-12-28: finished tasks (done / approved / rejected) older than a week are dropped from the list, so it
+  // stays short without anyone tidying it. Errors, queued, running and review tasks are never dropped.
+  const pruned = pruneOldFinished(workLog.tasks, Date.now(), 7);
+  if(pruned.removed.length){
+    workLog.tasks = pruned.kept;
+    console.log('Dropped ' + pruned.removed.length + ' finished task(s) older than 7 days.');
+  }
   const orphaned = workLog.tasks.filter(t => t.status === 'in_progress');
   let reclaimNote = '';
   if(orphaned.length){
@@ -413,6 +421,9 @@ async function main(){
     reclaimNote = 'Reclaimed ' + orphaned.length + ' orphaned in_progress task' +
       (orphaned.length === 1 ? '' : 's') + ' from a previous run back to queued.';
     commitWorkLog(workLog, 'Reclaim ' + orphaned.length + ' orphaned task' + (orphaned.length === 1 ? '' : 's'));
+  }
+  else if(pruned.removed.length){
+    commitWorkLog(workLog, 'Tidy: drop ' + pruned.removed.length + ' finished task' + (pruned.removed.length === 1 ? '' : 's') + ' older than 7 days');
   }
 
   const queued = workLog.tasks.filter(t =>
