@@ -19,6 +19,14 @@ the time.
 
 ---
 
+## v800 — 2026-12-30
+Ask: at the end of a story, after the "pray for us" closing, the next story started too fast to press Listened.
+Implementation: the next story now starts 5 seconds after the closing prayer ends, so the Listened button can be pressed first. If you open another story or press play again during those 5 seconds, nothing advances. (Hands-free mode keeps its own 5-second banner.)
+
+## v799 — 2026-12-30
+Ask: pressing the audio button after finding a pronunciation problem said "Queued" and nothing recorded until Run was tapped.
+Implementation: with the free Kokoro voice, flagging an article for audio pronunciation or timing, and saving a new pronunciation or pause (which queues re-recordings), now start the recording job by themselves. A paid voice still waits for Run, so nothing spends credits as a side effect. Also: when a recording job is already running and ends before it picked up a newly queued task, the app now starts a new job for that task instead of leaving it queued.
+
 ## v798 — 2026-12-27
 Ask: remove the "Add closing prayer to recorded saints" step from the list.
 Implementation: it is gone from Add Task and from the Run service dropdown. New recordings already include the closing prayer. Nothing was queued for it; the code that ran it is left in place, unused.
