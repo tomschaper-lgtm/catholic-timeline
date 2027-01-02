@@ -838,13 +838,16 @@
       "type": "image-generate",
       "entityId": "st-maria-goretti-1902",
       "batchId": null,
-      "status": "error",
+      "status": "queued",
       "description": "Generate images — St. Maria Goretti",
-      "payload": {},
+      "payload": {
+        "notes": "Safety note: show the saint in a calm, devotional portrait. No weapons, blood, wounds, torture, executions or any depiction of violence; if the saint was a martyr, show the palm of martyrdom and a peaceful expression instead.",
+        "safetyRetry": true
+      },
       "result": null,
       "createdAt": "2027-01-02T04:25:26.929Z",
-      "updatedAt": "2027-01-02T04:27:17.139Z",
-      "error": "Error: OpenAI images/generations 400: {\n  \"error\": {\n    \"message\": \"Your request was rejected by the safety system. If you believe this is an error, contact us at help.openai.com and include the request ID req_c11178da141b41679425e5d5c43578d5. safety_violations=[violence].\",\n    \"type\": \"image_generation_user_error\",\n    \"param\": null,\n    at generateOneImage (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/services/image-generate.mjs:140:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Promise.all (index 0)\n    at async runImageGenerate (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/services/image-generate.mjs:356:24)\n    at async runOne (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/orchestrator.mjs:533:20)\n    at async main (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/orchestrator.mjs:601:49)"
+      "updatedAt": "2027-01-02T04:28:23.063Z",
+      "error": null
     },
     {
       "id": "task-image-generate-st-frances-xavier-cabrini-1917-1798863967174-967",
