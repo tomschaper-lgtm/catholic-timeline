@@ -19,6 +19,14 @@ the time.
 
 ---
 
+## v802 — 2027-01-01
+Ask: make the gold section bars in search results stick and scroll away the same way as Recents, Favorites and Upcoming feast days.
+Implementation: each search-results category is now wrapped like the Recents groups, so its bar stays pinned until one row is left, then leaves with that row and the next bar arrives.
+
+## v801 — 2026-12-30
+Ask: remove the "39 Words / Has Findings" text under the Proof button.
+Implementation: the longest-sentence word count and proofread status line is gone from the Review Mode tools. The Audio button still refuses, with its explanation, when a sentence is over 40 words.
+
 ## v800 — 2026-12-30
 Ask: at the end of a story, after the "pray for us" closing, the next story started too fast to press Listened.
 Implementation: the next story now starts 5 seconds after the closing prayer ends, so the Listened button can be pressed first. If you open another story or press play again during those 5 seconds, nothing advances. (Hands-free mode keeps its own 5-second banner.)
