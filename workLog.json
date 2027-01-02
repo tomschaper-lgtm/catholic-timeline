@@ -838,16 +838,13 @@
       "type": "image-generate",
       "entityId": "st-maria-goretti-1902",
       "batchId": null,
-      "status": "queued",
+      "status": "error",
       "description": "Generate images — St. Maria Goretti",
-      "payload": {
-        "notes": "Safety note: show the saint in a calm, devotional portrait. No weapons, blood, wounds, torture, executions or any depiction of violence; if the saint was a martyr, show the palm of martyrdom and a peaceful expression instead.",
-        "safetyRetry": true
-      },
+      "payload": {},
       "result": null,
       "createdAt": "2027-01-02T04:25:26.929Z",
-      "updatedAt": "2027-01-02T04:28:43.673Z",
-      "error": null
+      "updatedAt": "2027-01-02T04:27:17.139Z",
+      "error": "Error: OpenAI images/generations 400: {\n  \"error\": {\n    \"message\": \"Your request was rejected by the safety system. If you believe this is an error, contact us at help.openai.com and include the request ID req_c11178da141b41679425e5d5c43578d5. safety_violations=[violence].\",\n    \"type\": \"image_generation_user_error\",\n    \"param\": null,\n    at generateOneImage (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/services/image-generate.mjs:140:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Promise.all (index 0)\n    at async runImageGenerate (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/services/image-generate.mjs:356:24)\n    at async runOne (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/orchestrator.mjs:533:20)\n    at async main (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/orchestrator.mjs:601:49)"
     },
     {
       "id": "task-image-generate-st-frances-xavier-cabrini-1917-1798863967174-967",
@@ -953,28 +950,111 @@
       "type": "image-generate",
       "entityId": "st-josephine-bakhita-1947",
       "batchId": null,
-      "status": "queued",
+      "status": "error",
       "description": "Generate images — St. Josephine Bakhita",
-      "payload": {
-        "notes": "Safety note: show the saint in a calm, devotional portrait. No weapons, blood, wounds, torture, executions or any depiction of violence; if the saint was a martyr, show the palm of martyrdom and a peaceful expression instead.",
-        "safetyRetry": true
-      },
+      "payload": {},
       "result": null,
       "createdAt": "2027-01-02T04:26:21.695Z",
-      "updatedAt": "2027-01-02T04:28:43.673Z",
-      "error": null
+      "updatedAt": "2027-01-02T04:28:38.135Z",
+      "error": "Error: OpenAI images/generations 400: {\n  \"error\": {\n    \"message\": \"Your request was rejected by the safety system. If you believe this is an error, contact us at help.openai.com and include the request ID req_46314389ef3d46c7a5544d86d9661d13. safety_violations=[sexual, violence].\",\n    \"type\": \"image_generation_user_error\",\n    \"param\n    at generateOneImage (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/services/image-generate.mjs:140:13)\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)\n    at async Promise.all (index 1)\n    at async runImageGenerate (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/services/image-generate.mjs:356:24)\n    at async runOne (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/orchestrator.mjs:533:20)\n    at async main (file:///home/runner/work/catholic-timeline/catholic-timeline/scripts/orchestrator.mjs:617:30)"
     },
     {
       "id": "task-image-generate-st-maximilian-kolbe-1941-1798863995515-164",
       "type": "image-generate",
       "entityId": "st-maximilian-kolbe-1941",
       "batchId": null,
-      "status": "in_progress",
+      "status": "awaiting_review",
       "description": "Generate images — St. Maximilian Kolbe",
       "payload": {},
-      "result": null,
+      "result": {
+        "entityId": "st-maximilian-kolbe-1941",
+        "name": "St. Maximilian Kolbe",
+        "candidateA": "Images/Saints/st-maximilian-kolbe-1941-candidate-a.jpg",
+        "candidateB": "Images/Saints/st-maximilian-kolbe-1941-candidate-b.jpg",
+        "sceneRequest": "Catholic saint - St. Maximilian Kolbe, 1941 AD, feast day August 14. Follow the included Md file.",
+        "note": "",
+        "sceneA": {
+          "title": "Stepping forward to take his place",
+          "activity": "standing before officials",
+          "setting": "camp roll-call square",
+          "camera": "side view from the edge of the ranks of prisoners, at eye level, three-quarter angle on Kolbe's face",
+          "sightline": "Kolbe stands at center-left of the frame and looks toward Gajowniczek, who is at center-right; the camp officer stands at far right with his back partly turned, and the lines of prisoners in the background face inward in profile toward the two men, all eyes pointing at that spot inside the frame.",
+          "emotion": "peaceful",
+          "description": "On a gray summer evening, rows of gaunt prisoners in striped uniforms stand at attention on a bare gravel yard. A bespectacled Franciscan prisoner in his forties steps one pace out of line, his face calm and lit by low sun, looking toward a younger, stricken man with a shaved head who has just cried out for his family. An officer in a greatcoat stands at the right, and a few guards with rifles wait behind. No signs or lettering are visible.",
+          "basis": "Kolbe stepped forward and volunteered to take Gajowniczek's place when the man cried out about his wife and children.",
+          "inference": false
+        },
+        "sceneB": {
+          "title": "The two crowns offered to a boy",
+          "activity": "receiving a vision",
+          "setting": "modest room in a polish village home",
+          "camera": "low angle from behind the boy's shoulder, so his profile and the Virgin are both visible",
+          "sightline": "Mary appears in the upper left of the frame, standing in soft light near the window, holding a white crown in one hand and a red crown in the other; the boy kneels in the foreground right in profile, facing her with his gaze angled slightly upward to that spot.",
+          "emotion": "prayerful",
+          "description": "A ten-year-old boy in a plain linen shirt and patched trousers kneels on a worn wooden floor in a small, simple room with whitewashed walls and a single window. In the upper left, the Virgin Mary, in a white veil and blue mantle, holds out a white crown and a red crown toward him. His face is turned toward her in profile, open and earnest, as though he is answering 'both.' Morning light fills the room.",
+          "basis": "At about age ten, Mary offered him a white crown of purity and a red crown of martyrdom, and he chose both.",
+          "inference": false
+        },
+        "alternatives": [
+          {
+            "title": "Leading the condemned in prayer",
+            "activity": "praying",
+            "setting": "underground starvation cell",
+            "camera": "seen from across the cell, low light from a small high window, with Kolbe's face lit and turned toward the man beside hi",
+            "sightline": "none",
+            "emotion": "compassionate",
+            "description": "In a bare concrete cellar, a few emaciated men in worn striped uniforms sit and kneel on the floor. Kolbe, thin and weary but steady, kneels in the middle with a hand on the shoulder of a younger prisoner, his lips moving in prayer, his face lit by a shaft of light from a high slit window. The others have bowed heads, and the mood is quiet and dignified. Nothing graphic is shown.",
+            "basis": "He survived nearly two weeks in the bunker, reportedly leading the other condemned men in prayer.",
+            "inference": false
+          },
+          {
+            "title": "Refugees sheltered at Niepokalanów",
+            "activity": "caring for the poor",
+            "setting": "monastery courtyard",
+            "camera": "high angle looking down on a busy courtyard, with Kolbe large enough in the lower center that his face is clearly visibl",
+            "sightline": "none",
+            "emotion": "tender",
+            "description": "In autumn 1939, a bright courtyard of a Franciscan friary is crowded with displaced families: mothers with babies, elderly men, and children sitting on bundles. Brown-habited friars hand out bread and bowls of soup. Kolbe, in the lower center in spectacles and a gray habit, bends to place a blanket over an old man's shoulders, his face gentle and intent. Some of the men wear skullcaps, and others wear farm caps or headscarves.",
+            "basis": "He turned Niepokalanów into a refuge for as many as 3,000 displaced people, about half of them Jewish, giving food, clothing and facilities for religious observance.",
+            "inference": false
+          },
+          {
+            "title": "Friars at the printing presses",
+            "activity": "working with the hands",
+            "setting": "friary print shop",
+            "camera": "close on the face and hands, across the bed of a printing press, with friars working in the background",
+            "sightline": "none",
+            "emotion": "concentrating",
+            "description": "In a bright, busy print shop at Niepokalanów in the 1930s, young friars in brown habits feed sheets into presses and stack bundles of printed magazines. Kolbe, in the foreground, leans over a freshly printed sheet with ink on his fingers, his face lit by a tall window and focused on checking the page. Rolls of paper and trays of metal type fill the shelves. No legible lettering shows on any page.",
+            "basis": "Niepokalanów was a huge Franciscan publishing center that produced a widely circulated magazine, and Kolbe used modern printing presses.",
+            "inference": false
+          },
+          {
+            "title": "Arrival by train in Nagasaki",
+            "activity": "traveling",
+            "setting": "japanese hillside road",
+            "camera": "wide landscape with the figure walking in side profile, large enough that his face reads clearly",
+            "sightline": "none",
+            "emotion": "joyful",
+            "description": "On a bright spring morning, Kolbe walks up a stone-paved hillside lane above a harbor town in Japan, with wooden houses and terraced gardens around him. He carries a small bundle, wears a Franciscan habit and spectacles, and looks ahead with a curious, cheerful expression. A young Japanese friar walks beside him, and a child watches from a doorway. The sea glints below.",
+            "basis": "He spent six years establishing a mission and publishing center in Nagasaki.",
+            "inference": true
+          }
+        ],
+        "standout": [
+          "Volunteering at Auschwitz in July 1941 to die in place of Franciszek Gajowniczek, a condemned father",
+          "Boyhood vision of Mary offering a white crown and a red crown, and choosing both",
+          "Niepokalanów, the Franciscan 'City of the Immaculata' with its printing presses and hundreds of friars",
+          "Sheltering up to 3,000 refugees, about half of them Jewish, at Niepokalanów in 1939",
+          "Leading the condemned men in prayer in the starvation bunker"
+        ],
+        "plannerModel": "claude-sonnet-5-5",
+        "imageSize": "768x1664",
+        "sizeFallback": "",
+        "plannerError": ""
+      },
       "createdAt": "2027-01-02T04:26:35.515Z",
-      "updatedAt": "2027-01-02T04:27:20.375Z",
+      "updatedAt": "2027-01-02T04:29:22.102Z",
       "error": null
     }
   ]
